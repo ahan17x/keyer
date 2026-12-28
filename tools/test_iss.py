@@ -94,6 +94,32 @@ def test_asm_assert_and_predefined_clock():
     assert keyerasm.eval_expr("1 <= 2 < 3", {}) == 1
 
 
+def test_expression_length_is_capped():
+    """QA F8, F11: Python's parser recurses per nesting level (a browser's
+    stack is small) and reads decimal literals with a digit limit that
+    depends on the Python version, so the assembler refuses a long
+    expression before parsing it, with its own error."""
+    import pytest
+    n = keyerasm.MAX_EXPR_CHARS
+    ok = "11" + "+1" * ((n - 2) // 2)
+    assert len(ok) == n and keyerasm.eval_expr(ok, {}) == 11 + (n - 2) // 2
+    assert keyerasm.eval_expr("  " + ok + "  ", {}) == keyerasm.eval_expr(ok, {})    # the text, not its padding
+    for expr in (ok + "+1",                     # one operator too many
+                 "not " * 1500 + "1",           # QA's: 1,456 or more ended Pyodide
+                 "- " * 1500 + "1",             # a RecursionError traceback before
+                 "(" * 1500 + "1" + ")" * 1500,
+                 "1" + "0" * 4400 + " % 7"):    # parsed on 3.9, not on 3.11 and later
+        with pytest.raises(keyerasm.AsmError, match="expression too long"):
+            keyerasm.eval_expr(expr, {})
+    with pytest.raises(keyerasm.AsmError, match=r"line 2: expression too long \(6001 characters, at most 400\)"):
+        keyerasm.assemble("        nop\n        .equ ZZ, " + "not " * 1500 + "1\n")
+    # under the limit the errors are the ones there were
+    with pytest.raises(keyerasm.AsmError, match="unsupported expression"):
+        keyerasm.eval_expr("not " * 99 + "1", {})
+    assert keyerasm.eval_expr("- " * 199 + "1", {}) == -1
+    assert keyerasm.eval_expr("1" + "0" * 300 + " % 7", {}) == 10 ** 300 % 7
+
+
 # ---- ALU and flags ----------------------------------------------------------
 
 def test_alu_flags():

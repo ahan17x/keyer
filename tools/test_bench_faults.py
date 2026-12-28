@@ -123,11 +123,13 @@ def test_a_capture_read_late_is_still_equal(row):
     assert ok and "equal to the model's" in line and "NOT" not in line, line
     bad = list(late)
     bad[-1] = (4095, last ^ 0b0101)      # both copies of the line change: still one differing span
-    assert "NOT equal" in bf.capture_verdict(bad, p)[1]
+    ok, line = bf.capture_verdict(bad, p)
+    assert not ok and "NOT equal" in line           # QA F12: not the model's capture is a fail
     bad = list(late)
     i = len(m) // 2
     bad[i] = (bad[i][0] + 1, bad[i][1])
-    assert "NOT equal" in bf.capture_verdict(bad, p)[1]
+    ok, line = bf.capture_verdict(bad, p)
+    assert not ok and "NOT equal" in line
 
 
 def test_live_mode_on_the_model(row, capsys):
@@ -471,6 +473,21 @@ def test_midi_delay_read_from_buffers(midi_run, tmp_path):
     pairs2, _ = bf.midi_delays(path2)
     ok2, lines2, _ = bf.delay_verdict(pairs2, sample, CLK)
     assert not ok2 and {d for _, d in pairs2[3]} == {60}, lines2
+    # QA F15: each recording by itself. Every edge of uo5 answered on both lines, at least 3
+    n = pairs["uo5"]
+    assert n >= 4 and len(pairs[3]) == len(pairs[5]) == n
+    assert bf.delay_runs_verdict([pairs, pairs])[0]
+    assert bf.midi_delay_judge([path, path], CLK, log=lambda t: None)[0]
+    assert not bf.delay_runs_verdict([])[0]
+    for lost in (3, 5):                 # one line of one recording answers one edge less
+        short = dict(pairs)
+        short[lost] = pairs[lost][:-1]
+        ok3, lines3 = bf.delay_runs_verdict([pairs, short])
+        assert not ok3 and "recording 2" in lines3[0] and "NOT every edge" in lines3[0], lines3
+    flat = {"uo5": 0, 3: [], 5: []}     # a buffer with no MIDI in it
+    assert not bf.delay_runs_verdict([pairs, flat])[0]
+    two = {"uo5": 2, 3: pairs[3][:2], 5: pairs[5][:2]}
+    assert not bf.delay_runs_verdict([two])[0]
 
 
 def argparse_ns(**kw):

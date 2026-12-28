@@ -1,0 +1,120 @@
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+armed
+captured 32768 samples at 100000000 Hz
+exported captures/wf/cat_ad5626.csv
+done
+[1/17] ad5626                 pass     buffered
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+armed
+captured 32768 samples at 10000000 Hz
+exported captures/wf/cat_adf435x.csv
+done
+[2/17] adf435x                pass     buffered10
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+armed
+captured 32768 samples at 100000000 Hz
+exported captures/wf/cat_aud.csv
+done
+[3/17] aud                    pass     buffered
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+armed
+captured 32768 samples at 10000000 Hz
+exported captures/wf/cat_avr_pdi.csv
+done
+[4/17] avr_pdi                pass     buffered10
+device Discovery3 SN:210415BE8BBE connected true
+recording 11000000 samples at 1000000 Hz
+captured 11000000 samples at 1000000 Hz
+exported captures/wf/cat_dsi.csv
+done
+[5/17] dsi                    pass     record
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+armed
+captured 32768 samples at 100000000 Hz
+exported captures/wf/cat_flexray.csv
+done
+[6/17] flexray                pass     buffered
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+armed
+captured 32768 samples at 10000000 Hz
+exported captures/wf/cat_jtag_ejtag.csv
+done
+[7/17] jtag_ejtag             pass     buffered10
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+armed
+captured 32768 samples at 100000000 Hz
+exported captures/wf/cat_lfast.csv
+done
+[8/17] lfast                  pass     buffered
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+armed
+captured 32768 samples at 10000000 Hz
+exported captures/wf/cat_miller.csv
+done
+[9/17] miller                 pass     buffered10
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+armed
+captured 32768 samples at 10000000 Hz
+exported captures/wf/cat_mrf24j40.csv
+done
+[10/17] mrf24j40               pass     buffered10
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+armed
+captured 32768 samples at 10000000 Hz
+exported captures/wf/cat_sdcard_sd.csv
+done
+[11/17] sdcard_sd              pass     buffered10
+device Discovery3 SN:210415BE8BBE connected true
+position 0.0013884 s, 250 us before the trigger
+mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+armed
+captured 32768 samples at 10000000 Hz
+exported captures/wf/cat_seven_segment.csv
+done
+[12/17] seven_segment          pass     buffered10
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+armed
+captured 32768 samples at 100000000 Hz
+exported captures/wf/cat_sipi.csv
+done
+[13/17] sipi                   pass     buffered
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+armed
+captured 32768 samples at 10000000 Hz
+exported captures/wf/cat_stepper_motor.csv
+done
+[14/17] stepper_motor          pass     buffered10
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+armed
+captured 32768 samples at 10000000 Hz
+exported captures/wf/cat_x2444m.csv
+done
+[15/17] x2444m                 pass     buffered10
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 10000000 Hz, trigger Normal
+armed
+captured 32768 samples at 10000000 Hz
+exported captures/wf/cat_jtag_master.csv
+done
+[16/17] jtag_master            pass     buffered10
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 100000000 Hz, trigger Normal
+armed
+captured 32768 samples at 100000000 Hz
+exported captures/wf/cat_spi_master.csv
+done
+[17/17] spi_master             pass     buffered
+sweep: 17 pass, 0 fail

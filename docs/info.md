@@ -46,8 +46,9 @@ apart by the ID register's second byte.
   read off the listing. A full-duplex protocol
   is two straight-line programs.
 - 16-bit datapath, eight registers per thread, 98 instructions, all 16
-  bits wide (`docs/isa.md`). Pin instructions set and clear the 14 output
-  pins, and read, branch on and wait for any of the 24, by level or by edge; inputs pass a
+  bits wide (`docs/isa.md`). Pin instructions set and clear the 14 pins a core can drive (the 8
+  bidirectional and the 6 outputs of the 19), and read, branch on and wait
+  for any of the 24 pin numbers (the 19 and the five host pins), by level or by edge; inputs pass a
   two-flop synchroniser (two clocks of latency, exactly).
 - Each thread has a 16-byte inbox and a 16-byte outbox to the host.
 - A stopped thread is started by the host (CTRL) or by the other thread
@@ -119,7 +120,7 @@ apart by the ID register's second byte.
 - Capture records timestamped edges on a group of four pins (under a watch
   mask) from a trigger condition on, as 16-bit entries `{delta[11:0],
   pins[3:0]}` in program-memory words the program does not use: 373 words
-  are free next to the 139-word I2C controller on tile 0. The trigger is
+  are free next to a 139-word program on tile 0. The trigger is
   "the group matches a pattern under a mask after not matching", so an I2C
   START is one setting. An edge is never lost silently: if the two-entry
   queue overflows, a sticky flag is set and recording stops with a
@@ -166,9 +167,12 @@ flag, when firmware starts the transmitter.
   reads input pin `ui[3 + k]` (15.9 a), so the transmit pair and the
   receive pair are separate pins, as on a 10BASE-T port. What this is and
   is not: the line coding and framing of 10BASE-T, simulated against this
-  repository's own model of 802.3, with most of the 802.3 figures that
+  repository's own model of 802.3 (transmit was also tried once into a real
+  port: `docs/BENCH.md` 8.16), with most of the 802.3 figures that
   model uses not yet checked against the standard (`docs/FACTS.md`, rows
-  E1 to E15). The comparator on the receive pair and the line driver and
+  E1 to E15). In simulation it takes every frame with each edge up to 8 ns
+  off, against the standard's receiver figure of 13.5 ns (unverified;
+  `docs/RX_TOLERANCE.md`). The comparator on the receive pair and the line driver and
   magnetics on the transmit pair are outside the chip. A received frame
   goes to the program memory left free by the firmware, one word a byte:
   up to 454 bytes next to the 58-word echo program, so a full-size
@@ -226,12 +230,13 @@ Each program whose timing depends on the clock takes it from one symbol,
 its header; the rates below are at 60 MHz, from the headers. The
 competition post names common UART rates, SPI modes 0 to 3 and I2C at 100
 and 400 kHz as good targets (`docs/FACTS.md` C17): `uart.s` assembles for
-any rate down to 12 cycles a bit; the bit-banged SPI master and slave are
-mode 0 only, and tile 0's serializer is an SPI master in any mode; the I2C
-controller runs Standard mode (100 kHz) by default, and a smaller `I2C_Q`
-runs it faster (its tests go to 3 x 40 + about 20 cycles a bit, some 430
-kHz at 60 MHz), but no test checks Fast mode's timing figures, and `-D
-I2C_HZ=400000` gives only about 300 kHz; the I2C target keeps up with a
+any rate down to 12 cycles a bit; the bit-banged SPI master is mode 0
+only, the SPI slave takes modes 0 to 3 (`-D SPI_MODE=`), and tile 0's
+serializer is an SPI master in any mode; the I2C controller runs at 100
+kHz or, with `-D I2C_HZ=400000`, at 400 kHz (396.8 kHz on a 50 MHz clock),
+never above the rate asked, with each mode's minimum bus times checked in
+simulation (`tools/judges/test_fwjudge_i2c_master.py`); a real bus is
+slower by the time its lines take to rise; the I2C target keeps up with a
 controller far faster than 400 kHz in its tests. The ones the
 datasheet uses, and those that show the engines:
 
@@ -239,10 +244,10 @@ datasheet uses, and those that show the engines:
 |---|---|---|
 | `uart.s` | full-duplex 8N1 UART, one thread per direction, 43 words; 115200 baud by default (`-D BAUD=`) | TX `uo[2]`, RX `ui[3]` |
 | `spi_master.s` | SPI master, mode 0, frames from the host; SCK 2 MHz by default, up to clk/20 (3 MHz) | SCK `uo[3]`, MOSI `uo[4]`, CS_n `uo[5]`, MISO `ui[4]` |
-| `i2c_master.s` | I2C controller: start, repeated start, stop, write with ACK check, read, clock stretching with a 25 ms timeout; 139 words; SCL 90 to 100 kHz by default, about 300 kHz with `-D I2C_HZ=400000` | SCL `uio[2]`, SDA `uio[3]` (open-drain) |
+| `i2c_master.s` | I2C controller: start, repeated start, stop, write with ACK check, read, clock stretching with a 25 ms timeout; 117 words; SCL 100 kHz by default, 400 kHz with `-D I2C_HZ=400000` (396.8 kHz at 50 MHz) | SCL `uio[2]`, SDA `uio[3]` (open-drain) |
 | `pca9571.s` | I2C target: an NXP PCA9571 output expander (address 0x25, one register) | SCL, SDA set with `-D SCL=`, `-D SDA=` |
 | `capture_demo.s` | thread 1 records thread 0's I2C transaction and replays it | the I2C pins |
-| `spi_slave.s` | SPI slave, mode 0: received bytes to the host, queued reply bytes out, MISO tri-stated when deselected, resynchronises after an aborted frame; SCK up to clk/20 | SCK `ui[3]`, MOSI `ui[4]`, CS_n `ui[5]`, MISO `uio[0]` |
+| `spi_slave.s` | SPI slave, modes 0 to 3 (`-D SPI_MODE=`, 0 by default): received bytes to the host, queued reply bytes out, MISO tri-stated when deselected, resynchronises after an aborted frame (in modes 1 and 3 a byte cut short in its eighth clock pulse can still be reported, when SCK returns to idle one core cycle after CS_n rises: `docs/PROTOCOLS.md`, "Limits, stated"); SCK up to clk/20 | SCK `ui[3]`, MOSI `ui[4]`, CS_n `ui[5]`, MISO `uio[0]` |
 | `i2c_slave.s` | I2C target behaving like a 24Cxx EEPROM: pointer write, sequential and current-address reads, repeated START, clock stretching, bus timeout; the contents are a table in program memory (up to 64 bytes) that the host loads | SCL `uio[2]`, SDA `uio[3]` (open-drain) |
 | `can.s` | CAN 2.0A node at 250 kbit/s: 11-bit identifiers, 0 to 8 data bytes, bit stuffing, CRC-15, ACK, bitwise arbitration, automatic retransmission; 256 words. Not implemented: error counters, bus-off, remote and overload frames, and resynchronisation inside a frame (hard sync on the start of frame only, so the nodes' clocks must agree to about 0.1 %). One tile is one node, and tiles share the bus | bus `uio[0]` (open-drain), `uo[2..6]` between its two threads |
 | `jtag_master.s` | JTAG master: TAP reset, IR and DR scans of 1 to 256 bits; TCK 500 kHz by default, up to clk/36 | TCK `uo[3]`, TMS `uo[4]`, TDI `uo[5]`, TDO `ui[4]` |
@@ -250,7 +255,7 @@ datasheet uses, and those that show the engines:
 | `ps2_host.s` | PS/2 host: device frames with parity, framing and timeout checks, commands with the device's ACK checked | CLK `uio[0]`, DATA `uio[1]` (open-drain) |
 | `ws2812.s` | WS2812B LED strip driver at 800 kbit/s, frames streamed through the inbox, underrun reported | DOUT `uo[2]` |
 | `usb_ls_device.s` | Low-speed USB device on the serializer: bus reset, SETUP/IN/OUT on endpoint 0 with data toggles and ACK/NAK/STALL, CRC-5 and CRC-16 checked, GET_DESCRIPTOR, SET_ADDRESS, SET_CONFIGURATION, everything else STALLed; responses within the 2 to 6.5 bit times USB allows. 253 words, one thread, so it fits every tile. Simulated against a USB host model only | D+ `uio[0]`, D- `uio[1]` (1.5 kOhm pull-up on D- outside) |
-| `eth_10bt_tx.s` | 10BASE-T transmit on the serializer: link pulses every 16 ms, and Ethernet frames (preamble, SFD, broadcast destination, fixed source and EtherType 0x88B5, up to 15 payload bytes from the host plus padding or filler up to a 1474-byte frame, CRC-32). 88 words, one thread. Simulated against a Manchester/Ethernet receiver model only; a real link needs a line driver and magnetics. The link pulse is 67 ns at 60 MHz (nominal 100 ns) | TX+ `uio[0]`, TX- `uio[1]` |
+| `eth_10bt_tx.s` | 10BASE-T transmit on the serializer: link pulses every 16 ms, and Ethernet frames (preamble, SFD, broadcast destination, fixed source and EtherType 0x88B5, up to 15 payload bytes from the host plus padding or filler up to a 1474-byte frame, CRC-32). 88 words, one thread. Simulated against a Manchester/Ethernet receiver model; on an FPGA, one real port linked to it and received five frames through a 100 ohm resistor in each line (`docs/BENCH.md` 8.16), which is not a compliant signal: that needs a line driver and magnetics. The link pulse is 67 ns at 60 MHz (nominal 100 ns) | TX+ `uio[0]`, TX- `uio[1]` |
 | `eth_10bt_echo.s` | tile 0: every 10BASE-T frame received with a good FCS is sent back behind a fresh preamble; the frame goes to memory and back through capture and replay group 7, so the firmware touches no byte. 58 words; frames up to 454 bytes | TX+ `uio[0]`, TX- `uio[1]`, RX `ui[3]` (from a comparator) |
 | `spi_ser_master.s` | tile 0: full-duplex SPI master on serializer mode 3, the bytes of a frame back to back. 28 words | SCK `uio[0]`, MOSI `uio[1]`, MISO `ui[3]`, CS_n `uo[5]` |
 
@@ -279,7 +284,8 @@ engines, the serializer and the crossbar carry formal proofs (the core's
 datapath, the host interface and the top level do not); the 256-word tiles are
 proved equivalent to that earlier tile (with its one fix, under one stated
 assumption) and tile 0 to it under a stated constraint (section 17). The
-hardened netlist is proved equivalent to the RTL, 109 of the 111 cocotb
+hardened netlist is proved equivalent to the RTL as synthesis reads it
+(what the check does not cover is listed in `formal/lec/README.md`), 109 of the 111 cocotb
 tests also run on the gate-level netlist (comparing every output pad with
 the chip model each cycle), and
 the test suite itself is measured by mutation testing. A separate QA
@@ -309,10 +315,9 @@ sends one command to tile K and puts the tile select back afterwards.
 Words, bytes, addresses and masks on the command line are hex; thread
 numbers and `--option` values are decimal.
 
-**Where the outputs come from.** No fabricated chip exists yet, and the
-three-tile chip has not yet run on a board. (An FPGA build of the earlier
-single-tile chip, frozen on 2026-12-11, ran on a Tang Primer 25K on
-2026-12-14 and 2026-12-15: `docs/BENCH.md` sections 2 and 4.) The outputs below are those of `python3 tools/dayone/run.py`:
+**Where the outputs come from.** No fabricated chip exists yet. (The
+three-tile chip has run as an FPGA build on a Tang Primer 25K, not on the
+demo board: `docs/bench_1225.md`.) The outputs below are those of `python3 tools/dayone/run.py`:
 the board half of `keyerhost.py` running in MicroPython, its pins wired to
 the three-tile chip model, and the PC half as on a PC. `python3
 tools/dayone/run.py --check-doc docs/info.md` checks every console block
@@ -449,12 +454,12 @@ prompt:
 
 Then on the PC (tile 0 also captures the bus: group 0, SCL bit 2 and
 SDA bit 3 under mask `C`, triggered by a START, pattern `4`; 0x75
-entries at word 0x8B, above the 139-word firmware, a layout that would
-fit a 256-word tile too):
+entries at word 0x8B, above the firmware, a layout that would fit a
+256-word tile too):
 
 ```console
 $ python3 tools/keyerhost.py --core 0 load fw/i2c_master.s
-loaded 139 words
+loaded 117 words
 $ python3 tools/keyerhost.py --core 1 load fw/pca9571.s -D SCL=2 -D SDA=3
 loaded 56 words
 $ python3 tools/keyerhost.py own 01 01 03 03 01 01 01 01 01 01 01 01 01 01
@@ -478,9 +483,9 @@ stopped
 $ python3 tools/keyerhost.py --core 0 capture decode i2c --clock 60000000
 i2c (scl bit 2 = pin 2, sda bit 3 = pin 3): 2 transfers, 0 errors
   @0 (0.000 us)          START   0x25 W ACK : A5 ACK
-  @12336 (205.600 us)    STOP
-  @12972 (216.200 us)    START   0x25 R ACK : A5 NACK
-  @25342 (422.367 us)    STOP
+  @11710 (195.167 us)    STOP
+  @12718 (211.967 us)    START   0x25 R ACK : A5 NACK
+  @24460 (407.667 us)    STOP
 $ python3 tools/keyerhost.py reset
 reset
 ```
@@ -491,9 +496,8 @@ register value), STOP, START, write `4B` (address 0x25, read), read one
 byte, STOP, and a write of no bytes whose status tells the host the
 STOP is done. The controller's outbox holds the two write statuses (0:
 ACKed), the byte read back and that status; the target's holds the value
-written to its register. The controller runs SCL between 90 and 100 kHz
-at its default `I2C_Q` (`tools/test_fw.py` measures it); `-D I2C_Q=`
-sets another rate. The hard reset at the end gives every pin back to
+written to its register. The controller runs SCL at 100 kHz by default
+(`tools/test_fw.py` measures it); `-D I2C_HZ=400000` runs it at 400 kHz. The hard reset at the end gives every pin back to
 tile 0. `replay 0 C 8B 0` would play the recording back on the same
 pins, and `fw/capture_demo.s` does the capture and the replay from
 thread 1. `docs/CAPTURE.md` section 5 has every option of the

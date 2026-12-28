@@ -1,0 +1,18 @@
+{
+ "id": "midi",
+ "build": "keyer-s5-97-g24b0e02 N=3",
+ "clk_hz": 50000000,
+ "date": "2026-12-25 15:49",
+ "model_outcome": "silent",
+ "capture": "tile 2's capture: the copies differ once, for 1600 cycles (the flip asked for 1600), 190 entries; equal to the model's, entry for entry (its 31, then idle to the read)",
+ "recording": "captures/wf/fault_midi.csv",
+ "outcome": "silent",
+ "detail": "decoded differently, no error annotation: [('midi-1', 'Normal', 'UNHANDLED DATA: 0x90 0x3c'), ('midi-1', 'Normal', 'Channel 5: pitch bend change 0x43 0x64 (12867)')]",
+ "verdict": "fail warning/error annotations: [('midi-1', 'Normal', 'UNHANDLED DATA: 0x90 0x3c')]\nuart layer: expected 90 3c 64 43 64 f8, sigrok read 90 3c e4 43 64 f8\nmidi layer: 3 texts for 3 expected; first differenc",
+ "spans_us": [
+  [
+   1216.0,
+   32.0
+  ]
+ ]
+}

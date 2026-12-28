@@ -284,7 +284,7 @@ def step_i2c(s):
     s.repl("from machine import Pin")
     s.repl("import time")
     s.repl("scl = Pin(27, Pin.IN, Pin.PULL_UP); sda = Pin(28, Pin.IN, Pin.PULL_UP)")
-    s.expect(s.pc("--core 0 load fw/i2c_master.s"), "loaded 139 words", "load i2c_master.s")
+    s.expect(s.pc("--core 0 load fw/i2c_master.s"), "loaded 117 words", "load i2c_master.s")
     s.expect(s.pc("--core 1 load fw/pca9571.s -D SCL=2 -D SDA=3"), "loaded 56 words", "load pca9571.s")
     # no `pc 0 0`: load starts both threads' PCs at 0 (BUGS 141), although
     # the UART step left tile 0's thread 0 stopped inside uart.s

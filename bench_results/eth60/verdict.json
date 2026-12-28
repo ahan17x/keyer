@@ -1,0 +1,20 @@
+{
+ "ok": true,
+ "lines": [
+  "frame: 64 bytes after the SFD (destination to FCS), 576 bits on TX+",
+  "bytes as sent: preamble 7 x 55, SFD D5, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88B5, payload 0F \"KEYER AT 60 MHZ\" and 30 zeros, FCS B1 85 74 1B (CRC-32 recomputed: right)",
+  "bit time 100.0125 ns over 576 bits (-125 ppm against the AD3's clock): the core clock is 59.9925 MHz; the 50 MHz crystal alone would give 120 ns",
+  "largest deviation of a bit's middle edge from the fitted grid: 10.7 ns (10 ns samples)",
+  "start of idle: TX+ high for 310 ns after its last rise",
+  "TShark on eth60.pcap: 1 frame, 64 bytes, type 0x88b5, source 02:4b:45:59:45:52, FCS good"
+ ],
+ "bad": [],
+ "bit_ns": 100.01245635847587,
+ "clock_mhz": 59.99252711576373,
+ "dev_ns": 10.661889541937853,
+ "soi_ns": 310,
+ "frame": "55 55 55 55 55 55 55 D5 FF FF FF FF FF FF 02 4B 45 59 45 52 88 B5 0F 4B 45 59 45 52 20 41 54 20 36 30 20 4D 48 5A 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 B1 85 74 1B",
+ "start": "2026-12-27T02:12:50",
+ "end": "2026-12-27T02:13:04",
+ "build": "keyer-s5-178-g271035c N=3 MHZ=60"
+}

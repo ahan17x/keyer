@@ -1,0 +1,12 @@
+23 bytes: addr 78, ACK; NACKs 0; first 78 00 AE D5 80 A8 3F D3
+8 bytes: addr 78, ACK; NACKs 0; first 78 00 21 00 7F 22 00 07
+130 bytes: addr 78, ACK; NACKs 0; first 78 40 7F 08 08 08 7F 00
+130 bytes: addr 78, ACK; NACKs 0; first 78 40 00 00 00 00 00 00
+130 bytes: addr 78, ACK; NACKs 0; first 78 40 00 00 00 00 00 00
+130 bytes: addr 78, ACK; NACKs 0; first 78 40 00 00 00 00 00 00
+130 bytes: addr 78, ACK; NACKs 0; first 78 40 00 00 00 00 00 00
+130 bytes: addr 78, ACK; NACKs 0; first 78 40 00 00 00 00 00 00
+130 bytes: addr 78, ACK; NACKs 0; first 78 40 00 00 00 00 00 00
+130 bytes: addr 78, ACK; NACKs 0; first 78 40 00 00 00 00 00 00
+23 bytes: addr 78, ACK; NACKs 0; first 78 00 AE D5 80 A8 3F D3
+8 bytes: addr 78, ACK; NACKs 0; first 78 00 21 00 7F 22 00 07

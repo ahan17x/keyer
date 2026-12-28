@@ -26,12 +26,17 @@ GATES = os.environ.get("GATES") == "yes"
 PADS_ONLY = GATES or os.environ.get("KEYER_PADS_ONLY") == "1"
 
 
-def clock(dut, period_ns=20):
+def clock(dut, period_ns=20, ps=None):
     """The test clock on tb.clk: period_ns (20 ns, 50 MHz, unless a test
     asks otherwise), or KEYER_CLK_PS picoseconds when it is set (the timing
-    simulation: 16666 ps, the chip's 60 MHz, test/Makefile GL_TIMING)."""
-    ps = os.environ.get("KEYER_CLK_PS")
-    clk = Clock(dut.clk, int(ps), unit="ps") if ps else Clock(dut.clk, period_ns, unit="ns")
+    simulation: 16666 ps, the chip's 60 MHz, test/Makefile GL_TIMING).
+    `ps` is used instead of the variable when given. An odd number of ps
+    has the shorter half high (the SDF build: 16667)."""
+    ps = int(ps or os.environ.get("KEYER_CLK_PS") or 0)
+    if ps:
+        clk = Clock(dut.clk, ps, unit="ps", period_high=ps // 2 if ps % 2 else None)
+    else:
+        clk = Clock(dut.clk, period_ns, unit="ns")
     return cocotb.start_soon(clk.start())
 
 R_CTRL, R_STAT, R_PC0, R_PC1, R_IMEM_ADDR, R_IMEM_DATA = 0, 1, 2, 3, 4, 5

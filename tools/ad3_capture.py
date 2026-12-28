@@ -104,8 +104,13 @@ def read_vcd(path):
     timescale may be any of 1/10/100 s/ms/us/ns/ps/fs."""
     units = {"s": 1e9, "ms": 1e6, "us": 1e3, "ns": 1.0, "ps": 1e-3, "fs": 1e-6}
     scale, names, out, t = 1.0, {}, {}, 0
-    with open(path) as f:
-        text = f.read()
+    if path.lower().endswith(".gz"):        # the recordings kept in git: edge-only, gzipped (bench_record)
+        import gzip
+        with gzip.open(path, "rt") as f:
+            text = f.read()
+    else:
+        with open(path) as f:
+            text = f.read()
     head, _, body = text.partition("$enddefinitions")
     toks = head.split()
     for i, tok in enumerate(toks):
@@ -184,8 +189,36 @@ def read_waveforms_csv(path):
     return int(round((rows[-1][0] - t0) * tscale + dt)), sigs
 
 
+def changes_csv(src, dst):
+    """A WaveForms Logic CSV with only the rows that matter: the comment
+    and header lines, the first two samples (the sample period), every
+    sample whose levels differ from the sample before it, and the last
+    sample. read_waveforms_csv reads the same edges and the same end from
+    it as from `src`, which it holds whole in memory: a 70 s recording at
+    1 MS/s is 70 million rows. Read and written line by line. Returns the
+    count of data rows kept."""
+    kept, n, prev, last, wrote = 0, 0, None, None, None
+    with open(src, "rb") as f, open(dst, "wb") as out:
+        for ln in f:
+            c = ln[:1]
+            if not (c.isdigit() or c in b"-+."):        # a comment, a blank line or the header
+                out.write(ln)
+                continue
+            d = ln[ln.find(b","):]
+            n += 1
+            if d != prev or n == 2:
+                out.write(ln)
+                kept += 1
+                prev, wrote = d, ln
+            last = ln
+        if last is not None and last is not wrote:
+            out.write(last)
+            kept += 1
+    return kept
+
+
 def read_capture(path):
-    if path.lower().endswith(".vcd"):
+    if path.lower().endswith((".vcd", ".vcd.gz")):
         return read_vcd(path)
     return read_waveforms_csv(path)
 

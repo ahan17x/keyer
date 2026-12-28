@@ -1,0 +1,39 @@
+bench_usb: BUILD 328f8e0 N=3 USB=1, 2026-12-27T00:51:06, 50 MHz
+prediction (listed): macOS lists a device with idVendor 4617 (0x1209) and idProduct 1 in ioreg
+prediction (text): TextEdit shows exactly 'keyer types this KEYER done' and a new line
+prediction (caps_on): after the first Caps Lock: an outbox byte with bit 1 set (unverified)
+prediction (caps_off): after the second: an outbox byte with bit 1 clear (unverified)
+prediction (capture): a buffer holds IN to Keyer's address endpoint 1, Keyer's DATA [ 02 00 00 00 00 00 00 00 ], good CRCs, the Mac's ACK
+tile 0 runs fw/usb_hid_keyboard.s at 50 MHz: 495 words, BITP 33 cycles = 1.5152 Mbit/s (+1.01 %; FACTS U1 allows 1.5 %)
+Now plug Keyer's USB-A plug into the hub or dock on the Mac. Press Enter once it is in. macOS lists Keyer after 0 s: idVendor 4617, idProduct 1, USB Address 10 (ioreg.txt: that device's block only)
+If a Keyboard Setup Assistant window opened, close it. Open TextEdit with an empty document (File > New). Press Enter here, then click into the TextEdit window within 5 s, and leave the keyboard alone until this says so.   typing in 5 s
+  typing in 4 s
+  typing in 3 s
+  typing in 2 s
+  typing in 1 s
+Caps Lock 1: outbox 02: bit 1 set, as predicted
+Caps Lock 2: outbox 00: bit 1 clear, as predicted
+Click back into this terminal. Does the TextEdit window show exactly 'keyer types this KEYER done' and a new line? [y/n] TextEdit: as predicted
+The capture: hands off the keyboard and mouse (Keyer holds Left Shift during each try, about 25 s a try, up to 10 tries). Press Enter to start. try 1: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA0 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.08 bit times after the IN, the Mac 7.98 after Keyer; address = ioreg's USB Address 10
+  the Mac's ACK 7.98 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+try 2: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA0 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.02 bit times after the IN, the Mac 7.98 after Keyer; address = ioreg's USB Address 10
+  the Mac's ACK 7.98 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+try 3: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.14 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+  the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+try 4: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 3.84 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+  the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+try 5: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.08 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+  the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+try 6: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.50 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+  the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+try 7: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.50 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+  the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+try 8: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.68 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+  the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+try 9: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.14 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+  the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+try 10: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.32 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+  the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+V0: unplug Keyer's USB-A plug now, before anything else (BENCH 8.12, the V-steps).
+usb NOT OK: listed yes; TextEdit as predicted; Caps Lock as predicted; capture no try held IN, DATA and ACK
+saved bench_results/usb_keyboard/ (commit it: git add bench_results)

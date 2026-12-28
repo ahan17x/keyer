@@ -1,0 +1,156 @@
+# An outside USB host enumerates the USB keyboard firmware on the chip
+# (test/test_peers_usb.py, test/peers_usb.mk): TinyUSB 0.21.0's host stack
+# over OpenCores usbhostslave 2.2's usbHost packet layer, both fetched at
+# pinned commits by scripts/peers_usb_fetch.sh (not in the repository). Our
+# own workflow, not one of the template's (CLAUDE.md).
+#
+# Jobs: `rtl` runs each case on the RTL of this commit in the chip's
+# configuration (NCORES=3, MEM512=1, 60 MHz), one simulator process per
+# case: enum (the firmware as it is) and the four planted faults (crc,
+# nofw, swap, badlen), each of which the host must reject. `gl` runs enum
+# on gds run 51012864700's tt_submission netlist (the frozen chip, as
+# gl_catalogue.yaml), with the PDK and Icarus 13 installed as there. Each
+# uploads the cocotb results, the make log and the step tables
+# (sim_build/peers_usb_*/peers_usb_<case>.md and .json).
+#
+# Sizing: on a Mac the RTL runs about 1,500 chip cycles a second here; the
+# enum case is a few minutes; timeout-minutes leaves several times that.
+# The gate-level netlist is slower (gl_catalogue.yaml: about 2 to 3 ms a
+# cycle), so `gl` has the longer limit, inside the 6 h job limit.
+#
+# Started by hand, or by a push whose head commit message holds [peers].
+name: peers_usb
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      gds_run:
+        description: "gds run id whose tt_submission netlist the gl job tests (51012864700: rtl-freeze = keyer-s5)"
+        required: true
+        default: "51012864700"
+
+jobs:
+  rtl:
+    if: github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[peers]') || contains(github.event.head_commit.message, '[peers-usb]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [enum, crc, nofw, swap, badlen]
+    name: rtl ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: Install iverilog
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+      - name: Fetch the outside host (pinned, sha256 checked)
+        run: bash scripts/peers_usb_fetch.sh
+      - name: Fast checks of the harness
+        run: python -m pytest tools/test_peers_usb.py -q
+      - name: The case on the RTL
+        run: |
+          cd test
+          mkdir -p logs
+          start=$(date +%s)
+          status=0
+          make -f peers_usb.mk PEERS_USB_CASE=${{ matrix.case }} > logs/peers_usb_${{ matrix.case }}.log 2>&1 || status=1
+          grep -E "TinyUSB\||step [0-9]+:|verdict:|usbHost|bus reset|PASS|FAIL" logs/peers_usb_${{ matrix.case }}.log | tail -n 120 || true
+          python -m cocotb_tools.check_results sim_build/peers_usb_rtl/results_${{ matrix.case }}.xml || status=1
+          cat sim_build/peers_usb_rtl/peers_usb_${{ matrix.case }}.md | head -n 60 || true
+          echo "${{ matrix.case }}: $(( $(date +%s) - start )) s"
+          exit $status
+      - name: Upload the case's results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: peers_usb_rtl_${{ matrix.case }}
+          path: |
+            test/sim_build/peers_usb_rtl/results_*.xml
+            test/sim_build/peers_usb_rtl/peers_usb_*.md
+            test/sim_build/peers_usb_rtl/peers_usb_*.json
+            test/logs/peers_usb_*.log
+
+  gl:
+    if: github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[peers]') || contains(github.event.head_commit.message, '[peers-usb]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Download the gds run's netlist
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          path: gds
+          run-id: ${{ github.event.inputs.gds_run || '51012864700' }}
+          github-token: ${{ github.token }}
+
+      - name: Netlist provenance
+        run: |
+          echo "netlist from gds run ${{ github.event.inputs.gds_run || '51012864700' }}, testbench at $GITHUB_SHA"
+          cat gds/tt_submission/commit_id.json
+          jq -c '.SYNTH_PARAMETERS' gds/tt_submission/resolved.json
+          ls -l gds/tt_submission/*.v
+
+      - name: Set up environment variables
+        working-directory: gds/tt_submission
+        run: |
+          cat << __EOF >> $GITHUB_ENV
+          PDK=$(jq -r '.PDK' pdk.json)
+          PDK_ROOT=/home/runner/pdk
+          PDK_VERSION=$(jq -r '.PDK_VERSION' pdk.json)
+          __EOF
+
+      - name: Install ${{ env.PDK }} PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: Install iverilog
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+      - name: Fetch the outside host (pinned, sha256 checked)
+        run: bash scripts/peers_usb_fetch.sh
+      - name: enum on the gate-level netlist
+        run: |
+          cp gds/tt_submission/*.v test/gate_level_netlist.v
+          cd test
+          mkdir -p logs
+          start=$(date +%s)
+          status=0
+          GATES=yes make -f peers_usb.mk PEERS_USB_CASE=enum > logs/peers_usb_gl_enum.log 2>&1 || status=1
+          grep -E "TinyUSB\||step [0-9]+:|verdict:|usbHost|bus reset|PASS|FAIL" logs/peers_usb_gl_enum.log | tail -n 120 || true
+          python -m cocotb_tools.check_results sim_build/peers_usb_gl/results_enum.xml || status=1
+          cat sim_build/peers_usb_gl/peers_usb_enum.md | head -n 60 || true
+          echo "gl enum: $(( $(date +%s) - start )) s"
+          exit $status
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: peers_usb_gl
+          path: |
+            test/sim_build/peers_usb_gl/results_*.xml
+            test/sim_build/peers_usb_gl/peers_usb_*.md
+            test/sim_build/peers_usb_gl/peers_usb_*.json
+            test/logs/peers_usb_gl_*.log

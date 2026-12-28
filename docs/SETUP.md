@@ -52,7 +52,7 @@ cocotb 2.1.0, pytest 9.1.1, yowasp-yosys 0.69.0.0.post1233, Icarus Verilog
 ```sh
 git clone <your GitHub repo> && cd <repo>
 bash scripts/setup_mac.sh          # tools + .venv
-bash scripts/check_all.sh          # every check, about two minutes
+bash scripts/check_all.sh          # every check, hours (the `check` workflow: about four on a GitHub runner)
 bash scripts/check_all.sh quick    # skips cocotb and formal, seconds
 ```
 
@@ -117,8 +117,9 @@ claude
 In the development repository a `CLAUDE.md` instruction file, read at the
 start of every session, pointed at a handoff file that carried the project
 state between sessions, and subagents enforced that whoever wrote the golden
-model could not read the RTL and vice versa. Those files are process files
-and are not part of this release; a new project would write its own.
+model could not read the RTL and vice versa. Those files are process files:
+they are still in the development tree and are left out of the release
+repository; a new project would write its own.
 `claude --continue` resumes the last session in a directory; `/compact`
 summarises a long session.
 

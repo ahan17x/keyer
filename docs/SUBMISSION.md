@@ -103,7 +103,10 @@ replay engines can take the serializer as their group 7: a received frame
 goes straight into program memory and a frame in memory goes out at the
 line rate, so a 58-word program echoes every good 10BASE-T frame without
 touching a byte (frames up to 454 bytes, the memory left by the
-program). Tile 0's serializer is also a full-duplex SPI master (serializer
+program). In simulation the receiver takes every frame with each edge up
+to 8 ns off, against a receiver figure of 13.5 ns in IEEE 802.3
+(unverified: the standard could not be fetched; `docs/RX_TOLERANCE.md`).
+Tile 0's serializer is also a full-duplex SPI master (serializer
 mode 3, any SPI mode) that sends the bytes of a frame back to back.
 
 **Three tiles and a crossbar that can lie.** The three tiles share the
@@ -154,8 +157,15 @@ that reproduces its numbers; the counts below are those of this tree
   comparing every output pad with the model each cycle, and all 109 pass
   (the other two cannot run there, for stated reasons); 13 of them pass
   with the layout's delays at each of the three corners. The hardened
-  netlist is also proved equivalent to the RTL (15,312 of 15,312 points,
-  every flop paired).
+  netlist is also proved equivalent to the RTL as synthesis reads it
+  (15,312 of 15,312 points, every flop paired; `lec` run 51929305443). QA
+  red teams found gaps in both checks: seven wrong designs passed the
+  equivalence check, then eighteen of another thirty after its repair, and some
+  failures could have left a gate-level run green. Both were fixed and
+  rerun on the same netlist with the same results; the equivalence check
+  now accepts one form of netlist and refuses 32 of those designs, and planted faults in the netlist and its
+  delays fail the gate-level runs as they must (`gl_full` run
+  51659526282). The planted designs stay in the workflows as controls.
 - A gap in the lockstep itself, found and closed (BUGS 100): until
   December 2026 no lockstep test compared the interrupt output. The host
   writes the interrupt-enable register with no pulse the harness mirrors,
@@ -226,10 +236,17 @@ sequential equivalence proof, by the lineage comparison, by counting flops
 and by the QA red team; the rest in the contract, the firmware, the models,
 the tests, the harness and the flow), and every design decision is an
 appended, numbered entry in `docs/DECISIONS.md` with the alternatives
-rejected. No fabricated chip exists yet, and the three-tile chip has not
-run on a board: an FPGA build of the earlier single-tile chip (frozen on
-2026-12-11) ran on a Tang Primer 25K on 2026-12-14 and 2026-12-15
-(`docs/BENCH.md` sections 2 and 4). Every protocol claim rests on the
+rejected. No fabricated chip exists yet. An FPGA build of the frozen
+three-tile chip ran on a Tang Primer 25K at 50 MHz from 2026-12-24 to
+2026-12-27: 60 of 60 protocols that Keyer sends passed on the fourth
+filmed take of that sweep (the three filmed takes before it did not pass),
+and 21 of 21 receive rows on the second run (19 on the first). A build at
+60 MHz sent 5 frames through two resistors into one computer's Ethernet
+port, which linked and received all 5; the signal is not a compliant
+10BASE-T signal, and receiving from a real port has not been tried. Every run,
+practice and fails included, is in `docs/BENCH.md` section 8, with the
+methods and tolerances; `docs/bench_1225.md` lists those from 2026-12-25
+on. Beyond those rows, the protocol claims rest on the
 protocol models.
 
 ## 4. Short form (for the Tiny Tapeout `info.yaml` description and a form field of one paragraph)
@@ -277,7 +294,6 @@ The design was built with Claude (Anthropic) in two roles. Ahan Shah set the goa
   running log of what each did and verified; both are process files of the
   private development repository and are not part of this release.
 
-No fabricated chip exists yet, and the three-tile chip has not run on a
-board (an FPGA build of the earlier single-tile chip ran on a Tang Primer
-25K on 2026-12-14 and 2026-12-15, `docs/BENCH.md` sections 2 and 4);
-every protocol claim rests on the models, and section 3 says so.
+No fabricated chip exists yet. The three-tile chip has run as an FPGA
+build on a Tang Primer 25K (`docs/bench_1225.md`); the protocol claims
+beyond those runs rest on the models, and section 3 says so.

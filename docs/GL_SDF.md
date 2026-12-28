@@ -137,4 +137,355 @@ order: am230x, max72xx, ook, ds243x, nes_gamepad, ad5626, wiegand, spdif,
 swim, x2444m, miller, sda2506. All twelve passed the plain gate-level run
 (`docs/GATELEVEL.md`).
 
-The 36 cases: not yet run (the harness of section 4 is being finished).
+The harness and the run below are the firmware session's (6d7dedb, written
+on branch `fw`): `test/test_gl_sdf.py`, `tools/gl_sdf.py`, `gl_sdf.yaml`,
+`docs/GL_SDF_HARNESS.md`; FB- numbers are `docs/FACTORY_LOG.md`'s. The
+result was checked against the run's own logs on 2026-12-26.
+
+**What the timing simulation leaves out: the SRAM's delay.** The timing
+simulation does not include the SRAM's clock-to-output delay. The three
+program-memory SRAMs are simulated with their vendored behavioural model,
+whose output changes at the clock edge with no delay; Icarus aborts on
+the SDF's SRAM entries, so the harness removes them
+(docs/GL_SDF_HARNESS.md section 4). That delay is 6.39 ns (the 512 x 16
+of tile 0) and 5.12 ns (the 256 x 16 of tiles 1 and 2) at the slow corner,
+3.82 and 3.05 ns typical, 2.35 and 1.88 ns fast: the largest `IOPATH
+A_CLK A_DOUT` of each macro in the run's own SDF, which static timing
+analysis computed from the macro's .lib at that corner (the 512 x 16's
+slow .lib table spans 6.14 to 6.56 ns). Static timing analysis covers it. The run's
+slow-corner setup report (`58-openroad-stapostpnr/nom_slow_1p08V_125C/max.rpt`)
+includes it: all 1000 paths listed start at an SRAM (458 at tile 0's, 301
+at tile 2's, 241 at tile 1's), and the worst, from tile 0's SRAM, has its
+data arrival at 15.404 ns, including 6.657 ns through the SRAM (the .lib
+value with the analysis's 5% late derating), against a required time of
+17.483 ns: slack +2.079 ns (section 1). A pass here shows the standard
+cells' and wires' delays; the SRAM's is shown by the timing analysis, not
+by this simulation.
+
+**The registered negative control passed (FB-036).** Section 4's control,
+ir_rc5 at the slow corner with a 10 ns clock, passed: 14,622 cycles
+compared at the pads, the sigrok check and the readback as at 16.667 ns.
+It was meant to fail. The 10 ns was chosen below the 14.588 ns critical
+path of the timing analysis, but that path, like every one of the 1000
+listed, starts at an SRAM, and without the SRAM's delay those paths are
+about 6.3 ns shorter. The choice of 10 ns was an error in this
+pre-registration (FB-036); sections 1 to 7 are unchanged.
+
+**The replacement control (F-020): a period measured to fail.** Ahan
+decided to use a period at which the same case is measured to fail. ir_rc5
+at the slow corner, one simulator process from reset at each period, on
+2026-12-23 on this Mac (`test/test_gl_sdf.py` `test_sdf_sweep`):
+
+| Period | Result |
+|---|---|
+| 10.0 ns | passed (the registered control) |
+| 9.5 ns | passed |
+| 9.0 ns | passed |
+| 8.5 ns | passed |
+| 8.0 ns | passed |
+| 7.5 ns | failed: cycle 5483, uo5 (pin 21) model 0, design 1 |
+| 7.0 ns | failed: cycle 5483, uo5 (pin 21) model 0, design 1 |
+
+The replacement control: **7.5 ns**, the longest period measured to fail.
+The workflow runs it at the slow corner and requires the comparison to
+fail before any drawn case runs (`tools/gl_sdf.py` `CONTROL_CLK_PS`). The
+drawn cases still run at 16.667 ns, without the SRAM's delay, as section 4
+says.
+
+**The SRAM's delay added: the 10 ns control rerun.** As a separate check
+(F-020), a build of the harness with the SRAM's clock-to-output delay
+added (`test/Makefile` `SDF_SRAM=1`: a copy of the SRAM model whose output
+follows the clock edge by the delays above, 6.387 and 5.123 ns at the slow
+corner, taken from the same SDF by `tools/gl_sdf.py sram-model`) ran
+ir_rc5 at the slow corner on 2026-12-23 on this Mac:
+
+| Period | Result |
+|---|---|
+| 16.667 ns | passed, 14,622 cycles |
+| 10.0 ns | failed: cycle 4849, uo5 (pin 21) model 1, design 0 |
+
+With the SRAM's delay in, the registered 10 ns control fails, as section 4
+expected. The workflow repeats this check on GitHub and requires the same
+two outcomes. This build is only for that check; the 36 cases do not use
+it.
+
+**On GitHub: the checks.** gl_sdf 51424814245, on fw 6d7dedb, started
+2026-12-23 19:57 UTC, finished 22:43 UTC. The SDF annotation check
+changed the clock-to-pad delays at every corner (2 pads checked; clock to
+pad 1036 to 1847 ps fast, 1490 to 2733 ps typical, 2280 to 4253 ps slow).
+The control at 7.5 ns failed as required, at the same cycle as on this
+Mac: cycle 5483, uo5 (pin 21), model 0, design 1. The SRAM-delay check
+gave the same two outcomes as on this Mac: passed at 16.667 ns; failed at
+10 ns at cycle 4849, uo5 (pin 21), model 1, design 0.
+
+**On GitHub: the 36 cases.** All run at 16.667 ns, without the SRAM's
+delay, one job per judge and corner:
+
+| Judge | fast 1.32 V −40 °C | typical 1.20 V 25 °C | slow 1.08 V 125 °C |
+|---|---|---|---|
+| am230x | passed | passed | passed |
+| max72xx | passed | passed | passed |
+| ook | passed | passed | passed |
+| ds243x | passed | passed | passed |
+| nes_gamepad | passed | passed | passed |
+| ad5626 | passed | passed | passed |
+| wiegand | passed | passed | passed |
+| spdif | passed | passed | passed |
+| swim | passed | passed | passed |
+| x2444m | passed | passed | passed |
+| miller | passed | passed | passed |
+| sda2506 | passed | passed | passed |
+
+**36 run, 36 passed, 0 failed, 0 not run** (12 of 12 at each corner).
+A pass compares the pads with the golden model every cycle, runs the
+judge's sigrok check and reads the outbox back, as in the plain
+gate-level run. The longest case job took 57 min (swim, slow corner).
+
+What this shows: with the standard cells' and wires' delays of the routed
+chip at each of the three corners, the twelve drawn cases behave at the
+pads exactly as with zero delays. What it does not show: the SRAM's delay
+(covered by the timing analysis above), the pads and the board, and the
+97 judges that were not drawn.
+
+**QA's red team 15 and these 36 cases (corrected 2026-12-26, BUGS 197).**
+This page said until 2026-12-26 that the 36 cases had not run and that the
+gaps red team 15 found (P3 in `docs/QA.md` on branch `qa`; BUGS 196) were
+fixed first. That was wrong: the cases ran on 2026-12-23 on `fw`'s
+harness, before those fixes. What each gap means for them:
+
+- IRQ (G3): `fw`'s harness compared IRQ where the netlist showed 0 or 1.
+  In the 36 logs IRQ was undefined in 0 of 2,234,718 cycles, so every
+  cycle was compared and the results are the same under the new rule.
+- The clock (G6): `fw`'s harness sets its own period, 16.667 ns; the gap
+  was in master's harness.
+- "Delays present" (G2): the check of section 4 compares two pads' delays
+  and would also pass an SDF that has lost the flops' clock-to-Q delay.
+  No check of these 36 cases rules that out by count. Master's
+  `test/sdf_delays.py` does count: on the same three SDF files 51,737
+  IOPATH entries matched, 25 on clkload outputs the netlist leaves
+  unconnected, none unmatched. So the files are complete; that `fw`'s
+  annotation applied all of them is shown by its two pads and its controls
+  alone.
+- A netlist-side control (G4): these cases have the 7.5 ns control and the
+  SRAM-delay check above, both on the netlist.
+
+The extension (section 9) repeats the twelve drawn judges on master's
+harness, which has these checks and the SRAM's delay.
+
+## 9. Extension beyond the pre-registered subset
+
+**This section is an extension, not part of the pre-registered subset.**
+Sections 1 to 8 stand on their own; nothing here changes their count.
+Ahan asked for it on 2026-12-26, after the subset's result was known
+(DECISIONS D-111). The rules below were pushed before any batch ran. One
+judge of the extension had run before that: `ir_rc5`, the control's case,
+locally at each corner to check that the harness works with these netlists
+(14,622 cycles, passed at all three; on the doubled delays it failed at
+cycle 5,483, uo5). Its counted result is the one of its batch.
+
+**Which judges, in which order.** The 97 judges of the pool that were not
+drawn, in the order of the same keys as section 3 (the 13th smallest key
+first), so the order was not chosen. Batches 1 to 4 have 20 judges each,
+batch 5 the last 17 (`ir_rc5`, which section 8 ran as a control, is among
+the 97). Batch 6 repeats the twelve drawn judges on this section's harness;
+their pre-registered result stays the one in section 8.
+`python3 tools/gl_catalogue.py sdf-ext` prints the batches.
+
+**The harness.** The same netlist, SDF files and cases as sections 1 and
+4, run by `.github/workflows/gl_sdf_ext.yaml`: `test/sdf_delays.py` writes
+each corner's delays into the netlist, as `gl_full` does
+(`docs/VERIFICATION.md` 7b), and `test/test_catalogue_pads.py` runs the
+judge at 16.666 ns. It differs from section 4 in three ways:
+
+- **The SRAMs' clock-to-output delay is included** (tile 0's 6.39 ns, tiles
+  1 and 2's 5.10 ns at the slow corner), which section 8's cases leave out.
+- A cell's delays to one output are merged into one per edge: the largest
+  at the slow and typical corners, the smallest at the fast one.
+- The chip's clock is the test clock delayed by a fixed part of the
+  period, so that input and output pads keep the same margin.
+
+As in section 4, setup and hold windows are not checked.
+
+**Controls, in every batch's run.** `sdf_delays.py` must match every delay
+entry and must refuse an SDF whose flops have lost theirs; `ir_rc5` on a
+netlist with twice the slow corner's delays must fail at the pads. A batch
+whose controls did not behave is not counted.
+
+**Pass rule.** Section 5's. A case that fails stays in the table as failed
+and is investigated in writing; no case is rerun with changed settings. A
+job lost to GitHub (no simulator result) is reported as not run, and only
+such a job may be run again, with both runs named.
+
+**Expected.** All pass: the slack is positive at all three corners
+(section 1), and every judge passes without delays (`docs/GATELEVEL.md`).
+
+### Results of the extension
+
+Extension results, not part of the pre-registered count. "Cycles compared"
+is per corner, and is the number the same judge compared without delays
+(`gl_catalogue` 51659529779).
+
+| Batch | Run (commit) | Judges | Cases passed | Cycles compared | Controls |
+|---|---|---|---|---|---|
+| 1 of 6 | `gl_sdf_ext` 51911919032 (29b5bbd) | 20 | 60 of 60 | 4,864,161 | all as they must: 6 of 6 model-side controls report the mismatch, the SDF without flop delays is refused, `ir_rc5` on doubled delays fails at cycle 5,483 (uo5) |
+| 2 of 6 | `gl_sdf_ext` 51917770820 (6c76611) | 20 | 60 of 60 | 4,057,689 | the same, all as they must |
+| 3 of 6 | `gl_sdf_ext` 51921723543 (1568694) | 20 | 60 of 60 | 4,911,579 | the same, all as they must |
+| 4 of 6 | `gl_sdf_ext` 51927938849 (33fbf1d) | 20 | 60 of 60 | 4,531,587 | the same, all as they must |
+| 5 of 6 | `gl_sdf_ext` 51933603996 (d615ca3) | 17 | 51 of 51 | 4,149,243 | the same, all as they must |
+| 6 of 6 | `gl_sdf_ext` 51937401811 (0c1dfda) | 12 | 36 of 36 | 2,234,718 | the same, all as they must |
+
+**Batches 1 to 5 together: all 97 judges that were not drawn, 291 of 291
+cases passed, 22,514,259 cycles compared, no job lost and none rerun.**
+Batch 6 repeats the twelve drawn judges and adds nothing to this count:
+36 of 36, the same verdicts as section 8, now with the SRAMs' delay
+included. The pre-registered result stays section 8's run. With it, every
+one of the 109 catalogue judges has passed with the layout's delays at all
+three corners.
+
+Batches 1 and 2 run on netlists with 51,737 cell delays and 108,118
+(fast), 108,117 (typical) or 108,111 (slow) of the SDF's 108,309 wire
+delays. The rest, 191 to 198 per corner, were in a form
+`test/sdf_delays.py` did not read, and it did not say so (BUGS 199, found
+through QA's P3b after batch 1). Each of them is 0.000 ns, or 0.001 ns on
+an SRAM test input tied low, so no result depends on them. From batch 3
+on all 108,309 are placed and the script refuses a file it cannot read
+whole.
+
+#### Batch 1
+
+| Judge | Cycles compared | fast | typical | slow |
+|---|---|---|---|---|
+| avr_isp | 102,783 | passed | passed | passed |
+| jtag_stm32 | 100,100 | passed | passed | passed |
+| adns5020 | 43,000 | passed | passed | passed |
+| avr_pdi | 61,540 | passed | passed | passed |
+| usb_packet | 85,000 | passed | passed | passed |
+| dcf77 | 140,640 | passed | passed | passed |
+| uart | 54,690 | passed | passed | passed |
+| nrf24l01_m3 | 86,500 | passed | passed | passed |
+| rgb_led_spi | 113,800 | passed | passed | passed |
+| dmx512 | 58,664 | passed | passed | passed |
+| ds2408 | 96,080 | passed | passed | passed |
+| ir_sirc | 86,300 | passed | passed | passed |
+| lm75 | 53,900 | passed | passed | passed |
+| ook_oregon | 109,892 | passed | passed | passed |
+| maple_bus | 41,850 | passed | passed | passed |
+| arm_tpiu | 120,560 | passed | passed | passed |
+| adxl345 | 38,240 | passed | passed | passed |
+| pjon | 102,588 | passed | passed | passed |
+| mdio | 79,460 | passed | passed | passed |
+| adf435x | 45,800 | passed | passed | passed |
+
+#### Batch 2
+
+| Judge | Cycles compared | fast | typical | slow |
+|---|---|---|---|---|
+| nrf24l01 | 86,500 | passed | passed | passed |
+| pca9571 | 75,179 | passed | passed | passed |
+| em4100 | 49,200 | passed | passed | passed |
+| i2s | 16,588 | passed | passed | passed |
+| aud | 35,800 | passed | passed | passed |
+| sdcard_spi | 68,760 | passed | passed | passed |
+| st7735 | 54,580 | passed | passed | passed |
+| ltc26x7 | 81,000 | passed | passed | passed |
+| sdcard_sd | 79,504 | passed | passed | passed |
+| t55xx | 99,140 | passed | passed | passed |
+| ds28ea00 | 129,993 | passed | passed | passed |
+| lfast | 16,648 | passed | passed | passed |
+| enc28j60 | 93,400 | passed | passed | passed |
+| stepper_motor | 43,100 | passed | passed | passed |
+| ssi32 | 81,980 | passed | passed | passed |
+| mcp230xx | 88,950 | passed | passed | passed |
+| dsi | 25,341 | passed | passed | passed |
+| usb_power_delivery | 129,400 | passed | passed | passed |
+| mxc6225xu | 72,200 | passed | passed | passed |
+| graycode | 25,300 | passed | passed | passed |
+
+#### Batch 3
+
+| Judge | Cycles compared | fast | typical | slow |
+|---|---|---|---|---|
+| seven_segment | 61,260 | passed | passed | passed |
+| edid | 146,000 | passed | passed | passed |
+| pan1321 | 104,900 | passed | passed | passed |
+| sae_j1850_vpw | 34,480 | passed | passed | passed |
+| onewire_link | 52,700 | passed | passed | passed |
+| mlx90614 | 113,800 | passed | passed | passed |
+| rfm12 | 43,146 | passed | passed | passed |
+| morse | 108,300 | passed | passed | passed |
+| nunchuk | 70,200 | passed | passed | passed |
+| tlc5620 | 45,520 | passed | passed | passed |
+| atsha204a | 118,800 | passed | passed | passed |
+| sdq | 70,000 | passed | passed | passed |
+| tdm_audio | 99,675 | passed | passed | passed |
+| tca6408a | 109,000 | passed | passed | passed |
+| usb_hid_keyboard | 185,300 | passed | passed | passed |
+| xfp | 72,900 | passed | passed | passed |
+| midi | 17,692 | passed | passed | passed |
+| caliper | 33,620 | passed | passed | passed |
+| eeprom24xx | 118,500 | passed | passed | passed |
+| nrf905 | 31,400 | passed | passed | passed |
+
+#### Batch 4
+
+| Judge | Cycles compared | fast | typical | slow |
+|---|---|---|---|---|
+| cfp | 68,280 | passed | passed | passed |
+| rc_encode | 54,920 | passed | passed | passed |
+| sbus_futaba | 56,300 | passed | passed | passed |
+| st25r39xx_spi | 67,840 | passed | passed | passed |
+| ade77xx | 45,228 | passed | passed | passed |
+| xy2_100 | 24,600 | passed | passed | passed |
+| ltc242x | 76,800 | passed | passed | passed |
+| usb_request | 79,640 | passed | passed | passed |
+| qi | 42,750 | passed | passed | passed |
+| em4305 | 150,920 | passed | passed | passed |
+| cjtag | 103,200 | passed | passed | passed |
+| spiflash | 44,700 | passed | passed | passed |
+| amulet_ascii | 102,200 | passed | passed | passed |
+| ad79x0 | 22,120 | passed | passed | passed |
+| flexray | 20,124 | passed | passed | passed |
+| spiflash_m3 | 107,700 | passed | passed | passed |
+| cec | 109,200 | passed | passed | passed |
+| arm_etmv3 | 157,366 | passed | passed | passed |
+| pjdl | 33,608 | passed | passed | passed |
+| sle44xx | 143,033 | passed | passed | passed |
+
+#### Batch 5
+
+| Judge | Cycles compared | fast | typical | slow |
+|---|---|---|---|---|
+| jtag_ejtag | 63,900 | passed | passed | passed |
+| onewire_network | 99,500 | passed | passed | passed |
+| microwire | 85,720 | passed | passed | passed |
+| dali | 45,000 | passed | passed | passed |
+| modbus | 150,675 | passed | passed | passed |
+| ir_nec | 87,904 | passed | passed | passed |
+| cc1101 | 40,200 | passed | passed | passed |
+| eeprom93xx | 34,240 | passed | passed | passed |
+| ds1307 | 74,900 | passed | passed | passed |
+| sdcard_spi_m3 | 70,260 | passed | passed | passed |
+| mrf24j40 | 39,020 | passed | passed | passed |
+| ir_rc5 | 14,622 | passed | passed | passed |
+| sipi | 33,624 | passed | passed | passed |
+| arm_itm | 66,134 | passed | passed | passed |
+| rtc8564 | 83,023 | passed | passed | passed |
+| lin | 27,959 | passed | passed | passed |
+| ir_rc6 | 366,400 | passed | passed | passed |
+
+#### Batch 6 (repeat of the twelve drawn; section 8 has their pre-registered result)
+
+| Judge | Cycles compared | fast | typical | slow |
+|---|---|---|---|---|
+| am230x | 28,230 | passed | passed | passed |
+| max72xx | 16,600 | passed | passed | passed |
+| ook | 24,249 | passed | passed | passed |
+| ds243x | 102,760 | passed | passed | passed |
+| nes_gamepad | 37,360 | passed | passed | passed |
+| ad5626 | 41,600 | passed | passed | passed |
+| wiegand | 79,700 | passed | passed | passed |
+| spdif | 39,120 | passed | passed | passed |
+| swim | 163,879 | passed | passed | passed |
+| x2444m | 39,400 | passed | passed | passed |
+| miller | 61,908 | passed | passed | passed |
+| sda2506 | 110,100 | passed | passed | passed |

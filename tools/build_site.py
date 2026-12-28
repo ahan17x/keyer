@@ -516,9 +516,9 @@ def build(base, qa_base=None, qa_rev=QA_COMMIT):
       % (L(v["oa_pass"]), L(v["oa_n"]), L(v["oa_pred"])))
     if [f.value for f in v["oa_fail"]] == ["6"]:
         w(" The fail (%s, with <code>fw/spi_master.s</code>) the file traces to the core: %s."
-          % (fail_txt, at(outside, v["oa_why_n"], "it changes MISO on SCK's rising edge in mode 0, so a "
-                          "master that samples on that edge reads one bit late; Keyer's serializer master "
-                          "reads the same core correctly")))
+          % (fail_txt, at(outside, v["oa_why_n"], "its TX bit counter sends the first bit twice, so a "
+                          "master that samples on SCK's rising edge reads one bit late; Keyer's serializer "
+                          "master reads the same core correctly")))
     elif v["oa_fail"]:
         w(" Failed: %s (%s)." % (fail_txt, at(outside, v["oa_why_n"], "why")))
     w("</p>\n")

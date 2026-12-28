@@ -1,16 +1,20 @@
 # Protocols: one row each
 
-Kept current by the firmware session (docs/FACTORY.md). Status: `pass`, `fail`
+Every protocol firmware was written by a writer that could not see its
+test, and judged by a test the writer never saw. Status: `pass`, `fail`
 (with the reason), `writing`, `judging`, or blank (not started). "Judge"
 is the hidden test (`tools/judges/`); "runs" is the number of simulator
-processes the blind writer started (scripts/factory_sandbox.sh); "hand-ins"
-counts the writer's hand-ins; "tag" is the hardware the result holds on.
-Words are of 256, at 60 / 50 MHz. "Reason" is set for a fail, one of
-`memory`, `rate`, `crc`, `coding`, `pins`, `judge`, `other` (F-004 in
-docs/FACTORY_LOG.md; the tally is at the top of docs/FACTORY.md). "Clock"
-is the `CLK_HZ` the judge ran the firmware at in simulation: 60 MHz, or
-lower for a very slow protocol, whose wire timing is still the real one
-(F-005). Every protocol also assembles at 60 and 50 MHz.
+processes the blind writer started; "hand-ins" counts the writer's
+hand-ins; "tag" is the hardware the result holds on. Words are of 256,
+at 60 / 50 MHz. "Reason" is set for a fail, one of `memory`, `rate`,
+`crc`, `coding`, `pins`, `judge`, `other`: what stopped it, so the fails
+can be counted by cause. "Clock" is the `CLK_HZ` the judge ran the
+firmware at in simulation: 60 MHz, or lower for a very slow protocol
+(a frame a minute would take hours to simulate at 60 MHz), whose wire
+timing is still the real one. Every protocol also assembles at 60 and
+50 MHz. How the writers and judges are kept apart, and the tally of
+fails by cause, are in `docs/FACTORY.md`; the dated record is
+`docs/FACTORY_LOG.md`.
 
 ## Before this catalogue (not counted in it)
 
@@ -24,6 +28,25 @@ lower for a very slow protocol, whose wire timing is still the real one
 | PS/2 host | fw/ps2_host.s | tools/test_fw_ps2_host.py | keyer-s0 |
 | WS2812 | fw/ws2812.s | tools/test_fw_ws2812.py | keyer-s0 |
 | USB low-speed device | fw/usb_ls_device.s | tools/test_fw_usb_ls_device.py | keyer-s0 |
+
+Two of these were reworked on 2026-12-26 for the settings the brief's FAQ
+names, I2C at 100 and 400 kHz and SPI modes 0 to 3 (FACTS C17;
+FACTORY_LOG F-028). Each was written without sight of its judge:
+
+| Program | What changed | Judge | Words | On the RTL | On the board |
+|---|---|---|---|---|---|
+| I2C controller, `fw/i2c_master.s` | `-D I2C_HZ=100000` (the default) or `400000`: one SCL period is the smallest even number of cycles not below CLK_HZ / I2C_HZ, so 400.0 kHz at 60 MHz and 396.8 kHz at 50 MHz (126 cycles), 100.0 kHz at both, never above the rate asked; the build is refused if a time would be under the mode's minimum. Before, 400 kHz asked gave about 300 kHz, and the default's SCL high was under Standard-mode's 4.0 us | tools/judges/test_fwjudge_i2c_master.py (68 tests; the file as it was fails 22 of the 32 it can run) | 117 (139 before) | test/test_i2c_master_rates.py: Fast-mode at 60 and 50 MHz, 2 of 2 | BENCH 8.14: an SSD1306 written at Fast-mode, 378.8 kHz measured (the model's 396.8 kHz and the pull-ups' rise), every byte ACKed |
+| SPI target, `fw/spi_slave.s` | `-D SPI_MODE=0..3` (0 the default, and word for word the 55 words it was) | tools/judges/test_fwjudge_spi_slave.py (118 tests) | 91 | test/test_spi_slave_modes.py: 4 of 4 | BENCH 8.15: each mode played by the AD3 at 100 kHz, the bytes received and sent as the model's |
+
+Limits, stated: the Fast-mode set-up time of a repeated START is checked
+against INF-8077i's figure, not a quoted row of UM10204 (FACTS_PROTOCOLS
+KI.9, unverified as UM10204's); a build with the old `-D I2C_Q=` keeps the
+old timing with no check against the bus minimums. In the SPI target's
+CPHA 1 modes, a master that raises CS_n inside a byte's eighth clock pulse
+and returns SCK to idle exactly one core cycle later can have that
+cut-short byte reported (about one alignment in four); the thread reads
+one pin every second cycle, so firmware cannot tell the two cases apart
+(KS.16). No source was fetched for mode 2's shifting edge (KS.5).
 | 10BASE-T transmit | fw/eth_10bt_tx.s | tools/test_fw_eth_10bt_tx.py | keyer-s0 (60 MHz only) |
 
 ## Tier 1: the pool (heldout.md section 1.1), in the order of the draw
@@ -175,3 +198,21 @@ in tier 2 above. Not counted in the tiers.
 ## Tier 3: protocols outside sigrok, judged by an independent model
 
 Not started.
+
+## Other firmware in `fw/`: demos, engine examples and bench helpers
+
+Not protocols of the catalogue and not counted in any tally above. Each
+has its own test.
+
+| File | What it is | Test |
+|---|---|---|
+| `fw/bitflip.s` | fault injection on a UART line passed through the crossbar: one thread flips one bit | tools/test_fw_xbar_v2.py, test/test_xbar2.py |
+| `fw/fault_at.s` | the fault matrix's helper: waits for a line's first change, then a delay, then flips for a set time (docs/faults.md) | tools/test_faults.py, tools/test_quickstart.py |
+| `fw/i2c_meddle.s` | a third core on a shared I2C bus that breaks the next transfer on purpose | tools/test_fw_xbar_v2.py |
+| `fw/capture_demo.s` | the capture and replay engines on an I2C write (docs/CAPTURE.md) | test/test_host.py (on the RTL) |
+| `fw/eth_10bt_echo.s` | 10BASE-T receive and echo: every frame with a good FCS is sent back | tools/test_fw_eth_10bt_echo.py |
+| `fw/spi_ser_master.s` | an SPI master on the serializer's mode 3 | tools/test_ser_spi.py |
+| `fw/melody.s`, `fw/song.s` | the song demo: MIDI on one thread, a buzzer and a WS2812 stick on the other, streamed from the host | tools/test_melody.py, tools/test_song.py |
+| `fw/sle44xx_reader.s` | the card reader for `fw/sle44xx.s` on another tile of the same chip (the bench's two-tile run) | tools/test_sle44xx_loop.py |
+| `fw/lines.s` | the bench's wire check: every output toggles at a rate of its own | tools/test_bench_lines.py |
+| `fw/reset_mark.s` | the bench's reset mark: a second tile raises one pin when the tile under test starts | tools/test_bench_marathon.py |

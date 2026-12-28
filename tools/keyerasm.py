@@ -23,7 +23,9 @@ Pins may be written as numbers, as uio0..uio7 / ui0..ui7 / uo0..uo7, or as
 symbols. Branch targets are labels or expressions giving an absolute address;
 the assembler converts them to relative offsets and checks the range.
 Expressions support + - * / % << >> & | ^ ~ and parentheses; / rounds
-down. Comparisons (== != < <= > >=) give 1 or 0, for .assert.
+down. Comparisons (== != < <= > >=) give 1 or 0, for .assert. An
+expression is at most MAX_EXPR_CHARS = 400 characters (the longest in fw/
+has 80): a longer one is an error, on every Python alike.
 """
 
 import argparse
@@ -38,6 +40,15 @@ import keyer_isa as isa  # noqa: E402
 
 
 IMEM_WORDS = 512            # program memory words (SEMANTICS 2.4, 0.7)
+# The longest expression accepted. An expression goes to Python's parser
+# (ast.parse), which recurses once per nesting level and reads decimal
+# literals with the interpreter's own digit limit. Unbounded, a deeply
+# nested expression overflows the stack where it is small (in a browser,
+# under Pyodide, that ends the interpreter: QA F8), and a decimal literal of
+# more than 4,300 digits assembles on Python 3.9 and not on 3.11 and later
+# (QA F11). An expression's nesting and its literals are both shorter than
+# its text, so one limit on the text bounds both.
+MAX_EXPR_CHARS = 400
 
 
 class AsmError(Exception):
@@ -90,12 +101,18 @@ def _eval(node, symbols):
 
 def eval_expr(text, symbols):
     text = text.strip()
+    if len(text) > MAX_EXPR_CHARS:
+        raise AsmError("expression too long (%d characters, at most %d): %s..."
+                       % (len(text), MAX_EXPR_CHARS, text[:40]))
     text = re.sub(r"\b0b([01_]+)\b", lambda m: str(int(m.group(1), 2)), text)
     try:
         tree = ast.parse(text, mode="eval")
+        return _eval(tree, symbols)
     except SyntaxError:
         raise AsmError("cannot parse expression %r" % text)
-    return _eval(tree, symbols)
+    except (RecursionError, MemoryError):
+        # not reached from an ordinary call depth, given MAX_EXPR_CHARS
+        raise AsmError("expression nested too deeply: %s..." % text[:40])
 
 
 _REG = re.compile(r"^r([0-7])$", re.I)
@@ -365,12 +382,8 @@ def main(argv=None):
     except AsmError as e:
         sys.stderr.write("error: %s\n" % e)
         return 1
-    if a.check_timing:
-        import keytiming
-        prog, results = keytiming.analyse(words, lines)
-        text, faults = keytiming.report(prog, results, verbose=a.verbose, name=os.path.basename(a.input))
-        print(text)
-        return 1 if faults else 0
+    # -o and -l are written before the timing check, so that one command
+    # gives the image, the listing and the check (QA C1).
     if a.output:
         with open(a.output, "w") as f:
             f.write(to_hex(words, a.size))
@@ -379,6 +392,12 @@ def main(argv=None):
             f.write("\n".join(listing) + "\n\nSymbols:\n")
             for k, v in sorted(symbols.items(), key=lambda kv: kv[1]):
                 f.write("  %-20s 0x%04X\n" % (k, v))
+    if a.check_timing:
+        import keytiming
+        prog, results = keytiming.analyse(words, lines)
+        text, faults = keytiming.report(prog, results, verbose=a.verbose, name=os.path.basename(a.input))
+        print(text)
+        return 1 if faults else 0
     if not a.output and not a.listing:
         print("\n".join(listing))
     n = len(words)

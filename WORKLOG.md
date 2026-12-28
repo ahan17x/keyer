@@ -1470,3 +1470,406 @@ spec-questions Q43 to Q46; the golden model and its tests were not opened.
 - **Final:** 3,478 mutants, 3,340 killed, 0 survived, 135 equivalent (34 module level, 29 top level, 72 on a written reason, 28 of which carry a miter proof from an earlier campaign on the same line), 3 invalid, 0 errors; `mutate.py report docs/mutation_full.jsonl --expected` names no mutant without a result. `docs/mutation_full.jsonl` replaced (3,478 rows). Filled: README (twice), EVIDENCE, SUBMISSION, VERIFICATION layer 8 and section 8. BUGS 190's last column records the outcome.
 - **timing_proof** on GitHub (51448354790 on 445cc0c, 51449464513 on 2d92177): 14 of 14 PASS, every one proved for every depth, and the 24 planted-bug runs all caught, with the OSS CAD Suite's Yosys and z3. The other runs of both pushes green; check still running when this was written.
 - **repomove** 5715d65 (local): evidence_runs.tsv lists every mutation run the docs cite.
+
+## 2026-12-24, session 13 continued: CI of the mutation fill, the third repo-move dry run
+
+- **CI of e1bffc6 (the mutation fill):** every run green: test, docs,
+  protocols, sigrok, rx_tolerance, latency, timing_proof and check
+  (51478750325, 4 h 11 min; gl_catalogue skipped by its paths). The two
+  older checks (51448354861 on 445cc0c, 51449464499 on 2d92177) also ended
+  green.
+- **Repo move, third dry run** (branch `repomove`, local, efa1e03; scratch
+  `rm7`), on e1bffc6 with a fresh clone and `old_runs.tsv` refetched
+  (1,552 runs). tidy.py stopped at first on `docs/PROOFS.md` (D-109), not
+  in MAPPING, as it is meant to; placed in verification, it exits 0 (121
+  files moved, 0 links broken). build_history.py: 47 commits, every tag's
+  `src/` identical to its old tag's, rows 1 to 46 identical to the
+  2026-12-23 map. rewrite_refs.py: 626 tokens, 14 marker keys. Gates a
+  (807 files), d (entries included) and b's history checks (legacy_s0
+  5,724 of 5,724, keyer_core 605 of 605, 4 min 41 s) PASS.
+- **Found by the dry run:** the docs now cite seven mutation runs, and the
+  runbook's fill named only two. The runbook now lists all seven
+  dispatches with the old runs' `files` and `only` inputs, read from their
+  `baseline` logs, and every key the fill needs (gl_full was missing too).
+- QA (qa 30fcf6c): open bugs none.
+- Not run: local pytest or cocotb (no code change since the green suite of
+  2026-12-23 on the same tools; CI's check and test ran them on e1bffc6).
+
+## 2026-12-24, session 13 continued: D-110, QA's red teams 13 to 15
+
+Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
+
+- **Claims first (item 5, 9a4607c):** README, EVIDENCE, PROOFS, SUBMISSION
+  and info.md cut back to what was shown. gl_full 51370192306's own result
+  files read: 109 gate-level and 39 timing passes, none skipped or errored.
+- **C1 to C4 (9cf589a, d8d656c; BUGS 192):** keyerasm writes `-o`/`-l`
+  before `--check-timing` returns; README install block with a venv and
+  QA's measured times; micropython package; C4's wording points. The two
+  "Ahan writes this" placeholders are Ahan's.
+- **P1 (706d217; BUGS 191):** QA's tile_glue.sv, pins_exact.sv and Q_R
+  block as six tasks; QA's ten missed bugs as `rt13_*` planted bugs.
+  Locally: run.py 20 of 20 PASS (86 s), --bugs 44 runs all caught (135 s),
+  trial.sh unchanged. Includes now by absolute path (QA G11). PROOFS.md
+  "Status, 2026-12-24" lists what is still not proved (other pin-writing
+  instructions' exact cycle, the memory address path, host decoding).
+- **P2 (subagent, cherry-picked 8e7bc64..3324355; BUGS 193 to 195):**
+  formal/lec refuses all seven of QA's designs before the proof (37 s
+  locally); QA's plant script ported and run by the `lec` workflow after
+  every real check. Two holes found on the way (hot comments in netlist
+  and RTL) are refused too. The full control run is on GitHub.
+- **P3 (subagent, cherry-picked cc24bbd..cba0a11; BUGS 196):** G1 to G6:
+  no pipes in the gate-level workflows, IOPATH match counted (gds
+  51012864700: 51,737 matched, 0 unmatched), IRQ X/Z a mismatch,
+  gl_report fails on errors, unlisted skips and missing tests, the clock
+  from keyer_tb, netlist-side controls in gl_full and gl_catalogue.
+  Run 51370192306's results pass the new checks.
+- Tests run: the 54 tests of the new and touched gate-level and lec
+  files; test_keytiming and its siblings (436). Not run locally: the full
+  pytest and cocotb (CI's `check` and `test` on 7c56fd6).
+- Superseded push runs cancelled so the evidence runs (lec 51659445477,
+  gl_full 51659526282, gl_catalogue 51659529779) get runners.
+
+## 2026-12-26, session 13 continued: D-111, round 1
+
+- **The three reruns read, from their artifacts:** lec 51659445477
+  (15,312 of 15,312; `commute` passes, five planted bugs fail, QA's seven
+  refused), gl_full 51659526282 (109 and 3 x 13 passes, none skipped; IRQ
+  floating, PC bit stuck and doubled delays each fail as they must),
+  gl_catalogue 51659529779 (109 of 109; IRQ cut fails at cycle 0). README,
+  EVIDENCE, SUBMISSION, info.md, VERIFICATION and GATELEVEL say so (993e876).
+- **Found on the way (BUGS 197):** master's GL_SDF.md said the 36
+  pre-registered SDF cases had not run and that red team 15's gaps were
+  fixed first. They had run on `fw` on 12-23 (gl_sdf 51424814245, 36 of
+  36). Corrected, with what each gap means for them; IRQ was undefined in 0
+  of their 2,234,718 cycles.
+- **The SDF extension** (GL_SDF.md section 9, `gl_sdf_ext.yaml`,
+  `gl_catalogue.py sdf-ext`): 97 judges in the draw's key order in five
+  batches, the twelve drawn again as the sixth, on master's delay netlists,
+  which include the SRAMs' output delay. ir_rc5 run locally first at each
+  corner (pass) and on doubled delays (fails, cycle 5,483). Batch 1:
+  51911919032.
+- **HANDOFF** has QA's re-check list with commands and expected results.
+- **learn merged** (29b5bbd) as written, 8 of 20. Locally: 222 learner
+  tests in five parts, 31 rig and playground tests, the bench tool's.
+- **Repo move, fourth dry run on 29b5bbd:** gates a (1,113 files), c (this
+  repository's runs) and d PASS. Gate b in full was started with a new
+  parallel runner and stopped after two minutes, because the QA session was
+  running its own sweeps on this Mac; it starts again when they end.
+- Not run locally: the full pytest and cocotb (CI's `check` and `test` on
+  29b5bbd, in progress when this was written).
+
+## 2026-12-26, session 13 continued: D-111, round 2
+
+- **Extension batch 1** (gl_sdf_ext 51911919032): 60 of 60, 4,864,161
+  cycles, each case read from its log and xml, cycles equal to the
+  zero-delay run's. Batch 2 started: 51917770820.
+- **BUGS 198:** the extension's workflow test needed PyYAML, which neither
+  the README nor `check` installs. Now plain text.
+- **QA's P3b, BUGS 199:** `sdf_delays.py` accepted SDF files without wire
+  delays or of another corner. While fixing it: it had also left out 191 to
+  198 of the real files' 108,309 wire entries per corner without saying so.
+  All are 0.000 ns, or 0.001 ns on constant nets, so no result changes; the
+  statements that said otherwise are corrected. QA's eight plants on the
+  real slow file: six refused (three before), n5 accepted rightly, n8 not
+  detectable from the two files.
+- Verified: 35 gate-level tool tests; the three real netlists written by the
+  old and the new script compared line by line. Not run: `gl_full` with the
+  new script (batch 3 runs the same step).
+- **Extension batch 2** (gl_sdf_ext 51917770820): 60 of 60, 4,057,689
+  cycles, checked as batch 1. Batch 3 started on the fixed script:
+  51921723543.
+- **QA C2:** the README's Ubuntu line now names `python3-dev` and `make`
+  too (QA's clean ubuntu:24.04 had neither). Not re-run here; QA's run is.
+- **Gate b, first pass (still running):** four steps failed on time limits
+  with the Mac at load 160 to 200: `tools/test_mutate.py` (one test past its
+  900 s) and three cocotb runs (check_all.sh's 3,600 s). They count as failed
+  until run again, one at a time.
+- **Gate b, first pass ended:** 22 of check_all.sh's 25 other steps passed, and
+  pytest had 3,566 passed, 149 skipped and 4 failed of 3,719. Besides the four on
+  time limits, a real one: BUGS 200, `test_commit_proto.py` in the moved
+  tree. Fixed and run on both trees. The four run again one at a time.
+- **Extension batches 3 and 4** (gl_sdf_ext 51921723543, 51927938849): 60
+  of 60 each, 4,911,579 and 4,531,587 cycles, checked as before. 240 of
+  240 so far. Batch 5 running: 51933603996.
+- **QA's P2b, BUGS 201:** `formal/lec` now accepts one form of netlist
+  (cells and SRAMs joined by one-bit wires) and has stricter RTL rules.
+  Full proof with it: `lec` 51929305443, 15,312 of 15,312, 32 of QA's
+  designs refused, the planted bugs as before. QA closed P2b.
+- **QA's P1b, BUGS 202, D-112:** three new timing-proof tasks per tile kind
+  and a complete `pins_X`. 26 of 26 tasks proved for every depth (54 s),
+  47 planted bugs, 95 runs, every one caught (108 s). `run.py` runs four
+  tasks at a time. PROOFS.md, README, EVIDENCE, SUBMISSION, VERIFICATION
+  updated. Not run locally: the full pytest and cocotb suites (gate b's
+  reruns have the Mac); `check` runs them on this push.
+- **`fw`'s `check` is red** (four runs, one test, `test_evening.py`): the
+  cause and the fix are in HANDOFF's list for the move. Master's `check` on
+  3696bf3 was still running, the one on 0bb9033 queued.
+- **Extension batch 5** (gl_sdf_ext 51933603996): 51 of 51, 4,149,243
+  cycles, checked as before. All 97 undrawn judges are done: 291 of 291,
+  22,514,259 cycles, none rerun. Batch 6 (the twelve drawn, repeated)
+  running: 51937401811.
+- **BUGS 203:** `timing_proof` red on 0bb9033 (51935347799): the tool
+  installer met GitHub's anonymous API limit; no proof ran. The workflow
+  now passes the job's token. Rerun by hand on 00fc6eb, 51937453946: success,
+  26 of 26 tasks and 95 of 95 bug runs, read from its log.
+- **Extension batch 6** (gl_sdf_ext 51937401811): the twelve drawn judges
+  repeated, 36 of 36, 2,234,718 cycles, checked as before; not added to the
+  291. D-111's extension is complete: all 109 judges have run with SDF at
+  three corners and no case failed.
+- **CI on 0bb9033:** `test`, `docs`, `latency`, `protocols`, `sigrok`,
+  `rx_tolerance` green; `timing_proof` green on its rerun; `check` running.
+- **Repo move, fifth dry run on fa4695a** (local; without `fw`): gates a
+  (1,119 files), c (this repository's runs), d and b's history checks PASS;
+  in the moved tree the five changed test files (124 passed) and the timing
+  proofs (26 of 26) too. Gate b's 26 steps in full: the fourth dry run's,
+  22 passed first time; the three cocotb steps and pytest's two failed files
+  are being rerun one at a time (two cocotb steps passed so far).
+- **Gate b, fourth dry run's reruns, one at a time:** the three cocotb steps
+  (1,383, 1,688, 1,692 s) and `test_mutate.py` (337 s) pass, so those
+  failures were the load. `test_commit_proto.py` fails (3 of 25 tests), as it
+  must on that tree (BUGS 200, fixed since): gate b is FAIL on 29b5bbd.
+  Started in full on the fifth dry run's tree (fa4695a), which has the fix.
+- **`check` green on 3696bf3** (51918271828, 4 h 20 min): 2,692 pytest
+  passed, 1,034 skipped; the three cocotb builds 0 failed; "ALL CHECKS
+  PASSED". Every workflow of that push is green. `check` on 0bb9033
+  (51935347849) is still running.
+- **Gate b PASS in full** on the fifth dry run's tree (fa4695a, without
+  `fw`; 53 min, four steps at a time): all 26 check_all.sh steps, pytest
+  3,654 passed and 149 skipped of 3,803, 0 failed, the formal steps run and
+  not skipped. With gates a, c (this repository's runs) and d, that tree
+  passes all four. It has to be done once more after `fw` merges.
+- **`check` green on 0bb9033** (51935347849, 3 h 45 min): 2,769 pytest
+  passed, 1,034 skipped, the three cocotb builds 0 failed, "ALL CHECKS
+  PASSED". With the rerun of `timing_proof` (51937453946) that push is green
+  whole; the scheduled `faults` (51940121670) and `concurrency`
+  (51952317500) runs are green too. Later pushes changed docs, and the
+  `timing_proof` workflow file.
+- **`fw` a7d742b read** (10:34; no new commit on `qa`): preparation for a
+  fourth filmed sweep. Not merged: it has none of F1 to F11, and its bench
+  is still in use. It does not mention QA's F12 to F25 either, so I sent the
+  firmware session a pointer to QA's "Fix before filming" list. Read-only in
+  its worktree: no `captures/bench/marathon.jsonl`, so F23 (rows of an
+  earlier run counted) does not apply to a film started now. The 17 of 17
+  its page quotes for 10:30 has recordings on this Mac and no result rows in
+  git (as QA's F22). HANDOFF's list updated.
+- **`fw` 5a87cd3 read** (10:38), after the firmware session's answer: the
+  17 rows of the 10:30 run are now in git (17 rows, all pass, one build),
+  so the note above about missing rows is closed. F1 to F25 stay open
+  there. The third take kept all 60 recordings (19 GB, on this Mac), so a
+  stricter check can be run on a take's recordings after the film.
+- **`fw` 3298414 read** (11:57): the fourth filmed sweep, 60 of 60 pass.
+  Checked here from the kept row file and the recordings, read-only: 60
+  rows, 60 different protocols, one build (keyer-s5-97-g24b0e02 N=3), dates
+  10:50:23 to 11:56:55, every recording present and written during the take.
+  Not checked here: the judges' own strictness (QA's F18, F19 and F25 are
+  open). `seven_segment` was predicted to fail on 12-21 and passes since the
+  harness fix, so the count is 59 as predicted. Nothing merged.
+- **`fw` ecfe77a read** (12:03): the fourth take's recordings as edge-only
+  `.vcd.gz` files. Compared here with the CSVs they came from, by a script
+  of this session's own: all 60 rows and the wire check have the same
+  changes at the same samples on all 16 lines. So QA and the stricter checks
+  can use the files in git, not only this Mac's CSVs.
+- **`fw` e842d04 read** (14:28; eight commits): fixes for QA's F12 to F19
+  and F23 to F25, and for the test that kept its `check` red. Checked here
+  in a scratch checkout, on the fourth take's recordings from git:
+  - `bench_marathon.py rejudge`: 60 of 60 pass, as the firmware session says.
+  - 548 plants of this session's own (each moving line stuck low and high,
+    lines swapped, a pulse removed, an edge moved): the comparison with the
+    model alone caught 498; with the case's own check, 528. Every stuck
+    line and every swap is caught. The 20 that pass are single moved edges
+    and single removed pulses.
+  - Finding, sent to the firmware session: `_line_diff` moves the ends of its
+    window past any edge closer than its tolerance, so up to 64 edges at
+    each end of a line are not judged. On undamaged rows it compares, for
+    example, 36 of i2s's 361 edges and 415 of t55xx's 2,689; about 15 rows
+    are below 91 %. So "edge for edge" is not true for those rows yet.
+    Six of the 20 have full coverage and are probably inside the stated
+    tolerance; not confirmed.
+- **`fw` 8be8e47 checked** (17:00; its commits since e842d04). In a scratch
+  checkout, on the fourth take's recordings from git:
+  - The gap this session reported in `_line_diff` is closed (936bf76): no
+    edge is trimmed, and every gap between two edges is compared. The 548
+    plants of this morning: 548 caught by the comparison alone (it was 498).
+  - Rejudged: 60 of 60 pass, 0 differ from the filmed result.
+  - A second set, not shown to the firmware session before: 2,135 plants at
+    seeded places along each recording (a pulse removed, a glitch added, an
+    edge late by 30 % of its gap, a line shifted). 2,112 caught, 23 not:
+    12 are the last pulses of a recording (below); 2 are a first pulse that
+    the row's own check catches (max72xx, ltc26x7, both run); 4 are rises
+    1.2 us late on a pulled-up line, inside the stated allowance
+    (sdcard_sd); 5 are edges of the first 64 cycles, which are counted but
+    not timed (spi_master, lfast; for spi_master the whole row passes too).
+  - Finding, sent: the model's edges within 0.5 % of the recording's length
+    of its end may be absent, so on an 11 s recording a line can stop early
+    unseen. em4305 with its last 20 ms removed (5,000 edges) passes; with
+    40 ms removed it fails. The filmed result does not depend on it: the 60
+    rows are 12 edges short of the model's 4,691,488 in all.
+  - F1 to F11, F20 to F22: each fix read against QA's text; F2, F8, F10,
+    F11's clock and F21 run. They hold, except one line of FACTORY_LOG that
+    still gives F20's old count. QA has not re-checked them yet.
+- **The merge of `fw` rehearsed**, locally, on 60d823e + 8be8e47; nothing
+  pushed. Seven conflicts, not five: the playground's `glue.py` and
+  `index.html` changed on both sides (learn is on master). Two needed more
+  than a side: `keyer_tb.clock()` gets an odd period's shorter high half
+  (`fw`'s SDF build runs at 16.667 ns), and the learner's calls on the page
+  follow the new rule for a stopped Pyodide. On the merged tree: `src/` and
+  `macro/` equal `rtl-freeze`; test_quickstart 30 passed; playground_learn
+  and build_site 23; the bench, gl, iss and latency tests 405 (19 skipped);
+  the pads-only `ir_rc5` and its two controls at 20 ns, `ir_rc5` at
+  16.667 ns. The whole suite has not run on it, and the SDF build is still
+  running as this is written.
+- **`fw`'s `check`**, 51979645330 on ecfe77a: red on
+  `test_video1_keeps_a_fail_and_goes_on` alone, fixed later in 45983c0.
+- **The rehearsed merge with the layout's delays** (17:24): `fw`'s SDF
+  build on the merged tree, slow corner, the freeze's netlist, locally.
+  `ir_rc5` passes at 16.667 ns (14,622 cycles compared at the pads), and the
+  7.5 ns control fails as it must (cycle 5,483, uo5). One judge at one
+  corner: it shows that the merged testbench works, not a new result. The
+  whole suite is still to run on the real merge.
+- **`fw` 97e0794 checked** (18:20; six commits since 8be8e47). In the
+  scratch checkout, on the fourth take's recordings from git:
+  - The end-of-recording gap is closed (eeb0d95). The first set of plants:
+    548 of 548 caught. The second: 2,126 of 2,135; the 9 left are the two
+    limits the check now states (5 edges in the first 64 cycles, which are
+    counted and not timed; 4 rises inside the pull-up allowance).
+  - A third set, new: all lines stopping at once before the end, and a line
+    frozen for 2, 4 or a fifth of its edges somewhere in the middle. 491 of
+    492 caught, every stop among them. The one left is a 100 ns glitch on
+    seven_segment, shorter than that row's stated 300 ns settling time.
+  - Rejudged: 60 of 60 pass, 0 differ.
+  - The `gl_sdf.py filter` finding is fixed too (ca78171).
+  - Finding, sent: `test_a_missing_need_fails_before_the_board` is flaky
+    (it failed once in 8 runs here).
+- **The merge rehearsed again** on 896abe4 + 97e0794: the same seven
+  conflicts, the same script, `src/` and `macro/` equal `rtl-freeze`. Then
+  the move's first steps on that tree, locally: `tidy.py` stopped on three
+  new pages without a place (PEERS, GL_SDF_HARNESS, bench_1225; placed) and
+  missed one path behind a `%s` (fixed). Now: no link broken by the move,
+  a history of 47 commits, the tags' `src/` identical, gate a PASS, and 154
+  tests of the bench, site, SDF and quickstart pass on the moved tree. Gates
+  b, c and d have not run on it.
+- **D-113:** the new repository will not carry the Mac's folder path or the
+  scope's serial number. Checked on the rehearsal: 0 files in all 47 commits.
+- **`fw` 271035c checked** (two commits): BENCH 8.4, capture and replay, ran
+  on the board at 18:13, not filmed, and passed; the 16:44 run had failed on
+  the harness. Checked here from the two recordings in git with an I2C
+  decoder of this session's own: 106 transfers in each, the same 1,263
+  bytes, no missing ACK, one clock beyond the last byte in every transfer
+  (the STOP), the same number of edges on SCL (22,947) and SDA (3,495), and
+  the bytes are the text's. Not checkable here: that no core ran firmware
+  during the replay (the log's word) and what the display showed (Ahan's
+  reading). A limit of `bench_replay.py compare`: it compares what sigrok
+  decodes, and in the all-zero parts of the display's data one lost clock
+  decodes to the same bytes (seen on damaged copies, in both decoders); the
+  clock counts above rule it out for this run.
+- The merge and the tidy step rehearsed again on 5c758b5 + 271035c: the
+  same, and 59 tests of the changed tools pass on the moved tree.
+- **`fw` 271035c is green on every workflow** (`check` 52025754644), but it
+  is not merged: the firmware session says Ahan is at the bench again and
+  more commits are coming, among them new words for `fw/i2c_master.s`.
+  HANDOFF lists what on master ran the old words.
+- **The 10BASE-T jitter limit is 8 ns on each edge, not 9 ns** (23:55). `fw`'s
+  PEERS.md and its sentences for master's pages say every frame is received
+  up to 9 ns; that came from three short frames a point. On the frozen
+  receiver (`test/rx_tolerance`, 20,000 frames of 64 bytes a point): 8 ns
+  loses 0, 8.5 ns 404, 9 ns 1,602. RX_TOLERANCE.md had the boundary already
+  and now has the table. README, SUBMISSION and info.md give 8 ns; the
+  firmware session was asked to correct PEERS.md.
+
+## 2026-12-27 (session 13, continued)
+
+- **`fw` 787df8e checked, not merged** (ten commits; Ahan's night at the
+  bench, the two rates and modes of FACTS C17). `src/`, `macro/` and
+  `info.yaml` are untouched, and the three board builds used have the
+  freeze's `src/`. With this session's own tools:
+  - `fw/i2c_master.s` (117 words) against a bus model with a rise time of 0
+    to 300 ns, stretching and a slow host: 84 runs at 50 and 60 MHz, 100 and
+    400 kHz. Every bus time is inside its mode's minimum and the rate is
+    never above the one asked (100.0 and 400.0 kHz at 60 MHz, 100.0 and
+    396.8 at 50).
+  - `fw/spi_slave.s` against an SPI master that holds wrong data until two
+    cycles before the sampling edge: 960 runs over the four modes, half
+    periods 10 to 25 cycles, all right. A build for another mode fails,
+    except for the pairs that sample on the same edge (master 0 with build
+    3, master 2 with build 1), which work together.
+  - The recordings: 8.14 has 13 bytes, no missing ACK, 378.8 kHz; 8.13 has
+    64 bytes with a right FCS, 100.02 ns a bit; the 21 rows of 8.15 pass
+    again, with the model's outbox, and 82 of 84 damaged copies fail (the
+    two others are pulses that no clock edge samples).
+  - Findings, sent: `docs/bench_rx.md` counts `swd` among the rows that
+    cannot be played, but the survey tool crashed on it (29 cannot, one was
+    not surveyed); `dayone` is red on two word counts.
+- **The merge rehearsed** on e4aa7a8 + 787df8e: the same seven conflicts.
+  `fw_merge_pages.py` (branch `repomove`, local) writes master's pages for
+  the new firmware. On that tree: the whole day-one session passes and
+  matches DAY_ONE.md; the two new RTL modules pass (2 of 2, 4 of 4); after
+  `tidy.py` no link is broken, no file names the machine, and 336 tests of
+  the bench tools, the firmware, the two judges and the site pass.
+- BUGS 204: VERIFICATION gave `uart.s` 37 words; it has 43.
+- **`fw` f7a3fef checked** (03:50; docs and tools only). The survey now gives
+  swd's check the outbox it reads, and swd is not played for a real reason:
+  its lines change every 20 ns and the recording samples every 1,000 ns. The
+  same answer came from running the survey of that row here, so "30 of 51 not
+  played" is right now; it was 29 and one not surveyed. No other row of the
+  plan changed. The page also says which SPI builds the bench rows cannot
+  tell apart. The merge, `fw_merge_pages.py` and `tidy.py` rehearsed again
+  on dac3503 + f7a3fef: the same result, 31 tests of the receive bench and
+  the site pass on the moved tree.
+- **`fw`'s `check` is red on f7a3fef** (run 52083764458, read 07:30): 2
+  failed, 2,555 passed in `tools/`; every other step passed, the three
+  cocotb configurations included. The two are
+  `test_a_check_that_reads_the_outbox_gets_it` and
+  `test_what_the_spi_rows_tell_apart` in `tools/test_bench_rx.py`, both new
+  in f7a3fef. They need `sigrok-cli`, which the `check` runner does not
+  have. Repeated here: the same 2 fail with `sigrok-cli` off the PATH, all
+  16 pass with it. A fault of the tests, not of the survey or the page. My
+  rehearsal missed it because this machine has `sigrok-cli`. Sent to the
+  firmware session; `fw` is not merged. `test`, `protocols` and `sigrok`
+  are green on f7a3fef.
+- **`fw` 175a365 checked, and the merge rehearsed on it with the whole suite**
+  (08:15). The two tests now skip without `sigrok-cli` and run in the
+  `protocols` workflow; the receive bench's tool refuses to survey or judge
+  without it. Here: 18 of 18 pass with sigrok required, 16 pass and 2 skip
+  with it hidden. The merge on fc3831d + 175a365: the same seven conflicts,
+  resolved by the script; `src/`, `macro/` and `info.yaml` as at
+  `rtl-freeze`; all 132 firmware files assemble. On the merged tree all of
+  `tools/` passes: 4,124 passed, 0 failed, 137 skipped (112 the fault
+  matrix, 17 the long bench rehearsals, 5 10BASE-T at a clock it is not
+  written for or a slow switch, 2 outside projects not fetched here, 1 set
+  by the latency workflow), and the two new RTL modules pass (2 of 2, 4 of
+  4). Not run on it: the rest of the cocotb suite, formal, and the move's
+  gates b, c and d. `fw` is not merged: its session has not sent its last
+  hash.
+- Master's `faults` 52101636259 (cf5f6c8, scheduled): green.
+- **The repo move's sixth dry run, a rehearsal with `fw` in it** (08:25 to
+  09:25; local, nothing pushed for it), on master 847d472 merged with `fw`
+  175a365: gates a, c and d PASS; 47 commits, none naming the bench
+  machine. Gate b: every step passes (the cocotb suites, formal, the
+  history checks) but one test of 4,261, `tools/test_gl_sdf.py`: a fault of
+  the move's tools (BUGS 205), which also would have left five workflows
+  asking for a layout run the new repository does not have. Fixed on
+  `repomove`; the new tree differs in that test file alone and the file
+  passes. Gate b in full comes again on the real merge.
+- **`fw` 175a365 is green** (12:40; read with `gh run view`): check
+  52111147053, test 52111147024, docs 52111147042, sigrok 52111147147,
+  latency 52111147044, protocols 52111147029. The firmware session calls it
+  its last hash unless Ahan tries the Ethernet port. No new commit on `qa`.
+- **The merge is being made on branch `fwmerge`, not on master** (D-114).
+  Its tree is the rehearsed one of 08:15 plus the bench results on README,
+  SUBMISSION, EVIDENCE, VERIFICATION and info.md, which said the three-tile
+  chip had not run on a board. The board's build is of the frozen `src/`
+  (24b0e02 against `rtl-freeze`: no difference in `src/` or `macro/`).
+  BUGS 206: info.md's step 5 still had the old I2C firmware's output.
+- **The Ethernet run was made** (Ahan and the firmware session, 15:58; BENCH
+  8.16, F-029): pass. `fw`'s last hash is d760a1b (docs, recordings, tools
+  and tests; nothing in `src/`, `fw/` or the workflows). Read here from the
+  files: `eth_port.pcap` holds five 60-byte frames with the staged bytes;
+  `ethport_frame.csv.gz` decodes, with a decoder written for this check, to
+  64 bytes on TX+, FCS right, equal to tcpdump's first frame. The 60 MHz
+  build is of the frozen `src/`.
+- **Merge, second part:** d760a1b into `fwmerge`; README, SUBMISSION,
+  EVIDENCE, VERIFICATION, info.md, PEERS.md and the FPGA README cite the
+  run with its limits. VERIFICATION still said no USB host had seen the
+  chip's waveforms, wrong since BENCH 8.12 (the Mac took the keyboard):
+  corrected. `fwmerge` 06a831c: 12 of its 13 runs green at 16:58, `check`
+  52147216886 running.

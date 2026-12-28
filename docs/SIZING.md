@@ -79,6 +79,10 @@ done; done
 ```
 `--check-timing` is a keyerasm option (keyerasm.py:338-339, 352-358; tools/keytiming.py). It prints "N WAITD checked, F faults" and exits 1 on a fault. "Words" is the number of addresses emitted (keyerasm.py:370). None of the files use `.word` fill.
 
+Since this table was made: `i2c_master.s` is 117 words and `spi_slave.s`
+91, with clock modes 0 to 3 (2026-12-26, docs/PROTOCOLS.md); their rows
+here and in section 4 are the files of 2026-12-16.
+
 | File | Words of 256, 60 MHz | 50 MHz | Address range | Threads | check-timing 60 / 50 MHz |
 |---|---|---|---|---|---|
 | can.s | **256 (100%)** | 256 | 0x00-0xFF | 2 (T0 bit engine, T1 feeder; can.s:3-4) | 16 WAITD, 0 faults / 0 |

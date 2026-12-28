@@ -1,6 +1,6 @@
 # Handoff: state of the project and the next task
 
-Updated 2026-12-23 (Claude Code session 13; master frozen at `rtl-freeze`). This is the first file a
+Updated 2026-12-27 (Claude Code session 13; master frozen at `rtl-freeze`). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
@@ -8,38 +8,81 @@ what to do next.
 
 ```
 Freeze:   FROZEN 2026-12-23: keyer-s5 = rtl-freeze = ff7279b (src 11695fed
-          = gds 51012864700's). No hardware changes (D-104, D-108)
-master:   frontpage (8770408) and proof (D-109) merged; all 11 runs of
-          8770408 green, rx_tolerance's first run included
-Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived, 63 proved
-          equivalent, 72 on a reason, 3 invalid (docs/mutation_full.jsonl;
-          BUGS 190: front/xbar in the chip build, 51449484427)
-D-104:    (1) lec 51331690151 PASS (2) gl_full 51370192306: 109/109 pass,
-          2 not run, SDF 13 of 13 at each corner (3) on master: all
-          filled (4) dry run on bc21cf6: gates a, d, b
-          (history) PASS; repomove 5715d65, local
-D-109:    timing theorem on master (formal/timing, PROOFS.md): 14/14
-          proved, 11 bugs caught (24 runs); timing_proof green on GitHub
-D-108:    done on master: findings fixed or listed below; receive
-          tolerance test (FACTS U25, U26; 802.3 unfetchable, E1/E15
-          unverified; 10BASE-T jitter limit in README Limitations)
-QA:       open bugs none; farm 9.17e9 on frozen src, 0 div (qa a3bea97)
-Firmware: "For the firmware session (D-108)" below: quickstart at 60 MHz
+          = gds 51012864700's). No hardware changes (D-104, D-108, D-110)
+Order:    D-111 (Ahan 12-26): rounds until stopped; round 1 = D-110's rest,
+          then the SDF extension in batches (GL_SDF.md 9), no questions
+D-110:    DONE, green on gds 51012864700: lec 51929305443 (32 of QA's refused),
+          gl_full 51659526282 (109, 3 x 13), gl_catalogue 51659529779 (109);
+          claims updated; QA asked to re-check (table below)
+Learn:    merged 12-26 as written: 8 of 20, disclosures kept
+SDF ext:  DONE: the 97 undrawn, 291 of 291; the 12 drawn repeated, 36 of 36
+          (GL_SDF.md 9)
+Move:     not before Ahan's go. Dry run 6 rehearsed with fw 175a365: a, c, d
+          PASS, b but one test, fixed (BUGS 205). Once more with QA's files in
+Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived (BUGS 190)
+QA:       chip bugs: none open. QA closed P2, P3, P3b, C1 to C4; P1b fixed
+          12-26 (BUGS 202, D-112), QA to re-check. F1-F25: fw session
+Firmware: fw merged 12-27 at its last commit d760a1b (D-114, D-115): bench
+          done, a real Ethernet port took 5 of 5 frames (BENCH 8.16)
 ```
 
-## Resume here (2026-12-23, session 13; D-101, D-104, D-108)
+## Resume here (2026-12-26, session 13; D-111)
 
-Working branch: **`master`** (frozen `src/`; frontpage merged). Read runs with `gh run view <id>`
+Working branch: **`master`** (frozen `src/`). Read runs with `gh run view <id>`
 one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
-1. Read the CI of the mutation-fill push (`check` is the long one).
-2. (done: repomove 5715d65 lists every mutation run the docs cite.)
-3. **Repo move** (D-101 6, branch `repomove`, local, 5715d65): the dry
-   run passed on bc21cf6 (runbook "Dry run, 2026-12-23 (second)"); run it
-   once more on the commit with the mutation fill, then stop and give Ahan
-   the steps; only on a day he is home. Never create, rename or change
-   visibility of repos.
-4. **Firmware session:** the items below.
+1. **The SDF extension** is done (GL_SDF.md section 9, batches 1 to 6).
+   Nothing is running for it.
+2. **QA's answers** to the table below: `git show origin/qa:docs/QA.md`.
+3. **Repo move**: finish the list below as its parts arrive; not before
+   Ahan says go. Runbook: `scripts/repo_move/README.md` on the local branch
+   `repomove`.
+
+**The `fw` merge is made** (12-27; D-114, D-115), pages citing the bench runs
+with their fails. After its push to master: read every run, then dispatch
+`gl_full` on gds 51012864700 (its zero-delay suite ran the old
+`i2c_master.s`), then rerun the outside cores' cases 2 and 4.
+
+### What is still missing for the move (2026-12-27)
+
+| Missing | Whose |
+|---|---|
+| `gl_full` again on gds 51012864700, and the outside cores' cases 2 and 4 (`docs/outside_cores.md`): both ran the old words of `fw/i2c_master.s`, which the `fw` merge replaced (exact 100 and 400 kHz; 117 words, was 139). It is not one of the 109 of the catalogue, so gl_catalogue and the SDF results stand | this session, after the merge is on master |
+| QA's re-check of P1b and of F1 to F25 (all fixed on `fw`, now merged; the rest is closed) | QA |
+| QA's files on master (docs/QA.md, docs/NUMBERS.md, tools/qa/, test/qa/): docs name them "on branch `qa`", which the new repository will not have (question 11) | this session, once QA's farm ends on 12-27 |
+| README's two marked places (the opening paragraph; how the project was made, including AI use), and a read of SUBMISSION section 5, which is written | Ahan |
+| A last dry run on the tree with all of the above, all four gates | this session |
+| Ahan's go; then the new repository, the push, the rename and the visibility | Ahan |
+| After the push: gate (c) on the new repository's own runs (`info.yaml`'s one-line description differs from the frozen one, D-108 1, so it hardens again); the lec, gl_full, gl_catalogue, protocols, seven mutation and five `gl_sdf_ext` dispatches; the fill of the run ids | this session |
+| Before the old repository goes private: decide whether the logs of the runs that the new one cannot repeat (`learn` 51655991321, `gl_sdf` 51424814245) are kept anywhere. Their results are in `docs/learn_run.json` and GL_SDF.md; the raw logs end with the old repository's visibility and GitHub's artifact expiry. Default: results alone | this session |
+
+### For QA: please re-check (D-110 6)
+
+All of it is on `master`; use a fresh clone or worktree of the commit this
+section is in, not `rtl-freeze` (the chip is the same, src tree 11695fed;
+the checks are newer). For each row write "holds" or "does not hold" in
+docs/QA.md with the command's own output. "Expect" is what this session
+saw; anything else is a finding. `NL` is the freeze's netlist,
+`tt_um_ahan17x_keyer.v` from the `tt_submission` artifact of gds run
+51012864700.
+
+| Item | Run | Expect |
+|---|---|---|
+| **P1b** proofs pass (BUGS 202) | `python3 formal/timing/run.py` (about a minute; `JOBS`, default 4, tasks at a time) | 26 of 26 PASS; new: `core_E`, `tile_W`, `tile_H`, both kinds; `pins_X` rewritten |
+| P1b your 26 bugs (25 missed, and h02) | `python3 formal/timing/run.py --bugs` (about 2 min) | 95 of 95 runs caught; yours are `rt13_*` and `rt18_*` in `run.py`; also on GitHub, `timing_proof` 51937453946 |
+| P1b your own scripts | red team 18's `rt.py` with `E`, `tile_W`, `tile_H` added to its task lists; new bugs of your own, best in the stand-ins' boundary (`free_stub`) and in `pin_ref.sv` against 5.3 | caught, or on the list of the next row |
+| P1b the claim | `docs/PROOFS.md`, "Status, 2026-12-26", and the eight sentences your report names | "Still not proved" lists the memory address path, the host's reads, data on the tile's wires, the step to the theorem |
+| **P2**, P2b: closed by you at 30633fa | the full proof has since run with those checks: `lec` 51929305443 | 15,312 of 15,312, EQUIVALENT; 32 of your designs refused |
+| P2 the claim | `formal/lec/README.md`, "What the check does not cover" | try to build an eighth wrong design that passes and is not on that list |
+| **P3** the gate-level run (BUGS 196; cc24bbd..657a394) | `gl_full` 51659526282, artifacts `gl_full_results`, `gl_controls`, `gl_timing_netlists` | 109 and 3 x 13 passes, none skipped; three controls failed as they must; 51,737 cell delays matched at each corner, 0 unmatched. **P3b** (BUGS 199): `python3 -m pytest -q tools/test_sdf_delays.py`, and your eight plants with `--corner nom_slow_1p08V_125C`: n1, n2, n3, n4, n6, n7 refused; n5 accepted (one value is both edges, FACTS V9); n8 accepted (cannot be seen from the two files) |
+| P3 G1 to G6 | `python3 -m pytest -q tools/test_gl_shards.py tools/test_sdf_delays.py tools/test_gl_controls.py tools/test_gl_workflows.py tools/test_gl_catalogue.py`, then your red team 15 plants on master's scripts | all pass; S2 (flops without delay), the floating IRQ, the skipped test and the `<error>` result are each refused |
+| P3 the catalogue | `gl_catalogue` 51659529779, artifact `gl_catalogue_netlist_control` and the 16 shards' logs | 109 of 109; `ir_rc5` with the IRQ pad cut fails at cycle 0 on uo1 |
+| P3 the SDF subset (BUGS 197) | `docs/GL_SDF.md` section 8 against the logs of `gl_sdf` 51424814245 | 36 of 36; IRQ undefined in 0 of 2,234,718 cycles; what each gap means for these cases is stated right |
+| New: the SDF extension | `docs/GL_SDF.md` section 9, `.github/workflows/gl_sdf_ext.yaml`, `tools/gl_catalogue.py sdf-ext` | the rules were pushed before the first batch; the order is the key order; no failed case is missing from the table |
+| **C1** (BUGS 192; 9cf589a) | `python3 tools/keyerasm.py fw/uart.s -l X --check-timing` | X is written |
+| **C2, C3** (d8d656c) | README's install block on a clean machine | works in a venv; the micropython package and the run times are stated |
+| **C4** (d8d656c, 9a4607c) | your wording points against README, SUBMISSION and EVIDENCE | taken; the two "Ahan writes this" placeholders stay for Ahan |
+| The claims now | README's list at the top, EVIDENCE's three gate-level rows, SUBMISSION, GATELEVEL, VERIFICATION 6d and 7 | nothing says more than the runs above show |
 
 ### For the firmware session (D-108; the review's findings in its files)
 
@@ -187,6 +230,13 @@ Later entries win where they differ.
   repo and out of anything public. Commits carry no AI attribution.
 
 ## Questions for Ahan
+
+11. **QA's files in the release (C4: the fuzz figure and red-team links
+   point at branch `qa`, which the new repository will not have).**
+   **Default taken:** before the move's last dry run, bring branch `qa`'s
+   `docs/QA.md`, `docs/NUMBERS.md`, `tools/qa/` and `test/qa/` onto master
+   as QA's report (tidy.py already places QA.md and NUMBERS.md, Q3), and
+   point the links at them. Nothing of QA's is edited.
 
 10. **info.yaml's description in the new repository (D-108 1).** The text
    is mine. **Default taken:** "Three two-thread pin-oriented CPUs that

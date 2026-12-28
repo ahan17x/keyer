@@ -1,0 +1,342 @@
+# The catalogue with SDF timing at three corners (docs/GL_SDF.md, the
+# pre-registered subset; the harness: docs/GL_SDF_HARNESS.md). Our own
+# workflow, not one of the template's (CLAUDE.md).
+#
+# Jobs: `draw` takes the round's randomness R (the `randomness` input, or
+# on a push the `R = ...` line of docs/GL_SDF.md section 8, checked against
+# the signature recorded there; without it the draw refuses and nothing
+# runs) and draws the 12
+# judges (tools/gl_catalogue.py sdf_draw); `prepare` downloads gds run
+# 51012864700's tt_submission netlist and its GDS_logs artifact once and
+# keeps the netlist and runs/wokwi/final/sdf/ as this run's artifact
+# gl_sdf_inputs; `checks` runs the two checks of GL_SDF.md section 4 at
+# each corner (test/test_gl_sdf.py: delays present, and at the slow corner
+# the negative control at 7.5 ns and the SRAM-delay check) and
+# `checks_count` compares the corners (tools/gl_sdf.py delays, control,
+# sram-check); only then `case` runs each drawn
+# judge at each corner, one simulator process per case (FB-003), through
+# the pads (test/test_catalogue_pads.py, make GATES=yes SDF=<corner>, a
+# 16.667 ns clock); `count` prints the passes per judge and corner
+# (tools/gl_sdf.py summary) and exits 1 unless all 36 passed and the
+# checks passed. The PDK, Icarus 13, sigrok-cli and the pinned decoders
+# are installed as in gl_catalogue.yaml.
+#
+# Sizing (docs/GL_SDF_HARNESS.md section 6, measured on a Mac whose RTL
+# pads mode ran at the speed gl_catalogue 51260621552's rtl job did): one
+# corner's $sdf_annotate takes 22 to 31 min before the first cycle, then
+# about 20 ms a cycle at the slow corner. The longest drawn judge, swim
+# (163,779 cycles), is then about 87 min; CASE_MINUTES = 300 leaves 3.4
+# times that. The checks job at the slow corner runs three simulator
+# processes of ir_rc5 (14,622 cycles each; the last runs it twice), about
+# 110 min.
+#
+# The negative control's period is 7.5 ns, not section 4's 10 ns: at 10 ns
+# the case passed, because the simulation leaves out the SRAM's
+# clock-to-output delay (FB-036); F-020 replaced it with a period measured
+# to fail (GL_SDF.md section 8). The SRAM-delay check builds with that delay
+# added (test/Makefile SDF_SRAM=1) and must pass at 16.667 ns and fail at
+# 10 ns. The drawn cases run without it.
+#
+# A case the simulator has not finished at CASE_MINUTES is stopped
+# (`timeout`), leaves timeout_<judge>__<corner>, and is counted "not run"
+# (GL_SDF.md section 5); the job's own limit is above that, inside the 6 h
+# job limit (docs/FACTS.md G1). 36 cases and the 3 checks are inside the
+# matrix limit (G2); the Free plan's 20 concurrent jobs queue the rest.
+#
+# Started by hand (the default branch only), or by a push whose head commit
+# message holds [gl-sdf].
+name: gl_sdf
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      randomness:
+        description: "drand quicknet round 35071012's randomness, 64 lowercase hex (empty: the R of docs/GL_SDF.md section 8)"
+        required: false
+        default: ""
+
+env:
+  GDS_RUN: "51012864700"
+  CASE_MINUTES: "300"
+
+jobs:
+  draw:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[gl-sdf]')
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.draw.outputs.matrix }}
+      judges: ${{ steps.draw.outputs.judges }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: The draw
+        id: draw
+        env:
+          R: ${{ github.event.inputs.randomness || '' }}
+        run: |
+          if [ -n "$R" ]; then
+            python tools/gl_sdf.py draw --R "$R" --github
+          else
+            python tools/gl_sdf.py draw --github
+          fi
+
+  prepare:
+    needs: draw
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[gl-sdf]')
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download the gds run's netlist
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          path: gds
+          run-id: ${{ env.GDS_RUN }}
+          github-token: ${{ github.token }}
+      - name: Download the gds run's logs (for the SDF files)
+        uses: actions/download-artifact@v8
+        with:
+          name: GDS_logs
+          path: gds_logs
+          run-id: ${{ env.GDS_RUN }}
+          github-token: ${{ github.token }}
+      - name: Keep the netlist and runs/wokwi/final/sdf/
+        run: |
+          mkdir -p gl_sdf/tt_submission gl_sdf/sdf
+          cp gds/tt_submission/commit_id.json gds/tt_submission/pdk.json gds/tt_submission/resolved.json gds/tt_submission/*.v gl_sdf/tt_submission/
+          cp -r gds_logs/runs/wokwi/final/sdf/. gl_sdf/sdf/
+          echo "netlist and SDF from gds run $GDS_RUN"
+          cat gl_sdf/tt_submission/commit_id.json
+          (cd gl_sdf && sha256sum tt_submission/*.v sdf/*/*.sdf)
+          ls -l gl_sdf/sdf/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gl_sdf_inputs
+          path: gl_sdf
+          retention-days: 14
+
+  checks:
+    needs: prepare
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[gl-sdf]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        corner: [nom_fast_1p32V_m40C, nom_typ_1p20V_25C, nom_slow_1p08V_125C]
+    name: checks ${{ matrix.corner }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: gl_sdf_inputs
+          path: gl_sdf
+      - name: Set up environment variables
+        working-directory: gl_sdf/tt_submission
+        run: |
+          cat << __EOF >> $GITHUB_ENV
+          PDK=$(jq -r '.PDK' pdk.json)
+          PDK_ROOT=/home/runner/pdk
+          PDK_VERSION=$(jq -r '.PDK_VERSION' pdk.json)
+          __EOF
+      - name: Install ${{ env.PDK }} PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: Install iverilog and sigrok-cli
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb sigrok-cli
+      - name: Fetch the pinned sigrok decoders
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+      - name: Delays present
+        env:
+          C: ${{ matrix.corner }}
+        run: |
+          cp gl_sdf/tt_submission/*.v test/gate_level_netlist.v
+          mkdir -p reports
+          cd test
+          start=$(date +%s)
+          status=0
+          KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+            GATES=yes make SDF=$C SDF_DIR=$GITHUB_WORKSPACE/gl_sdf/sdf \
+            COCOTB_TEST_MODULES=test_gl_sdf COCOTB_TEST_FILTER=test_sdf_delays \
+            KEYER_SDF_REPORT=$GITHUB_WORKSPACE/reports/delays_$C.json \
+            COCOTB_RESULTS_FILE=$GITHUB_WORKSPACE/reports/results_delays_$C.xml > $GITHUB_WORKSPACE/reports/delays_$C.log 2>&1 || status=1
+          grep -v "Timing checks are not supported" $GITHUB_WORKSPACE/reports/delays_$C.log | tail -n 60
+          echo "delays at $C: $(( $(date +%s) - start )) s"
+          python -m cocotb_tools.check_results $GITHUB_WORKSPACE/reports/results_delays_$C.xml || status=1
+          exit $status
+      - name: Negative control (the slow corner at 7.5 ns)
+        if: matrix.corner == 'nom_slow_1p08V_125C'
+        env:
+          C: ${{ matrix.corner }}
+        run: |
+          cd test
+          start=$(date +%s)
+          status=0
+          KEYER_CLK_PS=7500 KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+            GATES=yes make SDF=$C SDF_DIR=$GITHUB_WORKSPACE/gl_sdf/sdf \
+            COCOTB_TEST_MODULES=test_gl_sdf COCOTB_TEST_FILTER=test_sdf_control_short_clock \
+            KEYER_SDF_REPORT=$GITHUB_WORKSPACE/reports/control_$C.json \
+            COCOTB_RESULTS_FILE=$GITHUB_WORKSPACE/reports/results_control_$C.xml > $GITHUB_WORKSPACE/reports/control_$C.log 2>&1 || status=1
+          grep -v "Timing checks are not supported" $GITHUB_WORKSPACE/reports/control_$C.log | tail -n 40
+          echo "control at $C: $(( $(date +%s) - start )) s"
+          python -m cocotb_tools.check_results $GITHUB_WORKSPACE/reports/results_control_$C.xml || status=1
+          exit $status
+      - name: SRAM-delay check (the SRAM's clock-to-output delay added; 16.667 ns passes, 10 ns fails)
+        if: matrix.corner == 'nom_slow_1p08V_125C'
+        env:
+          C: ${{ matrix.corner }}
+        run: |
+          cd test
+          start=$(date +%s)
+          status=0
+          KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+            GATES=yes make SDF=$C SDF_SRAM=1 SDF_DIR=$GITHUB_WORKSPACE/gl_sdf/sdf \
+            COCOTB_TEST_MODULES=test_gl_sdf COCOTB_TEST_FILTER=test_sdf_sweep KEYER_SDF_SWEEP=16667,10000 \
+            KEYER_SDF_REPORT=$GITHUB_WORKSPACE/reports/sram_$C.json \
+            COCOTB_RESULTS_FILE=$GITHUB_WORKSPACE/reports/results_sram_$C.xml > $GITHUB_WORKSPACE/reports/sram_$C.log 2>&1 || status=1
+          grep -v "Timing checks are not supported" $GITHUB_WORKSPACE/reports/sram_$C.log | grep -E "SRAM A_CLK|sweep |TESTS" || true
+          echo "SRAM-delay check at $C: $(( $(date +%s) - start )) s"
+          python -m cocotb_tools.check_results $GITHUB_WORKSPACE/reports/results_sram_$C.xml || status=1
+          exit $status
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gl_sdf_checks_${{ matrix.corner }}
+          path: reports
+
+  checks_count:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[gl-sdf]')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: gl_sdf_checks_*
+          path: reports
+          merge-multiple: true
+      - name: Delays present and the negative control, over the three corners
+        run: |
+          status=0
+          python tools/gl_sdf.py delays reports/delays_nom_fast_1p32V_m40C.json reports/delays_nom_typ_1p20V_25C.json reports/delays_nom_slow_1p08V_125C.json || status=1
+          python tools/gl_sdf.py control reports/control_nom_slow_1p08V_125C.json || status=1
+          python tools/gl_sdf.py sram-check reports/sram_nom_slow_1p08V_125C.json || status=1
+          exit $status
+
+  case:
+    needs: [draw, checks_count]
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[gl-sdf]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.draw.outputs.matrix) }}
+    name: ${{ matrix.judge }} ${{ matrix.corner }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: gl_sdf_inputs
+          path: gl_sdf
+      - name: Set up environment variables
+        working-directory: gl_sdf/tt_submission
+        run: |
+          cat << __EOF >> $GITHUB_ENV
+          PDK=$(jq -r '.PDK' pdk.json)
+          PDK_ROOT=/home/runner/pdk
+          PDK_VERSION=$(jq -r '.PDK_VERSION' pdk.json)
+          __EOF
+      - name: Install ${{ env.PDK }} PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: Install iverilog and sigrok-cli
+        run: |
+          sudo rm -f $(grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null) || true
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb sigrok-cli
+      - name: Fetch the pinned sigrok decoders
+        run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+      - name: The case
+        env:
+          J: ${{ matrix.judge }}
+          C: ${{ matrix.corner }}
+        run: |
+          cp gl_sdf/tt_submission/*.v test/gate_level_netlist.v
+          mkdir -p results
+          cd test
+          start=$(date +%s)
+          rc=0
+          timeout --signal=TERM --kill-after=60 ${CASE_MINUTES}m env \
+            KEYER_CATALOGUE=$J KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" KEYER_REQUIRE_SIGROK=1 \
+            GATES=yes make SDF=$C SDF_DIR=$GITHUB_WORKSPACE/gl_sdf/sdf \
+            COCOTB_TEST_MODULES=test_catalogue_pads \
+            COCOTB_RESULTS_FILE=$GITHUB_WORKSPACE/results/results_${J}__${C}.xml > $GITHUB_WORKSPACE/results/${J}__${C}.log 2>&1 || rc=$?
+          grep -v "Timing checks are not supported" $GITHUB_WORKSPACE/results/${J}__${C}.log | tail -n 60
+          echo "$J at $C: $(( $(date +%s) - start )) s, exit $rc"
+          if [ $rc = 124 ] || [ $rc = 137 ]; then
+            rm -f $GITHUB_WORKSPACE/results/results_${J}__${C}.xml
+            touch $GITHUB_WORKSPACE/results/timeout_${J}__${C}
+            echo "$J at $C: stopped at $CASE_MINUTES min, not run"
+            exit 1
+          fi
+          python -m cocotb_tools.check_results $GITHUB_WORKSPACE/results/results_${J}__${C}.xml
+      - name: Upload the case's result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gl_sdf_case_${{ matrix.judge }}__${{ matrix.corner }}
+          path: results
+
+  count:
+    needs: [draw, checks_count, case]
+    if: always() && needs.draw.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Download every case's result
+        # a case that uploaded nothing is counted "no result"
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: gl_sdf_case_*
+          path: results
+          merge-multiple: true
+      - name: The count
+        env:
+          JUDGES: ${{ needs.draw.outputs.judges }}
+        run: |
+          echo "netlist and SDF from gds run $GDS_RUN; the checks (job checks_count): ${{ needs.checks_count.result }}"
+          mkdir -p results
+          status=0
+          python tools/gl_sdf.py summary results --judges "$JUDGES" || status=1
+          test "${{ needs.checks_count.result }}" = success || status=1
+          exit $status

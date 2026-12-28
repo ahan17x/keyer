@@ -1,0 +1,18 @@
+{
+ "id": "lin",
+ "build": "keyer-s5-97-g24b0e02 N=3",
+ "clk_hz": 50000000,
+ "date": "2026-12-25 15:47",
+ "model_outcome": "caught",
+ "capture": "tile 2's capture: the copies differ once, for 2604 cycles (the flip asked for 2604), 190 entries; equal to the model's, entry for entry (its 82, then idle to the read)",
+ "recording": "captures/wf/fault_lin.csv",
+ "outcome": "caught",
+ "detail": "lin-1 Errors: Checksum invalid",
+ "verdict": "fail error or warning annotations: [Ann(start=6792374000.0, end=6792792000.0, pd='lin-1', row='Errors', text='Checksum invalid')]",
+ "spans_us": [
+  [
+   2138.0,
+   52.0
+  ]
+ ]
+}

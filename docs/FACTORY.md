@@ -37,8 +37,8 @@ spdif    rate: a cell is round(CLK_HZ / 6.144 MHz) cycles, so the frame rate
 ## Status (kept current; read this first)
 
 ```
-Updated:  2026-12-23 (10:00 UTC)
-          (F-012 of 12-20, F-013 of 12-21, F-014 to F-018 of 12-22, F-019 of 12-23 in FACTORY_LOG: two agents at a
+Updated:  2026-12-24 (19:51 UTC)
+          (F-012 of 12-20, F-013 of 12-21, F-014 to F-018 of 12-22, F-019 and F-020 of 12-23, F-021 of 12-24 in FACTORY_LOG: two agents at a
           time; tier 3 dropped; batched pushes, [skip ci] between; no new protocols; published pages
           describe Keyer on its own terms, with no comparison to other entries, F-017)
 Draw:     drand quicknet round 34880212, fetched 18:00:06 UTC; order in catalogue.md 5
@@ -58,16 +58,36 @@ Work:     F-013 order after T60 (done): a. bench marathon (pre-registered, docs/
           cloud, sharded; after the repo move: the public round (docs/PUBLIC_ROUND.md).
           Serializer mode 3 rewrites (F-013 4) done, all pass on hand-in 1, RTL too: spiflash_m3
           15 MHz (bit-banged 1 MHz), sdcard_spi_m3 15 MHz data (250 kHz), nrf24l01_m3 7.5 MHz (250 kHz).
-Running:  two agents (the SDF harness; the bench with real peers), resumed after the usage
-          limit; concurrency nightly RTL, cron 06:17 UTC.
+Running:  nothing (watchers on the last push only). No agents.
           FACTORY_WORK=/Users/ahanshah/keyer-factory (export it: FB-019)
-Now:      F-019 (Ahan 12-23), in order: 1. the gate-level catalogue on the frozen netlist
+Now:      F-021 (Ahan 12-24), done, docs/PEERS.md: 1. transmit passes (TShark, FCS good,
+          64 to 1474; RTL and gate level); 2. receive passes at nominal and +-100 ppm, bad FCS
+          reported, fails at the standard's 13.5 ns jitter (FB-039, frozen receiver; first loss
+          10 ns); 3. fw/eth_10bt_arp_ping.s (blind, hand-in 1): Linux arping 3 of 3, ping -s 0
+          and -s 8 3 of 3, no 56-byte reply by design (no memory loads; replay outside the CRC);
+          4. TinyUSB 0.21.0 over usbhostslave 2.2 enumerates usb_hid_keyboard.s to success and
+          reads the key, RTL and gate level; planted faults fail every outside judge (FB-040
+          fixed one). Item 3 kept (F-022).
+Next:     F-019 (Ahan 12-23), in order (item 2, the bench, first): 1. the gate-level catalogue on the frozen netlist
           done: 109 of 109 (docs/GATELEVEL.md; the RTL catalogue on the frozen tree 109 of
           109); the SDF subset (docs/GL_SDF.md: drawn from round 35071012, 12 judges x 3
-          corners, harness: agent, not yet run);
-          2. the bench 12-25/26 with real peers: USB keyboard into the Mac, the OLED, the
-          stick and the buzzer judged by sigrok, 10BASE-T answered (no); USB=1 bitstream
-          built (fpga/tangprimer25k/build.sh); BENCH 8.0b, 8.11 to 8.13: agent;
+          corners): 36 of 36 passed (gl_sdf 51424814245, GL_SDF.md 8); the registered
+          10 ns control passed (FB-036, the SRAM's delay is not simulated), replaced by the
+          measured 7.5 ns (F-020), which failed on GitHub as required; with the SRAM's delay
+          added, 16.667 ns passes and 10 ns fails. Item 1 done.
+          2. the bench 12-25/26 with real peers. Run and filmed: the OLED, the stick and the
+          buzzer judged by sigrok (8.11), fault injection (8.5), three cores (8.8), five
+          protocols (8.6), the sweep of 60 (8.10, the fourth take 60 of 60). NOT RUN (Ahan
+          12-26, F-027): the OLED's fastest clock (8.2), the stick's margin (8.3), 8.5's
+          LED version. 10BASE-T into a real port: run 12-27 15:58, pass (8.16, F-029): the
+          dock's port linked on Keyer's link pulses and tcpdump showed 5 of 5 frames;
+          transmit only, through two 100 ohm resistors; receive on a real port not shown.
+          The night of 12-26/27 (F-028, not filmed): the USB keyboard into the Mac (8.12),
+          fail 00:51 on the harness (FB-064), pass 00:57; the display at I2C Fast-mode,
+          378.8 kHz measured (8.14, pass); the board receiving patterns the AD3 plays
+          (8.15), 19 of 21 at 01:41 on the harness (FB-066), 21 of 21 at 02:02; the
+          60 MHz build on the board, one 10BASE-T frame decoded from TX+ (8.13, pass).
+          8.4 (capture and replay), not filmed: 2026-12-26 16:44 fail on the harness (FB-061, FB-062), 18:13 pass. docs/bench_1225.md;
           3. done (F-016 4, LATENCY.md, the MIDI version); 4. site and playground after the
           repo move; 5. the protocol language last, if time remains.
 Earlier:  F-015 order (Ahan 12-22). Done: a. bench rehearsal (tools/test_bench_rehearsal.py,
@@ -80,8 +100,8 @@ Earlier:  F-015 order (Ahan 12-22). Done: a. bench rehearsal (tools/test_bench_r
           e. freeze and repo move items. Standing: after each new tag on master, merge into fw and
           rerun the catalogue on the RTL in the cloud. Ahan's MIDI file (BENCH 8.7) and "I'm at the
           bench" (8.1 W0 on, results in 8.9) whenever they come. Commits batched; [skip ci] between.
-Master:   rtl-freeze = keyer-s5 = ff7279b (frozen 12-23, D-101 3), master at 2fed34b, merged
-          into fw (a551a3c). Do not move master (F-012 1).
+Master:   rtl-freeze = keyer-s5 = ff7279b (frozen 12-23, D-101 3), merged into fw (a551a3c);
+          master at e1bffc6 (docs and mutation records, no new tag since keyer-s5). Do not move master (F-012 1).
 Pushed:   fw (see FACTORY_LOG's last worklog line for the commit and its runs)
 Writer:   reads isa.md, SERIALIZER.md, CAPTURE.md (F-002), SPI_MODE3.md (F-013); pins from the bench set (F-007)
 Targets:  first five 12-19 (met in sim + RTL); pool attempted 12-30 (met); 70 own
@@ -101,8 +121,8 @@ decisions behind them are F-001 to F-011 in `docs/FACTORY_LOG.md`.
   branch `fw`. Another session owns the hardware: never touch `src/`,
   `info.yaml`, `macro/`, `src/config.json` or `docs/HANDOFF.md`. Do not
   read other entrants' code.
-- **Your files.** Decisions `F-NNN` (next F-020), bugs `FB-NNN` (next
-  FB-038) and the dated worklog go in `docs/FACTORY_LOG.md`. External
+- **Your files.** Decisions `F-NNN` (next F-028), bugs `FB-NNN` (next
+  FB-064) and the dated worklog go in `docs/FACTORY_LOG.md`. External
   facts go in `docs/FACTS_PROTOCOLS.md`, which counts as FACTS for
   CLAUDE.md's rule. Also yours: this file, `docs/PROTOCOLS.md`,
   `docs/catalogue.md`, `docs/heldout.md`'s rows, BENCH.md's catalogue
@@ -485,6 +505,13 @@ header changes; no other judges, no fw/) and the work folder.
 ## Questions for Ahan
 
 Open: none.
+
+Answered 2026-12-24 (F-022 in FACTORY_LOG.md):
+1. F-021 item 3 while item 2 fails at the jitter limit: keep it, as the
+   default took it. The responder stays, judged at 4 ns of jitter (the
+   receiver's limit is 8 ns on each edge: corrected 2026-12-27 from 9 ns,
+   PEERS.md section 2), and PEERS.md states item 2's
+   failure beside it and claims no conformance.
 
 Answered 2026-12-22 (F-015 in FACTORY_LOG.md):
 1. CAN and Bosch's licence: the default. CAN stays, described as "CAN in

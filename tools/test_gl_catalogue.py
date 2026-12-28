@@ -96,7 +96,11 @@ def test_the_workflow_runs_the_plan_each_judge_alone_and_the_count():
     # one simulator process per judge (FB-003): KEYER_CATALOGUE names one id per make
     assert re.search(r"for id in \$\{JUDGES//,/ \}; do", wf)
     assert 'default: "51012864700"' in wf and 'default: "16"' in wf
-    assert "needs: [plan, shard, rtl]" in wf and "if: always()" in wf
+    assert "needs: [plan, shard, rtl, netlist_control]" in wf and "if: always()" in wf
+    # the netlist-side control (red team 15 G4) must fail, and the count needs it to have
+    assert "gl_controls.py plant ../gds/tt_submission/tt_um_ahan17x_keyer.v control_irq_float.v irq_float" in wf
+    assert "gl_controls.py expect-fail control_irq_float.xml irq_float" in wf
+    assert 'test "${{ needs.netlist_control.result }}" = success || status=1' in wf
 
 
 def test_sdf_draw_is_the_registered_rule():
@@ -119,7 +123,7 @@ def test_sdf_draw_is_the_registered_rule():
 
 def test_gatelevel_page_lists_every_judge_once():
     """docs/GATELEVEL.md: one row per judge of the pool, each a pass, and
-    the count line agrees (the run's own result, gl_catalogue 51260621552)."""
+    the count line agrees (the run's own result, gl_catalogue 51659529779)."""
     with open(os.path.join(ROOT, "docs", "GATELEVEL.md")) as f:
         doc = f.read()
     rows = re.findall(r"^\| ([a-z0-9_]+) \| (pass|fail) \|", doc, re.M)
@@ -139,3 +143,62 @@ def test_sdf_draw_recorded_is_the_rule_applied_to_the_round():
     assert hashlib.sha256(bytes.fromhex(sig)).hexdigest() == R
     drawn = re.search(r"in key\norder: ([a-z0-9_, \n]+)\. All", doc).group(1)
     assert [x.strip() for x in drawn.replace("\n", " ").split(",")] == gc.sdf_draw(R)
+
+
+def test_sdf_extension_batches_are_the_registered_order():
+    """docs/GL_SDF.md section 9: every judge once, the 97 not drawn in key
+    order, then the twelve drawn."""
+    R = gc.sdf_round_randomness()
+    b = gc.sdf_ext_batches(R)
+    assert [len(x) for x in b] == [20, 20, 20, 20, 17, 12]
+    flat = [j for x in b for j in x]
+    assert sorted(flat) == gc.judges() and b[-1] == gc.sdf_draw(R)
+    assert flat[:97] == sorted(flat[:97], key=lambda j: gc.sdf_key(R, j))
+    m = gc.sdf_ext_matrix(gc.plan({j: 1 for j in b[0]}, gc.SDF_EXT_SHARDS))["include"]
+    assert len(m) == 18
+    for c in gc.SDF_EXT_CORNERS:
+        got = [j for e in m if e["corner"] == c for j in e["judges"].split(",")]
+        assert sorted(got) == sorted(b[0] + ["control"])
+
+
+def test_sdf_extension_summary_keeps_failures_and_missing_cases(tmp_path):
+    ctl = [(c, "passed") for c in gc.CONTROLS]
+    for c in gc.SDF_EXT_CORNERS:
+        d = tmp_path / ("gl_sdf_ext_%s_00" % c)
+        d.mkdir()
+        _results(d / "results_uart.xml", [("test_pads_uart", "passed")])
+        _results(d / "results_control.xml", ctl)
+        _results(d / "results_dali.xml", [("test_pads_dali", "passed")])
+    text, ok = gc.sdf_ext_summary(str(tmp_path), ["uart", "dali"])
+    assert ok and "6 cases, 6 passed, 0 failed, 0 not run" in text and "6 of 6" in text
+    _results(tmp_path / "gl_sdf_ext_slow_00" / "results_dali.xml", [("test_pads_dali", "failed")])
+    text, ok = gc.sdf_ext_summary(str(tmp_path), ["uart", "dali", "lm75"])
+    assert not ok and "| dali | passed | passed | FAILED |" in text
+    assert "| lm75 | not run | not run | not run |" in text
+    assert "9 cases, 5 passed, 1 failed, 3 not run" in text
+    # a lost control alone fails the batch
+    _results(tmp_path / "gl_sdf_ext_slow_00" / "results_dali.xml", [("test_pads_dali", "passed")])
+    (tmp_path / "gl_sdf_ext_fast_00" / "results_control.xml").unlink()
+    assert not gc.sdf_ext_summary(str(tmp_path), ["uart", "dali"])[1]
+
+
+def test_the_extension_workflow():
+    # read as text: PyYAML is not among the packages the README installs (BUGS 198)
+    d = os.path.join(ROOT, ".github", "workflows")
+    with open(os.path.join(d, "gl_sdf_ext.yaml")) as f:
+        wf = f.read()
+    with open(os.path.join(d, "gl_full.yaml")) as f:
+        full = f.read()
+
+    def step(text):
+        m = re.findall(r"^      - name: Write the delay netlists\n(.*?)(?=^      - |^  \w)", text, re.S | re.M)
+        assert len(m) == 1 and "sdf_delays.py" in m[0]
+        return m[0].rstrip()
+    assert step(wf) == step(full)                           # gl_full's delays and controls, unchanged
+    count = wf[wf.index("\n  count:\n"):]
+    needs = re.search(r"^    needs: \[([^\]]*)\]", count, re.M).group(1)
+    assert {n.strip() for n in needs.split(",")} == {"plan", "delays", "case", "control"}
+    assert "gl_controls.py expect-fail control_slow_x2.xml slow_x2" in wf
+    assert 'test "${{ needs.control.result }}" = success || status=1' in wf
+    assert 'test "${{ needs.delays.result }}" = success || status=1' in wf
+    assert "KEYER_REQUIRE_SIGROK=1" in wf and "GL_TIMING=$CORNER" in wf

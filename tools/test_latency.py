@@ -92,6 +92,20 @@ def test_the_page_names_no_comparison():
         assert w not in low, w
 
 
+def test_the_workflow_measures_the_chips_configuration():
+    """QA F7: the latency workflow's RTL run names the chip's parameters
+    (src/config.json SYNTH_PARAMETERS), not test/Makefile's RTL default of
+    two 512-word tiles."""
+    with open(os.path.join(REPO, "src", "config.json")) as f:
+        chip = json.load(f)["SYNTH_PARAMETERS"]
+    assert sorted(p.split("=")[0] for p in chip) == ["MEM512", "NCORES"]
+    with open(os.path.join(REPO, ".github", "workflows", "latency.yaml")) as f:
+        makes = [ln.split() for ln in f if "COCOTB_TEST_MODULES=test_latency" in ln]
+    assert len(makes) == 1
+    for p in chip:
+        assert p in makes[0], (p, makes[0])
+
+
 @pytest.mark.skipif(not os.environ.get("KEYER_LATENCY_MEASURED"),
                     reason="set by the latency workflow after its RTL run")
 def test_the_rtl_run_equals_the_committed_summary():

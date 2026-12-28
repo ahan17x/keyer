@@ -3,15 +3,27 @@ tools/keyerhost.py's BridgeTransport speaks to it over the wrapper's UART
 pins at the bitstream's bit time, and drives the chip behind it. Run by
 `make -f Makefile.bridge` (fpga/tangprimer25k/README.md).
 
+With PLL60=1 the wrapper is the 60 MHz build's (keyer_tangprimer25k_pll60
+behind sim_plla.v): the UART here still counts the 50 MHz input clock, 434
+clocks a bit, against the bridge's 521 clocks of 60 MHz (CPB x 6 / 5), so
+the two bit times meet as they do on the board; the chip is told 60 MHz;
+and the reset is checked to hold until the PLL's lock.
+
 SPDX-License-Identifier: Apache-2.0
 """
+import os
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge
+from cocotb.utils import get_sim_time
 
 import keyerhost as kh
+from keyer_isa import ISA_VERSION
 
 CLOCK_NS = 20                  # 50 MHz
+PLL60 = os.environ.get("PLL60") == "1"
+CORE_HZ = 60_000_000 if PLL60 else 10**9 // CLOCK_NS
 
 
 class Uart:
@@ -63,12 +75,23 @@ async def start(dut):
     dut.s2.value = 0
     dut.j6_ui.value = 0
     await ClockCycles(dut.clk, 300)                      # the power-on reset counter
+    if PLL60 and not int(dut.pll_lock.value):
+        # the first test only (the simulator is not restarted between tests,
+        # so the PLL locks once): the power-on count (255 clocks of 60 MHz)
+        # is over, the model's PLL has not locked, and the board and the
+        # chip are still in reset
+        assert int(dut.dut.u_board.por.value) == 0xFF
+        assert (int(dut.sys_rst_n.value), int(dut.chip_rst.value)) == (0, 0)
+        await RisingEdge(dut.pll_lock)
+        assert int(dut.sys_rst_n.value) == 0
+        await RisingEdge(dut.sys_rst_n)
+        await ClockCycles(dut.clk, 4)
     uart = Uart(dut)
 
     async def wait_us(us):
         await ClockCycles(dut.clk, max(1, us * 1000 // CLOCK_NS))
     # the Dock's clock (50 MHz), not keyerhost's default, the chip's 60 MHz (D-066)
-    return uart, kh.KeyerHost(kh.BridgeTransport(uart.send, uart.recv, wait_us, clock_hz=10**9 // CLOCK_NS))
+    return uart, kh.KeyerHost(kh.BridgeTransport(uart.send, uart.recv, wait_us, clock_hz=CORE_HZ))
 
 
 @cocotb.test()
@@ -93,7 +116,7 @@ async def test_bridge_reset_and_selftests(dut):
 
     async def watch():
         while True:
-            await RisingEdge(dut.clk)
+            await RisingEdge(dut.core_clk if PLL60 else dut.clk)
             since_csn_fell[0] = since_csn_fell[0] + 1 if int(dut.spi_csn.value) else 0
             if int(dut.chip_rst.value) == 0:
                 pending[0] = True
@@ -104,9 +127,24 @@ async def test_bridge_reset_and_selftests(dut):
     cocotb.start_soon(watch())
     await host.reset()
     assert worst[0] is not None and worst[0] >= 2, worst
-    assert await kh.selftest_all(host) == 3
+    assert await kh.selftest_all(host) == ISA_VERSION
     await host.reset()
-    assert await host.id() == (kh.ID_BYTE, 3)
+    assert await host.id() == (kh.ID_BYTE, ISA_VERSION)
     assert worst[0] >= 2, worst
     assert uart.framing_errors == 0
     assert await host.t.identify() == (1, 0)              # no answer byte dropped, no stray byte
+
+
+if PLL60:
+    @cocotb.test()
+    async def test_pll60_core_clock(dut):
+        """600 core clocks take the time of 500 clocks of the 50 MHz input
+        (10 us): the wrapper's PLL parameters give 6/5 by the formula of
+        sim_plla.v. A check of the parameters against that formula, not of
+        the FPGA's PLL."""
+        await start(dut)
+        await RisingEdge(dut.core_clk)
+        t0 = get_sim_time("ps")
+        await ClockCycles(dut.core_clk, 600)
+        took = get_sim_time("ps") - t0
+        assert abs(took - 500 * CLOCK_NS * 1000) <= 1000, took

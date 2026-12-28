@@ -1,9 +1,9 @@
 # The timing theorem of docs/PROOFS.md: `python3 formal/timing/run.py`
-# proves each part (14 tasks: both core kinds, both tiles, both pin units)
-# for every depth, and `run.py --bugs` plants each of its 11 bugs on both
+# proves each part (26 tasks: both core kinds, both tiles, both pin units)
+# for every depth, and `run.py --bugs` plants each of its 47 bugs on both
 # tile kinds and must see every one caught. Both on the RTL of the pushed
 # commit (REF=HEAD; src/ is the frozen keyer-s5's, so the same proof).
-# About three minutes. A new workflow, not one of the template's (D-109 2).
+# About four minutes. A new workflow, not one of the template's (D-109 2).
 #
 # When it runs: a push that changes one of PATHS below since the push
 # before it, or whose head commit message holds [timing_proof], or by hand.
@@ -18,6 +18,8 @@ name: timing_proof
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: read
 env:
   PATHS: '^(src/|formal/|\.github/workflows/timing_proof\.yaml$)'
 jobs:
@@ -53,7 +55,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install z3-solver
+      # the token: without it the action asks GitHub's API for the release as
+      # an anonymous client, and the runner's shared address can be over the
+      # limit (BUGS 203, FACTS G6)
       - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Tool versions
         shell: bash
         run: |

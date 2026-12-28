@@ -47,7 +47,10 @@ tools/judges/sck.json
 site/playground/py/
 site/playground/catalogue.json
 site/playground/files.json
+site/playground/learn/
 formal/legacy_s0/build*/
 test/*.xml
 !test/*/**/*.xml
 /keyer_quickstart*.vcd
+test/sdf/
+test/peers_usb_ext/

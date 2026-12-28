@@ -3165,3 +3165,158 @@ unchanged.
 
 Ruled out by points 4 and 5: any claim about the catalogue beyond the
 three trial programs; a hardware change.
+
+## D-110 2026-12-24 Ahan: QA's red teams 13 to 15 (evidence, not the chip); the move on 12-28
+
+QA's red teams found holes in the evidence, not the chip (docs/QA.md on
+branch `qa`: P1, P2, P3, C1 to C4, red teams 13 to 15). Nothing under
+`src/` or `macro/` changes.
+
+1. P2, `formal/lec`: it must reject all seven of QA's planted wrong
+   designs; then it is rerun on the freeze's netlist.
+2. P1, `formal/timing`: the proofs are strengthened so that QA's 10 missed
+   bugs are caught, starting with the pin edge one cycle late. Where a part
+   cannot be closed, PROOFS.md's claim is narrowed.
+3. P3, gl_full and the SDF checks: a failure fails the step. The gaps red
+   team 15 lists are fixed, the runs repeated, and the report says whether
+   the earlier results still hold.
+4. QA's planted designs become permanent controls in the workflows.
+5. First, on 2026-12-24: until each is fixed, README, `docs/EVIDENCE.md`
+   and `docs/PROOFS.md` claim only what is shown. Then C1 to C4.
+6. QA is asked to re-check, through HANDOFF.
+
+Before the move, by 12-28: branch `fw` merged once its fixes for QA's F1
+to F11 are in; branch `learn` merged once its run of the 20 is finished
+and written up, whatever the result; the bench results of 12-25 or 12-26
+added. Then one more dry run on that tree with all four gates, and the
+exact GitHub steps to Ahan. The move is planned for 12-28, 12-29 at the
+latest, and does not start before Ahan says go.
+
+Supersedes: the "Not yet" of 2026-12-24 in HANDOFF (same day).
+
+## D-111 2026-12-26 Ahan: work in rounds until stopped; the SDF extension; learn merged as written
+
+Ahan's order of 2026-12-26: work in rounds, commit and push at the end of
+every round, no hardware changes, no questions (take the safer choice,
+record it here, go on). Round 1 is D-110's rest: the three reruns read and
+the docs updated, QA told exactly what to re-check, branch `learn` merged
+with its result as written (8 of 20, the dcf77 re-run and the morse and
+gray notes disclosed), branch `fw` not merged (the bench still runs on it),
+and a dry run of the repo move with all four gates without `fw`'s bench
+results. Every later round extends the catalogue's SDF timing beyond the
+pre-registered subset, in batches toward all 109, labelled as an extension;
+every result goes into `docs/GL_SDF.md`, and a failure is investigated and
+written up, not tuned away.
+
+Choices taken by this session:
+
+1. **The order of the extension is the draw's own key order** (13th
+   smallest key first), so nobody picks which protocols come first.
+   Rejected: shortest first, or grouped by family (both are choices).
+2. **The extension runs on master's harness** (`test/sdf_delays.py`, the
+   one `gl_full` uses), not on `fw`'s (`$sdf_annotate`): `fw` is not to be
+   merged, and master's netlists include the SRAMs' clock-to-output delay,
+   which `fw`'s had to leave out. Because the two differ, the twelve drawn
+   judges run again as the last batch; their pre-registered result stays
+   the one from `fw`. Rejected: copying `fw`'s harness to master (a merge
+   in parts of a branch still in use).
+3. **The subset is counted as twelve drawn judges.** The order says 13; the
+   thirteenth is taken to be `ir_rc5`, which ran as the control. It was not
+   drawn, so it is in the extension.
+4. **The rules, the batches and the expectation are pushed before the first
+   batch runs** (GL_SDF.md section 9).
+5. **The result of the 36 pre-registered cases is written on master now**,
+   from `fw`'s page and the run's own logs, because master's page said they
+   had not run (BUGS 197). Only that text comes from `fw`.
+
+## D-112 2026-12-26 QA's second round on the proofs and the netlist check: assert or refuse, not narrow
+
+QA's red teams 18 and 19 got new wrong designs past the timing proofs
+(P1b) and the netlist equivalence check (P2b) after both had been repaired
+once (BUGS 201, 202). QA would close either by a stronger check or by a
+narrower claim. Choices taken by this session, under D-110 ("fix the
+control, not the claim") and D-111 (no questions):
+
+1. **State the whole rule instead of adding the missed cases.** The first
+   repairs each listed what had been shown wrong, and the next round wrote
+   the same faults differently. So the netlist check now accepts one form
+   of netlist and refuses the rest, and the pin unit is compared with a
+   complete reference of SEMANTICS 5.3. Rejected: 18 more patterns, 19
+   more assertions.
+2. **Units replaced by free outputs** (`tile_W`, `tile_H`). It proves more
+   than the frozen units need and is fast; with every unit frozen, PDR gave
+   QA no verdict on one of these bugs. Rejected: assumptions about the
+   replaced units.
+3. **The netlist check refuses constants and `assign`** although either
+   can be right, because the freeze's netlist has none. A later layout that
+   has them needs a reviewed change to `netlist_form.py`.
+4. **Narrowed where nothing was proved:** the memory's address path, the
+   host's reads, data on the tile's wires, `rtl_func`. They are listed in
+   PROOFS.md and `formal/lec/README.md`.
+
+No hardware change; no property was weakened to pass.
+
+## D-113 2026-12-26 The new repository does not name the bench machine
+
+The bench runs on `fw` keep WaveForms' status files and scripts, and with
+them the home folder's path of Ahan's Mac and the serial number of the
+Analog Discovery 3 (740 files, some of them compressed recordings; four
+docs on `master` have the path too). Neither is evidence for anything, and
+nothing in the repository reads them back. Found by the firmware session
+(the path) and here (the serial number). Choice taken by this session,
+under D-111 (no questions):
+
+1. **Taken out when the new repository is built**, by one rule in the
+   move's `redact.py`, on every commit of the new history: a path inside
+   the project becomes relative, the rest of the home folder `~`, the
+   serial number X's. The recordings' samples are not touched.
+2. **The old repository is not rewritten.** Its commits are pushed, and it
+   goes private after the move.
+3. **The melody stays.** `flip_clean.mid`, `flip_changed.mid` and the plans
+   kept with the runs are from Ahan's own final2.0.mid, which he allowed to
+   be committed (FACTORY_LOG F-023 1). Checked here: the tracked file shares
+   no run of 8 notes with the bought file of D-060.
+
+Rejected: editing the files on `fw` (the firmware session's records, and the
+path would stay in its history); leaving them (nobody needs them public).
+
+## D-114 2026-12-27 `fw` is merged on a side branch first; master waits for Ahan's word on the Ethernet port
+
+D-110 asks for `fw` on master by 12-28, once its fixes for QA's findings
+are in. They are in, and every workflow is green on fw 175a365. Ahan's
+later order (D-111) says not to merge `fw` while the bench is running on
+it. One bench run is still open: a frame into a real Ethernet port, which
+only he decides. Choice taken by this session, under D-111 (no questions):
+
+1. **The merge is made on branch `fwmerge`**, master plus fw 175a365 with
+   the conflicts resolved and the pages written, and every workflow runs
+   there.
+2. **It goes to master** when Ahan says the Ethernet run is skipped, or
+   made (then with the firmware session's one more commit: docs, the
+   recording and perhaps `tools/bench_eth60.py`), or tells either session
+   to merge.
+3. **The pages say what the bench did**, failed takes and the runs not
+   made included, and that no frame has gone into a real Ethernet port.
+
+Rejected: merging to master now (his last word on `fw` was not to, and
+the open run is his); waiting with nothing prepared (the workflows take
+about three hours, and the move is planned for 12-28 or 12-29).
+
+## D-115 2026-12-27 `fw` goes to master at d760a1b; the dock's hardware address joins D-113's list
+
+Ahan had the Ethernet run made on 2026-12-27 (F-029, BENCH 8.16: pass), so
+D-114's reason to wait is gone: the bench is finished and the firmware
+session has sent its last hash, d760a1b. Choices taken by this session,
+under D-111:
+
+1. **Branch `fwmerge` takes d760a1b in and goes to master** once its
+   workflows and those of d760a1b are green.
+2. **What the pages say of the Ethernet run:** transmit alone, one port,
+   one run, five frames, a 100 ohm resistor in each line, not a compliant
+   10BASE-T signal, receive not tried on a real port. This session read the
+   recordings itself before writing it: tcpdump's five frames carry the
+   staged bytes, and the AD3's TX+ line decodes to the first of them with
+   its FCS right.
+3. **The hardware address of the dock's Ethernet port** (FACTS_PROTOCOLS
+   BE.16) is taken out in the new repository with the home folder and the
+   serial number of D-113, by the same script. Nothing reads it.

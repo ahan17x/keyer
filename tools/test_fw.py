@@ -281,15 +281,17 @@ CLKS = [50_000_000, 60_000_000]
 
 
 class _Edges:
-    """Cycles at which pad bit `bit` rises."""
+    """Cycles at which pad bit `bit` rises, and falls."""
 
     def __init__(self, bit):
-        self.bit, self.prev, self.rises = bit, None, []
+        self.bit, self.prev, self.rises, self.falls = bit, None, [], []
 
     def on_cycle(self, m):
         v = (m.pad() >> self.bit) & 1
         if self.prev == 0 and v == 1:
             self.rises.append(m.cycle)
+        if self.prev == 1 and v == 0:
+            self.falls.append(m.cycle)
         self.prev = v
 
 
@@ -373,3 +375,36 @@ def test_i2c_master_standard_mode_at_clk_hz(clk):
     assert len(periods) >= 17
     f = clk / min(periods)
     assert 90_000 < f <= 100_000, (f, periods)
+
+
+@pytest.mark.parametrize("clk,hz,period,low_ns,high_ns", [
+    (60_000_000, 400_000, 150, 1300, 600), (50_000_000, 400_000, 126, 1300, 600),
+    (60_000_000, 100_000, 600, 4700, 4000), (50_000_000, 100_000, 500, 4700, 4000)])
+def test_i2c_master_exact_rate_at_clk_hz(clk, hz, period, low_ns, high_ns):
+    """With I2C_HZ and no I2C_Q every SCL period of a transfer, also the one
+    across a byte boundary, is the smallest even number of cycles that is
+    not below CLK_HZ / I2C_HZ: 400.0 kHz at 60 MHz and 396.8 kHz at 50 MHz
+    in Fast-mode, 100.0 kHz at both in Standard-mode, never above I2C_HZ.
+    SCL low and high are not under the mode's minimums (FACTS_PROTOCOLS
+    KT27.20 to KT27.27; tools/judges/test_fwjudge_i2c_master.py judges every
+    time of that table, this test only the clock)."""
+    words, syms = load_fw("i2c_master.s", {"CLK_HZ": clk, "I2C_HZ": hz})
+    assert syms["I2C_P"] == period and period == 2 * -(-clk // (2 * hz))
+    m = Machine()
+    m.load(words)
+    host = pm.HostFeeder(0, [0x01, 0x03, 4, 0xA0, 0x10, 0x5A, 0xC3, 0x02])
+    m.host_run(0, True)
+    slave = pm.I2cSlaveModel(scl=2, sda=3, address=0x50, min_high=1, min_low=1)
+    scl = _Edges(2)
+    run(m, period * 60, [host, slave, scl])
+    assert slave.errors == [] and not host.pending
+    assert m.host_outbox_pop(0) == 0 and slave.mem[0x10:0x12] == [0x5A, 0xC3]
+    rises, falls = scl.rises, scl.falls
+    assert len(rises) == 36 + 1                                   # 4 bytes of 9 clocks, and the STOP's rise
+    periods = [b - a for a, b in zip(rises[:36], rises[1:36])]
+    assert set(periods) == {period}, periods
+    assert clk / period <= hz < clk / (period - 2)
+    ns = 1e9 / clk
+    highs = [f - r for r, f in zip(rises[:36], falls[1:])]         # falls[0] is the START's
+    lows = [r - f for f, r in zip(falls[1:], rises[1:36])]
+    assert min(highs) * ns >= high_ns and min(lows) * ns >= low_ns, (min(highs), min(lows))

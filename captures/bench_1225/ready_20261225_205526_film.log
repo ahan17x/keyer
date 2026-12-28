@@ -1,0 +1,20 @@
+[20:55:26] take: film
+[20:55:26] build: keyer-s5-97-g24b0e02 N=3
+[20:55:26] ready (BENCH 8.0)
+
+[20:55:26] loading keyer.fs (keyer-s5-97-g24b0e02 N=3)
+[20:55:26] $ openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs
+[20:55:26] [94mJtag frequency : requested 6.00MHz    -> real 6.00MHz   [0m
+[20:55:26] [94mParse file [0m[94mParse fpga/tangprimer25k/build/keyer.fs: [0m
+[20:55:26] [32mDone[0m
+[20:55:26] [32mDONE[0m
+[20:55:27] [94mErase SRAM [0m[94mLoad SRAM [0m[94mLoad SRAM: [[0m========================                          [94m] 47.45%[0m[94mLoad SRAM: [[0m================================================  [94m] 94.91%[0m[94mLoad SRAM: [[0m==================================================[94m] 100.00%[0m[32m
+[20:55:29] Done[0m
+[20:55:29] [32mDONE[0m
+[20:55:30] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[20:55:30] tiles 3 front end version 2
+[20:55:30] $ .venv/bin/python tools/bench_garageband.py ready
+[20:55:31] display: KEYER
+
+[20:55:31] ready pass
+[20:55:31] log: captures/bench_1225/ready_20261225_205526_film.log

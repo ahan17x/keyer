@@ -120,3 +120,26 @@ def test_real_waveforms_header(tmp_path):
     assert ad3.signal(sigs, 0) == [(0, 1), (2000, 0)]
     assert ad3.signal(sigs, "1") == [(0, 0), (2000, 1)]
     assert ad3.signal(sigs, "DIO 1") is sigs["DIO  1"]
+
+
+def test_a_csv_cut_to_its_changes_reads_the_same(tmp_path):
+    """changes_csv: the same edges, the same end and far fewer rows, on the
+    AD3's own layout (comment lines, a header with two spaces, times that
+    begin negative)."""
+    import random
+    r = random.Random(84)
+    rows, lv, t = [], [1, 1, 0, 0, 0], -0.5
+    for i in range(20000):
+        if r.random() < 0.01:
+            lv[r.randrange(5)] ^= 1
+        rows.append("%.6g,%s" % (t + i * 1e-6, ",".join(map(str, lv))))
+    full, small = tmp_path / "full.csv", tmp_path / "small.csv"
+    full.write_text("#Digilent WaveForms Logic Analyzer Acquisition\n#Sample rate: 1e+06Hz\n\n"
+                    "Time (s),DIO  4,DIO  3,DIO  2,DIO  1,DIO  0\n" + "\n".join(rows) + "\n")
+    kept = ad3.changes_csv(str(full), str(small))
+    assert kept < 600
+    assert ad3.read_waveforms_csv(str(small)) == ad3.read_waveforms_csv(str(full))
+    # a recording with no change at all keeps its length
+    full.write_text("Time (s),DIO  4,DIO  3\n" + "".join("%.6g,1,1\n" % (i * 1e-6) for i in range(500)))
+    assert ad3.changes_csv(str(full), str(small)) == 3
+    assert ad3.read_waveforms_csv(str(small)) == ad3.read_waveforms_csv(str(full))

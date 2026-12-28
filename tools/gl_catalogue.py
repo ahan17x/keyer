@@ -17,6 +17,13 @@ with an rtl_case() run through the pads on the netlist
       judge with no result counts as failed. Exit 1 unless every judge and
       both controls passed. With $GITHUB_STEP_SUMMARY set, the same text
       goes there too.
+  python3 tools/gl_catalogue.py sdf-ext [--batch N [--shards 6] [--github]]
+      the batches of the SDF extension (docs/GL_SDF.md section 9); with
+      --batch, that batch's shards at each corner (gl_sdf_ext.yaml).
+  python3 tools/gl_catalogue.py sdf-ext-summary DIR --batch N
+      reads DIR/gl_sdf_ext_<corner>_<shard>/ and prints one row per judge
+      and the count per corner. Exit 1 unless every judge passed at every
+      corner and both controls did at each.
 """
 
 import argparse
@@ -65,6 +72,50 @@ def sdf_draw(R, pool=None, n=SDF_DRAW):
     if not re.fullmatch(r"[0-9a-f]{64}", R):
         raise ValueError("R must be 64 lowercase hex characters")
     return sorted(judges() if pool is None else pool, key=lambda j: sdf_key(R, j))[:n]
+
+
+# The extension beyond that subset (docs/GL_SDF.md section 9; D-111): the
+# judges not drawn, in the same key order, then the drawn twelve again.
+SDF_DOC = os.path.join(os.path.dirname(HERE), "docs", "GL_SDF.md")
+SDF_EXT_BATCH = 20
+SDF_EXT_SHARDS = 6
+SDF_EXT_CORNERS = ("fast", "typ", "slow")       # test/sdf_delays.py's netlists
+
+
+def sdf_round_randomness():
+    """R as docs/GL_SDF.md section 8 records it."""
+    with open(SDF_DOC) as f:
+        return re.search(r"\*\*R = `([0-9a-f]{64})`\*\*", f.read()).group(1)
+
+
+def sdf_ext_batches(R, pool=None):
+    pool = judges() if pool is None else pool
+    order = sdf_draw(R, pool, len(pool))
+    drawn, rest = order[:SDF_DRAW], order[SDF_DRAW:]
+    return [rest[i:i + SDF_EXT_BATCH] for i in range(0, len(rest), SDF_EXT_BATCH)] + [drawn]
+
+
+def sdf_ext_matrix(bins):
+    return {"include": [dict(e, corner=c) for c in SDF_EXT_CORNERS for e in matrix(bins)["include"]]}
+
+
+def sdf_ext_summary(directory, ids):
+    """(text, ok): a judge without a result at a corner is "not run"."""
+    res = {c: {} for c in SDF_EXT_CORNERS}
+    for c in SDF_EXT_CORNERS:
+        for d in sorted(glob.glob(os.path.join(directory, "gl_sdf_ext_%s_*" % c))):
+            res[c].update(results(d))
+    state = lambda c, name: {"passed": "passed", None: "not run"}.get(res[c].get(name), "FAILED")
+    lines = ["| Judge | fast | typical | slow |", "|---|---|---|---|"]
+    lines += ["| %s | %s |" % (j, " | ".join(state(c, "test_pads_" + j) for c in SDF_EXT_CORNERS)) for j in ids]
+    got = [state(c, "test_pads_" + j) for c in SDF_EXT_CORNERS for j in ids]
+    ctl = [state(c, k) for c in SDF_EXT_CORNERS for k in CONTROLS]
+    lines += ["", "extension, %d judges at %d corners: %d cases, %d passed, %d failed, %d not run"
+              % (len(ids), len(SDF_EXT_CORNERS), len(got), got.count("passed"), got.count("FAILED"),
+                 got.count("not run")),
+              "negative controls on the model's side (each must report a pads mismatch): %d of %d passed"
+              % (ctl.count("passed"), len(ctl))]
+    return "\n".join(lines), set(got + ctl) == {"passed"}
 
 
 def spi_cycles(nbytes):
@@ -162,7 +213,37 @@ def main(argv=None):
     p.add_argument("--github", action="store_true")
     s = sub.add_parser("summary")
     s.add_argument("dir")
+    e = sub.add_parser("sdf-ext")
+    e.add_argument("--batch", type=int)
+    e.add_argument("--shards", type=int, default=SDF_EXT_SHARDS)
+    e.add_argument("--github", action="store_true")
+    q = sub.add_parser("sdf-ext-summary")
+    q.add_argument("dir")
+    q.add_argument("--batch", type=int, required=True)
     a = ap.parse_args(argv)
+    if a.cmd in ("sdf-ext", "sdf-ext-summary"):
+        batches = sdf_ext_batches(sdf_round_randomness())
+        if a.batch is not None and not 1 <= a.batch <= len(batches):
+            ap.error("--batch is 1 to %d" % len(batches))
+    if a.cmd == "sdf-ext":
+        if a.batch is None:
+            for i, ids in enumerate(batches, 1):
+                print("batch %d (%d): %s" % (i, len(ids), " ".join(ids)))
+            return 0
+        bins = plan({j: weight(j) for j in batches[a.batch - 1]}, a.shards)
+        for i, (c, ids) in enumerate(bins):
+            print("batch %d shard %02d, each corner: %d cycles: %s" % (a.batch, i, c, " ".join(ids)))
+        if a.github:
+            with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                f.write("matrix=%s\n" % json.dumps(sdf_ext_matrix(bins), separators=(",", ":")))
+        return 0
+    if a.cmd == "sdf-ext-summary":
+        text, ok = sdf_ext_summary(a.dir, batches[a.batch - 1])
+        print(text)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+                f.write(text + "\n")
+        return 0 if ok else 1
     if a.cmd == "plan":
         weights = {j: weight(j) for j in judges()}
         bins = plan(weights, a.shards)

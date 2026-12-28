@@ -24,8 +24,10 @@ to KEYER_LATENCY_OUT (default sim_build/latency/latency.json), which
 tools/test_latency.py compares with docs/latency_results.json and the
 page. Fixed seeds: the summary is the same on every run.
 
-Not in the default module list. From test/:
-  make SIM_BUILD=sim_build/latency COCOTB_RESULTS_FILE=sim_build/latency/results.xml COCOTB_TEST_MODULES=test_latency
+Not in the default module list. From test/, on the chip's configuration
+(three tiles, tiles 1 and 2 with 256 words: src/config.json), as the
+latency workflow runs it:
+  make NCORES=3 MEM512=1 SIM_BUILD=sim_build/latency COCOTB_RESULTS_FILE=sim_build/latency/results.xml COCOTB_TEST_MODULES=test_latency
 """
 import json
 import os

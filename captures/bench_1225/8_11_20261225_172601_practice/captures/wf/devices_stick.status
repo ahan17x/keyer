@@ -1,0 +1,4 @@
+device Discovery3 SN:210415BE8BBE connected true
+mode Repeated, 32768 samples at 25000000 Hz, trigger Normal
+armed
+error no trigger within 30 s (state Armed)

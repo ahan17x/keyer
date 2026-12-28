@@ -190,6 +190,8 @@ def stick_run(t, p, a, name=STICK_NAME):
     host, hs = kh.run_sync(prepare(t, p))
     env = dict(os.environ, KEYER_WF_WORKSPACE=os.path.join(ROOT, "tools", "wf", STICK_WORKSPACE))
     status = os.path.join(ROOT, "captures", "wf", name + ".status")
+    if os.path.exists(status):          # an earlier run's "armed" must not start this one early (FB-048)
+        os.remove(status)
     cap = subprocess.Popen(["bash", os.path.join(HERE, "wf_capture_buf.sh"), name, "30"], cwd=ROOT, env=env)
     for _ in range(900):
         if os.path.exists(status) and "armed" in open(status).read():

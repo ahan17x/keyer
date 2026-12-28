@@ -1,0 +1,126 @@
+[00:51:02] take: not filmed
+[00:51:02] build: keyer-s5-97-g24b0e02 N=3
+[00:51:02] 8.12 (BENCH 8.12)
+
+[00:51:02] loading keyer_usb.fs (328f8e0 N=3 USB=1)
+[00:51:02] $ openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer_usb.fs
+[00:51:02] [94mJtag frequency : requested 6.00MHz    -> real 6.00MHz   [0m
+[00:51:02] [94mParse file [0m[94mParse fpga/tangprimer25k/build/keyer_usb.fs: [0m
+[00:51:02] [32mDone[0m
+[00:51:02] [32mDONE[0m
+[00:51:02] [94mErase SRAM [0m[94mLoad SRAM [0m[94mLoad SRAM: [[0m========================                          [94m] 47.45%[0m[94mLoad SRAM: [[0m================================================  [94m] 94.91%[0m[94mLoad SRAM: [[0m==================================================[94m] 100.00%[0m[32m
+[00:51:05] Done[0m
+[00:51:05] [32mDONE[0m
+[00:51:06] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[00:51:06] tiles 3 front end version 2
+[00:51:06] $ .venv/bin/python tools/bench_usb.py --serial /dev/cu.usbserial-20250303171 --build 328f8e0 N=3 USB=1 --clock 50e6
+[00:51:06] bench_usb: BUILD 328f8e0 N=3 USB=1, 2026-12-27T00:51:06, 50 MHz
+[00:51:06] prediction (listed): macOS lists a device with idVendor 4617 (0x1209) and idProduct 1 in ioreg
+[00:51:06] prediction (text): TextEdit shows exactly 'keyer types this KEYER done' and a new line
+[00:51:06] prediction (caps_on): after the first Caps Lock: an outbox byte with bit 1 set (unverified)
+[00:51:06] prediction (caps_off): after the second: an outbox byte with bit 1 clear (unverified)
+[00:51:06] prediction (capture): a buffer holds IN to Keyer's address endpoint 1, Keyer's DATA [ 02 00 00 00 00 00 00 00 ], good CRCs, the Mac's ACK
+[00:51:06] tile 0 runs fw/usb_hid_keyboard.s at 50 MHz: 495 words, BITP 33 cycles = 1.5152 Mbit/s (+1.01 %; FACTS U1 allows 1.5 %)
+[00:51:06] Now plug Keyer's USB-A plug into the hub or dock on the Mac. Press Enter once it is in. 
+[00:51:36] macOS lists Keyer after 0 s: idVendor 4617, idProduct 1, USB Address 10 (ioreg.txt: that device's block only)
+[00:51:36] If a Keyboard Setup Assistant window opened, close it. Open TextEdit with an empty document (File > New). Press Enter here, then click into the TextEdit window within 5 s, and leave the keyboard alone until this says so. 
+[00:51:47]   typing in 5 s
+[00:51:48]   typing in 4 s
+[00:51:49]   typing in 3 s
+[00:51:50]   typing in 2 s
+[00:51:51]   typing in 1 s
+[00:51:54] Caps Lock 1: outbox 02: bit 1 set, as predicted
+[00:51:54] Caps Lock 2: outbox 00: bit 1 clear, as predicted
+[00:51:54] Click back into this terminal. Does the TextEdit window show exactly 'keyer types this KEYER done' and a new line? [y/n] y
+[00:52:04] TextEdit: as predicted
+[00:52:04] The capture: hands off the keyboard and mouse (Keyer holds Left Shift during each try, about 25 s a try, up to 10 tries). Press Enter to start. 
+[00:52:35] device Discovery3 SN:210415BE8BBE connected true
+[00:52:35] mode Repeated, 32768 samples at 25000000 Hz, trigger Normal
+[00:52:35] armed
+[00:52:35] captured 32768 samples at 25000000 Hz
+[00:52:35] exported captures/wf/usb_try01.csv
+[00:52:35] done
+[00:52:36] try 1: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA0 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.08 bit times after the IN, the Mac 7.98 after Keyer; address = ioreg's USB Address 10
+[00:52:36]   the Mac's ACK 7.98 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+[00:52:47] device Discovery3 SN:210415BE8BBE connected true
+[00:52:47] mode Repeated, 32768 samples at 25000000 Hz, trigger Normal
+[00:52:47] armed
+[00:52:47] captured 32768 samples at 25000000 Hz
+[00:52:47] exported captures/wf/usb_try02.csv
+[00:52:47] done
+[00:52:47] try 2: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA0 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.02 bit times after the IN, the Mac 7.98 after Keyer; address = ioreg's USB Address 10
+[00:52:47]   the Mac's ACK 7.98 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+[00:52:59] device Discovery3 SN:210415BE8BBE connected true
+[00:52:59] mode Repeated, 32768 samples at 25000000 Hz, trigger Normal
+[00:52:59] armed
+[00:52:59] captured 32768 samples at 25000000 Hz
+[00:52:59] exported captures/wf/usb_try03.csv
+[00:52:59] done
+[00:52:59] try 3: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.14 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+[00:52:59]   the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+[00:53:11] device Discovery3 SN:210415BE8BBE connected true
+[00:53:11] mode Repeated, 32768 samples at 25000000 Hz, trigger Normal
+[00:53:11] armed
+[00:53:11] captured 32768 samples at 25000000 Hz
+[00:53:11] exported captures/wf/usb_try04.csv
+[00:53:11] done
+[00:53:11] try 4: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 3.84 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+[00:53:11]   the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+[00:53:23] device Discovery3 SN:210415BE8BBE connected true
+[00:53:23] mode Repeated, 32768 samples at 25000000 Hz, trigger Normal
+[00:53:23] armed
+[00:53:23] captured 32768 samples at 25000000 Hz
+[00:53:23] exported captures/wf/usb_try05.csv
+[00:53:23] done
+[00:53:23] try 5: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.08 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+[00:53:23]   the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+[00:53:34] device Discovery3 SN:210415BE8BBE connected true
+[00:53:34] mode Repeated, 32768 samples at 25000000 Hz, trigger Normal
+[00:53:34] armed
+[00:53:34] captured 32768 samples at 25000000 Hz
+[00:53:34] exported captures/wf/usb_try06.csv
+[00:53:34] done
+[00:53:35] try 6: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.50 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+[00:53:35]   the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+[00:53:46] device Discovery3 SN:210415BE8BBE connected true
+[00:53:46] mode Repeated, 32768 samples at 25000000 Hz, trigger Normal
+[00:53:46] armed
+[00:53:46] captured 32768 samples at 25000000 Hz
+[00:53:46] exported captures/wf/usb_try07.csv
+[00:53:46] done
+[00:53:46] try 7: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.50 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+[00:53:46]   the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+[00:53:58] device Discovery3 SN:210415BE8BBE connected true
+[00:53:58] mode Repeated, 32768 samples at 25000000 Hz, trigger Normal
+[00:53:58] armed
+[00:53:58] captured 32768 samples at 25000000 Hz
+[00:53:58] exported captures/wf/usb_try08.csv
+[00:53:58] done
+[00:53:58] try 8: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.68 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+[00:53:58]   the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+[00:54:10] device Discovery3 SN:210415BE8BBE connected true
+[00:54:10] mode Repeated, 32768 samples at 25000000 Hz, trigger Normal
+[00:54:10] armed
+[00:54:10] captured 32768 samples at 25000000 Hz
+[00:54:10] exported captures/wf/usb_try09.csv
+[00:54:10] done
+[00:54:10] try 9: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.14 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+[00:54:10]   the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+[00:54:21] device Discovery3 SN:210415BE8BBE connected true
+[00:54:21] mode Repeated, 32768 samples at 25000000 Hz, trigger Normal
+[00:54:21] armed
+[00:54:21] captured 32768 samples at 25000000 Hz
+[00:54:21] exported captures/wf/usb_try10.csv
+[00:54:21] done
+[00:54:22] try 10: FAIL IN ADDR 10 EP 1 (CRC5: 0x0D), Keyer's DATA1 [ 02 00 00 00 00 00 00 00 ] (CRC16: 0x2D3E), the Mac's ACK; usb_request: BULK in: [ 02 00 00 00 00 00 00 00 ] : ACK; Keyer answered 4.32 bit times after the IN, the Mac 7.92 after Keyer; address = ioreg's USB Address 10
+[00:54:22]   the Mac's ACK 7.92 bit times after Keyer's packet (USB: at most 7.5, FACTS U10)
+[00:54:22] V0: unplug Keyer's USB-A plug now, before anything else (BENCH 8.12, the V-steps).
+[00:54:22] usb NOT OK: listed yes; TextEdit as predicted; Caps Lock as predicted; capture no try held IN, DATA and ACK
+[00:54:22] saved bench_results/usb_keyboard/ (commit it: git add bench_results)
+[00:54:22] listed by macOS: yes
+[00:54:22] TextEdit as predicted: yes
+[00:54:22] the AD3's recording holds IN, DATA and ACK: NO
+[00:54:22] kept: 73 files in captures/bench_1225/8_12_20261227_005102/
+
+[00:54:22] 8.12 fail: see the lines above
+[00:54:22] log: captures/bench_1225/8_12_20261227_005102.log

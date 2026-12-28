@@ -27,30 +27,55 @@ gives the command or workflow that checks each one):
 - **9.17 billion fuzzed cycles, 0 divergences:** a separate QA session
   compared the frozen RTL (and, for 106.8 million of them, its gate-level
   netlist) with the model (as of 2026-12-23).
-- **Netlist equals RTL:** the hardened netlist is proved equivalent to the
-  RTL, 15,312 of 15,312 points, every flop paired (locally and in the
-  `lec` workflow, which reruns it after every layout run).
+- **Netlist equals RTL:** the hardened netlist's logic is proved
+  equivalent to the RTL as synthesis reads it, 15,312 of 15,312 points,
+  every flop paired (`lec` run 51929305443 on the freeze's layout run).
+  Before the proof, the check refuses a netlist that is anything but
+  library cells and memories joined by single wires with one driver each,
+  and RTL that simulation and synthesis would read differently. A QA red
+  team twice built wrong designs that passed an earlier version of the
+  check (seven, then eighteen); the same run refused 32 of its designs,
+  and they stay in the workflow as controls. What it does not cover (the
+  SRAM macros' insides, timing, some differences between simulation and
+  synthesis) is listed in [`formal/lec/README.md`](formal/lec/README.md).
 - **Gate level:** 109 of the 111 tests run on the hardened netlist, and
   all 109 pass (two cannot run there, for stated reasons); 13 tests with
-  the layout's delays pass at each of the three corners.
+  the layout's delays pass at each of the three corners (`gl_full` run
+  51659526282). A QA red team had found that these runs' checks could stay
+  green on some failures; the gaps are fixed, the runs were repeated with
+  the same result, and three planted faults (a floating output, a stuck
+  program counter bit, delays twice the layout's) each fail as they must.
+  Of the 109 catalogue protocols, a pre-registered draw of 12 passes with
+  the layout's delays at all three corners; as an extension beyond that
+  draw, so do the other 97 ([docs/GL_SDF.md](docs/GL_SDF.md)).
 - **Mutation testing:** of 3,478 single-line faults in the frozen RTL,
   the tests and proofs catch 3,340 and none survives; 63 are proved
   equivalent by Yosys, 72 are judged equivalent on a written reason, one
   row each in `tools/mutate_equivalents.md`, and 3 do not compile.
 
-**The timing theorem.** In each core, whatever the program and whatever
-the pins and the host do, a thread acts in its own clock slot and no other, every
-instruction finishes in that slot except a short list of waits, each wait
-finishes in the first slot its condition holds (`WAITD` exactly when its
-deadline is reached), and nothing holds a thread back but those waits, the
-other thread's `STOP`, the host stopping or resetting it, and the loss of
-the first slot after a start; so the program and the cycles in which its
-waits' conditions come true fix the cycle of every pin change it makes. Each part of this is
-machine-proved for every program and every depth on both tile kinds
-(`python3 formal/timing/run.py`; `run.py --bugs` shows 11 planted bugs
-caught); the step from the parts to the theorem is a written argument, and
-values, the crossbar, the serializer's own pin timing, the SRAM macro and
-silicon are not covered by it ([docs/PROOFS.md](docs/PROOFS.md)). As a
+**The timing proofs.** Each core's two threads
+take turns, one clock cycle each; a thread's cycles are its *slots*. In
+each core's instruction unit, whatever the program and whatever the unit's
+inputs, a thread acts in its own slot and no other, every instruction
+finishes in that slot except a short list of waits, each wait finishes in
+the first slot its condition holds (`WAITD`, which waits for a deadline
+on the thread's timer, exactly when the deadline is reached), and nothing
+holds a thread back but those waits, the other thread's `STOP`
+instruction, the host stopping or resetting it, and the loss of the first
+slot after a start. This is machine-proved for every program and every
+depth, on both kinds of core (`python3 formal/timing/run.py`;
+`run.py --bugs` shows 47 planted bugs caught). At the core's own pins,
+also proved: the waits read the core's own pin, FIFO and serializer
+flags; every pin-writing instruction changes its pins at the end of
+exactly its slot, except a pin that another writer names in the same
+cycle; and the host's write commands reach the thread they name, in the
+cycle the contract states, from the SPI pins on. A QA red team twice
+showed wrong designs passing the proofs (the first: a core whose every
+pin edge was one cycle late); each of those designs is now refused. Not
+proved: the program memory's address path, the host interface's reads,
+and the step from the parts to the whole, which is a written argument.
+Values, the crossbar, the serializer's own pin timing, the SRAM macro and
+silicon are not covered either ([docs/PROOFS.md](docs/PROOFS.md)). As a
 demonstration of the method, three programs (`midi`, `tca6408a`,
 `microwire`) are proved never to reach a `WAITD` late, for every input,
 when the host starts them once.
@@ -124,14 +149,19 @@ a browser: `python3 tools/playground.py build`, then
 it needs a network connection).
 
 With the full toolchain, in simulation (Python 3.11 or later, Icarus
-Verilog and cocotb; [docs/SETUP.md](docs/SETUP.md) has the install
-steps):
+Verilog and cocotb; a stock Mac's `python3` is 3.9, and
+[docs/SETUP.md](docs/SETUP.md) has the install steps). On Ubuntu, install
+`python3-venv`, `python3-dev` and `make` first:
 
 ```sh
+python3 -m venv .venv && . .venv/bin/activate
 pip install cocotb pytest
-python3 -m pytest tools/ -q          # assembler, golden model, firmware on the model (about 40 min on a GitHub runner)
-cd test && make                      # cocotb: the RTL in lockstep with the golden model
+python3 -m pytest tools/ -q          # assembler, golden model, firmware on the model (about 40 min)
+cd test && make                      # cocotb: the RTL in lockstep with the golden model (about 40 min)
 ```
+
+Both times are from a clean Ubuntu 24.04 machine in QA's test (40 min 48 s
+and 38 min).
 
 Assemble a program and read its listing and its timing check:
 
@@ -144,7 +174,9 @@ is the first hour: identity, a self-test of all three cores, UART both
 ways, the chip recording its own UART, and I2C between two cores. Before
 the chips arrive, `python3 tools/dayone/run.py` runs the same steps
 against the chip model under MicroPython (it needs the `micropython`
-binary), and the `dayone` workflow checks that DAY_ONE.md still matches
+binary: Ubuntu's `micropython` package, or `brew install micropython` on
+a Mac; about one minute on Ubuntu and two to three and a half on a Mac in
+QA's runs), and the `dayone` workflow checks that DAY_ONE.md still matches
 what it prints.
 
 ## Results
@@ -154,7 +186,8 @@ what it prints.
   +0.053 / +0.223 / +0.498 ns), with no slew, capacitance, fanout or
   routing violation, LVS and antenna errors 0, and passes all ten of Tiny
   Tapeout's precheck checks; its gate-level test job passed (35 tests run
-  through the pads alone, 71 skipped, 0 failed, of the 106 that run had).
+  through the pads alone, 71 skipped, 0 failed, of the 106 tests the
+  suite had then; it has 111 now).
   [docs/AREA.md](docs/AREA.md) has every hardening run.
 - **Protocols.** 105 protocols pass hidden tests: each test was written
   from the protocol's primary documents by a separate session that writes
@@ -178,17 +211,32 @@ what it prints.
   three cores (111 tests). Formal proofs cover the FIFO, the pin unit, the
   core's timer, control rules and thread select, capture and replay, the
   serializer and the crossbar, and prove cores 1 and 2 equal to the core
-  they were taken from; the core's datapath, the host interface and the
-  top level have no formal proofs and rest on the lockstep tests. The
-  timing theorem above is proved in its parts on both tile kinds
-  ([docs/PROOFS.md](docs/PROOFS.md)). The hardened netlist is proved equivalent to the RTL (15,312 of
-  15,312 points). Mutation testing measures the suite itself
+  they were taken from; the core's datapath, the host interface's
+  reads and the top level have no formal proofs and rest on the lockstep
+  tests. The
+  timing proofs above cover each core's instruction unit and its wiring
+  to its own pins and host port, within the limits stated there ([docs/PROOFS.md](docs/PROOFS.md)). The hardened netlist is proved
+  equivalent to the RTL as synthesis reads it (15,312 of 15,312 points;
+  the limits of that check are in the list at the top). Mutation testing measures the suite itself
   (on the frozen RTL: 3,340 of 3,478 faults caught, 0 survivors, the
   rest equivalent or not a valid design; counts in
   [docs/EVIDENCE.md](docs/EVIDENCE.md)). A separate QA session fuzzed
   the RTL against the model for 9.17 billion cycles with 0 divergences
   and ran a red team against the contract; how each of its findings was
   resolved is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+- **Learning a format by listening (an experiment).** Given recordings
+  of an unknown device's pins, each labelled with the bytes sent, a
+  program on the host writes a Keyer program that sends new messages in
+  that format. Twenty protocols were drawn by a public random beacon
+  after the rules and a prediction (5 of 20) were pushed, and the learner
+  was frozen before the run: it learned 8 of the 20 and declined 11. One,
+  `dcf77`, is counted a fail because GitHub's artifact service failed
+  before the learner ran; run again it passed 2 of 3 trials, a fail
+  either way. All of it is in simulation. Every failure with its cause,
+  and the disclosures (one of the learner's writers saw the layout of the
+  `morse` case; one reading was added after the draw on a made-up speaker
+  named `gray`; the drawn `morse` and `graycode` were both declined), are in
+  [docs/LEARN.md](docs/LEARN.md).
 - **Receive tolerance.** In simulation of the frozen RTL, the low-speed
   USB receiver keeps every packet with the transmitter's clock up to
   +6.8 % / -6.9 % off, where USB 2.0 asks a low-speed device to transmit
@@ -201,17 +249,24 @@ what it prints.
 What has not been done, plainly:
 
 - **No silicon yet.** Nothing here has run on a fabricated chip.
-- **The current chip has not run on an FPGA.** An FPGA build (at 50 MHz) ran on a
-  Tang Primer 25K board on 2026-12-14 and 2026-12-15: the single-core chip
-  frozen on 2026-12-11 (bring-up, self-test, an OLED, LEDs, a buzzer and a
-  full song, recorded and checked; [docs/BENCH.md](docs/BENCH.md) sections
-  2 and 4). The three-core chip has been built for that board, and its
-  bench runs are written but not yet done. The Alhambra II build is
-  synthesis and post-synthesis simulation, and was never run on a board.
+- **The FPGA runs cover part of the claims.** The frozen three-core chip
+  ran on a Tang Primer 25K board, at 50 MHz, from 2026-12-24 to
+  2026-12-27. In a sweep of 60 protocols that Keyer sends, all 60 passed
+  on the fourth filmed take; the three filmed takes before it did not
+  pass. In a sweep of 21 rows that it receives, 19 passed on the first run
+  and all 21 on the second. From a 60 MHz build, one computer's Ethernet
+  port linked to Keyer's 10BASE-T transmitter and received 5 of 5 frames,
+  through two resistors: transmit alone, and not a compliant signal in
+  level or shape. Receiving from a real port has not been tried. Every run, practice and fails included, is in
+  [docs/BENCH.md](docs/BENCH.md) section 8, with the methods and
+  tolerances; [docs/bench_1225.md](docs/bench_1225.md) lists those from
+  2026-12-25 on.
+  Three planned runs were not made. The Alhambra II build is synthesis and
+  post-synthesis simulation, and was never run on a board.
 - **Cores 1 and 2 are the older core.** They have 256 words, instruction
   set version 3, and no SPI master mode or 10BASE-T receive.
 - **Gate-level simulation is new.** Before the freeze the gate-level job
-  ran 35 of the 106 tests (those that need nothing but the pads). The whole
+  ran 35 of the 106 tests the suite then had (those that need nothing but the pads). The whole
   suite now runs on the netlist through the pads (109 of the 111 tests,
   all passing; two cannot run there, for the reasons in
   [docs/VERIFICATION.md](docs/VERIFICATION.md) section 7), and there the pads
@@ -231,16 +286,18 @@ What has not been done, plainly:
   was built and then dropped before the freeze, because its lint check
   failed. The CRCs of other protocols (CAN's CRC-15, for example) are
   computed by the firmware.
-- **Rates.** The bit-banged SPI master and slave are mode 0 (core
-  0's serializer is an SPI master in any mode), and the I2C controller is
-  checked at Standard mode's 100 kHz: it runs faster in its tests, but no
-  test checks Fast mode's (400 kHz) timing figures; each program's rate is
+- **Rates.** The bit-banged SPI master is mode 0 (core 0's serializer is
+  an SPI master in any mode; the SPI slave takes modes 0 to 3). The I2C
+  controller runs at 100 or 400 kHz, never above the rate asked: 396.8 kHz
+  on a 50 MHz clock, and slower on a real bus by the time the lines take
+  to rise (378.8 kHz measured on the FPGA board). Each program's rate is
   in [docs/info.md](docs/info.md), "Firmware in `fw/`".
 - **10BASE-T receive jitter.** The receiver takes edges up to 16.5 ns
-  off from one to the next. IEEE 802.3's receiver figure (13.5 ns; the
-  standard could not be fetched, so it is unverified) is met if it applies
-  to the time between two edges and not if it applies to each edge, as one
-  test suite reads it ([docs/RX_TOLERANCE.md](docs/RX_TOLERANCE.md)).
+  off from one to the next, or 8 ns off on every edge. IEEE 802.3's
+  receiver figure (13.5 ns; the standard could not be fetched, so it is
+  unverified) is met if it applies to the time between two edges and not
+  if it applies to each edge, as one test suite reads it
+  ([docs/RX_TOLERANCE.md](docs/RX_TOLERANCE.md)).
 - **CAN.** The CAN node runs at 250 kbit/s and has no error counters,
   bus-off, remote or overload frames, and no resynchronisation inside a
   frame.

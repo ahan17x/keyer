@@ -1,0 +1,50 @@
+{
+ "run": "i2c400",
+ "section": "BENCH 8.14",
+ "build": "trial",
+ "clock_hz": 50000000,
+ "text": "I2C FAST MODE\n400 KHZ ASKED\nMEASURED BY AD3",
+ "i2c_hz": 400000,
+ "date": "2026-12-27T01:12:27",
+ "ok": false,
+ "model_cycles": [
+  126.0,
+  48,
+  78
+ ],
+ "status": {
+  "oled": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "stick": [
+   0
+  ]
+ },
+ "acked": true,
+ "writes": 10,
+ "buffer_ok": false,
+ "measured": {
+  "transfers": 0,
+  "data_bytes": 0,
+  "warnings": [],
+  "period_ns": 2640,
+  "high_ns": 920,
+  "low_ns": 1720,
+  "periods": 99,
+  "khz": 378.7878787878788,
+  "model_period_ns": 2520.0,
+  "model_high_ns": 960.0,
+  "model_low_ns": 1560.0,
+  "sample_ns": 40.0
+ },
+ "seen": false
+}

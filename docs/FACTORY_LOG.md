@@ -508,6 +508,352 @@ Heavy runs on GitHub, [skip ci] between pushes, the status block
 current. Item 3 was done on 2026-12-22 and 23 before this message
 (worklog); this order supersedes F-015 3 on run priority.
 
+### F-020 2026-12-23 Ahan: the SDF negative control (FB-036)
+
+From Ahan's message of 2026-12-23, answering FB-036. Record that the
+pre-registered 10 ns control passed and why (the SRAM's access time is
+not simulated), then use a failing period found by measurement as the
+replacement control. Say plainly in the docs that the timing simulation
+does not include the SRAM's delay and that static timing analysis covers
+it. If it is cheap, add the SRAM's clock-to-output delay from its .lib at
+each corner and rerun the 10 ns control. Rejected: running the 36 cases
+with no control. The record goes in docs/GL_SDF.md section 8; sections 1
+to 7 stay as pushed.
+
+### F-021 2026-12-24 Ahan: USB and Ethernet judged by outside software
+
+From Ahan's message of 2026-12-24. Run hands-off, with up to four agents
+at a time (this replaces the two-agent pace for this work); heavy runs on
+GitHub, not the Mac. Goal: USB and Ethernet judged by software this
+project did not write, on the frozen chip in simulation.
+
+1. Ethernet transmit: a Manchester decoder written apart from the
+   firmware decodes Keyer's 10BASE-T output into a pcap file; tshark
+   dissects it, and every frame must parse with a correct FCS, at frame
+   sizes from the minimum to the maximum.
+2. Ethernet receive: frames built with scapy, encoded by an encoder
+   written apart from the firmware, fed to Keyer's receive pin with a
+   clock offset and jitter inside the standard's limits; the bytes Keyer
+   hands the host are compared. Frames with a bad FCS must be reported
+   as bad.
+3. If 1 and 2 pass: a small responder, so that an outside network stack
+   talks to Keyer over the simulated wire: an ARP request answered and a
+   ping echoed, judged by the outside stack's own tools. Said plainly to
+   be simulation, not a real cable.
+4. USB: an open-source low-speed USB host model this project did not
+   write, connected to Keyer's USB device firmware in simulation; how far
+   enumeration gets, step by step, with the model's name and version.
+5. docs/PEERS.md: what was judged by what, the commands, the results and
+   the limits, with planted faults to show each outside judge can fail.
+
+No comparisons with other entries. [skip ci] between pushes, status block
+current. The bench on 25 or 26 December comes first if anything
+conflicts. Item 3 is new firmware that Ahan asked for here; F-016's and
+F-019's "no new protocols" stands for everything else. Rejected: judging
+with this project's own models (tools/protomodels_eth_10bt.py,
+tools/protomodels_usb_host.py), which is what this replaces.
+
+### F-022 2026-12-24 Ahan: F-021 item 3 kept
+
+Ahan's answer to FACTORY.md question 1 of 2026-12-24: "Keep item 3".
+Item 3 of F-021 was conditional on items 1 and 2 passing; item 2 fails at
+the standard's +-13.5 ns jitter (FB-039). The ARP and ping responder
+(`fw/eth_10bt_arp_ping.s`) and its judges stay, at 4 ns of jitter, below
+the 9 ns up to which the RTL received every frame (peers_eth
+51524977155). docs/PEERS.md keeps item 2's failure beside item 3 and
+claims no conformance.
+
+Rejected: dropping item 3 (removing the responder and its judges), which
+the question offered as "stop".
+
+### F-023 2026-12-24/25 Ahan: the bench evening's GarageBand shot, order and filming
+
+Ahan's decisions at the bench, 2026-12-24 evening and 12-25:
+1. **His own melody.** final2.0.mid is Ahan's own melody: it may be used,
+   filmed and committed. The video uses its first 45 s, cut cleanly
+   (`captures/song/final2_45.mid`, `song.py cut`). The bought file stays
+   out (D-060).
+2. **The GarageBand shot** (BENCH 8.7; his plan, which replaces the earlier
+   versions and drops the live-MIDI clip): one command, one Enter. One
+   tile sends the .mid's bytes on uo5 at 31,250 baud, a second receives
+   them on ui7 through the W2 and W4 jumpers; only the received bytes are
+   saved and opened in GarageBand, and anything missing or different
+   stops the run with no fallback to the original file; a 3-2-1 count,
+   then GarageBand and the buzzer and LEDs start together, the offset
+   measured over several tries and corrected; everything stops by itself
+   at the end. Five clean runs in a row before filming; the proof clip
+   with W4 out. Captions, BENCH.md and VIDEO.md say: Keyer sends the song
+   file from one core to another over a wire, GarageBand plays the file
+   that arrived, and the buzzer plays live from the chip; the only sound
+   from the original file is the buzzer part, which song.py prepares.
+3. **Wiring and order.** W1 to W4 only; the filmed runs use DIO 0 to 6.
+   Order: 8.2, 8.3, 8.4, 8.5, 8.7, 8.8, 8.11 (AD3 DIO 2 onto the stick's
+   data line just before), 8.12 (DIO 9 and 10 in its steps U1 and U3);
+   then W5 to W13, 8.6 and 8.10 last.
+4. **The terminal.** Plain output, as an engineer's own tool prints it
+   (`keyer: sending ...`, a `#` bar, `start: 3 2 1`, `error: ...`), made
+   large by the font, not by banners. Rejected on the evening: block
+   letters and large digits, then DEC double-size lines ("too much like
+   AI").
+5. **The OLED** (Ahan asked the session to decide): KEYER until Enter;
+   during the transfer SENDING, the byte count and a bar, drawn by tile 2
+   every 10 %; then ALL BYTES MATCH and PLAYING from tile 0; KEYER again
+   at the end. Rejected: a byte count at every byte (it slowed the
+   transfer from 3.8 s to 7.4 s).
+6. **2026-12-25, stopping for the night:** a filming terminal from a
+   clean folder (`~/keyer`, the prompt `keyer %`, large text, no repo
+   path on screen); one short command per remaining run that Ahan starts
+   himself, each with its own pass or fail (`tools/evening.py`, BENCH 8
+   "The commands"); the marathon with a large running count for a
+   time-lapse, every result kept and its prediction unchanged; one more
+   GarageBand take with the phone and the screen recording from the same
+   run.
+
+Rejected: the live-MIDI clip (dropped in item 2); W5 to W13 before the
+filming (item 3).
+
+### F-024 2026-12-25 Ahan: hardware validation as two time-lapse videos, run by one command each
+
+Ahan's decisions at the bench, 2026-12-25 afternoon:
+1. **The music demo is finished;** the rest of the bench is hardware
+   validation, recorded as time-lapse evidence, not a demo.
+2. **No wire moves during a video.** W5 to W13 (and AD3 DIO 2 on the
+   stick's data line) go in before filming, and every AD3 line is checked
+   on the board first (`bench lines`: fw/lines.s toggles each output at a
+   rate of its own; each line must show its own pin's rate).
+3. **Video 1** (`bench video1`): 8.2, 8.3, 8.5-lin, 8.5-midi, 8.5-song,
+   8.5-delay, 8.8, 8.11, 8.6, back to back; it stops only for the y/n of
+   8.2 and 8.3; a fail is recorded and the next run goes on. **Video 2**
+   (`bench video2`): the marathon (8.10). Video 3 (8.5-led, 8.4 and 8.12,
+   one wire change each) only if there is time and the parts.
+4. **On screen,** in large text: the date and time, the build, what is
+   tested, pass or fail, and a running list of results; nothing that
+   shows AI tools or old folder names. **On the bench's own devices,**
+   where it makes sense: the OLED and the LED stick show each result
+   between runs (`tools/bench_status.py`; drawn only between runs, so they
+   never share a recording with one).
+5. **Everything is kept:** every raw log (each line with its wall-clock
+   time) and every capture, practice runs, fails and repeats included,
+   each marked; a repeat keeps both results and says why.
+6. **Nothing waits for a session.** The commands write the results
+   themselves at the end of each video (`docs/bench_1225.md`, the
+   one-page summary for the portfolio: each test, what judged it, the
+   result, its log; BENCH 8.9's rows; video 2's results in
+   `docs/bench_marathon.md` section 5 beside the registered prediction)
+   and commit and push them (`tools/bench_record.py`), the AD3
+   recordings as gzipped edge-only VCDs.
+
+Rejected: a video with wire changes in it (item 2); the session judging
+or pushing the filmed runs afterwards (item 6: Ahan quits Claude before
+filming).
+
+### F-025 2026-12-25 Ahan: the second run is called the protocol sweep on screen; the screen's messages are terse
+
+Ahan, at the bench, 2026-12-25 evening, before the second film:
+1. **"Marathon" is not shown.** The terminal, the OLED and the launcher
+   call the 60-protocol run the **protocol sweep** (`bench sweep`; OLED
+   `PROTOCOL SWEEP`, `SWEEP k OF n`, `SWEEP DONE`). `bench marathon` and
+   `bench video2` still start it. The files keep their names
+   (`tools/bench_marathon.py`, `docs/bench_marathon.md`,
+   `captures/bench/marathon.jsonl`): the prediction was registered under
+   them on 2026-12-21 and is not renamed on the day of its run.
+2. **The screen reads as a developer's script.** `done`, `pushed`,
+   `vcd 3/16 name.csv`, `results: ...`; no "you can close this window".
+   The commit messages say "hardware validation" and "protocol sweep".
+3. **Rejected:** renaming the files and the registered document (a
+   prediction document renamed just before its run reads worse than an
+   old name); leaving the wording (his call: the judges see this screen).
+- The first film (hardware validation, take `film`, 18:14 to 18:53) was
+  made with the old wording; it is not refilmed.
+
+### F-026 2026-12-25 Ahan: the sweep is filmed a third time with the harness's own fails fixed; the target on screen is every row a pass
+
+Ahan, 2026-12-25 about 22:55, after the second filmed sweep (FB-052):
+"fails on the board look horrible to judges"; "If I want 60 out of 60
+passes ... Make it happen."
+1. **All 60 rows are filmed again in one take.** The second take's rows
+   are kept (`results_take2.jsonl`).
+2. **The three rows that fail for the harness's reasons are fixed in the
+   harness, before the take:** `aud` (FB-053), `dsi` (FB-051, a reset
+   mark), `seven_segment` (its recording window). The chip, the firmware
+   and the judges' checks are not touched.
+3. **The registered prediction is not rewritten.** `seven_segment` stays
+   "fail" in section 4 and in the JSON; `"expected": "pass"` and
+   `docs/bench_marathon.md` 4.4 say why it is now expected to pass, and
+   the sweep's verdict compares with what is expected.
+4. **The 27 rows without a recording are run once unfilmed first,** so
+   the filmed take holds no row that has never been recorded.
+- **Rejected:** filming with the known harness fails on screen (Ahan);
+  changing a judge's window or the registered prediction (never);
+  leaving `seven_segment` as the one predicted fail (my recommendation:
+  59 pass with the predicted fail; Ahan chose 60).
+- **What this costs in honesty, stated:** the third take's 60 of 60 is
+  the result of the chip under a harness changed after two takes showed
+  where the harness was wrong. The two earlier takes, their logs and
+  the reasons are in the repository.
+
+### F-027 2026-12-26 Ahan: after the filming, QA's bench findings are closed on the kept recordings; four runs are recorded as not run
+
+Ahan, 2026-12-26 (after the fourth sweep, 60 of 60): "Filming is
+finished ... fix each check so that QA's damaged recording fails it.
+Then re-judge the saved recordings from the filmed runs with the fixed
+checks, without the board, and record each result next to the original.
+If any filmed result changes, say so plainly at the top of
+docs/bench_1225.md." And: "I am not running 8.2, 8.3, 8.5-led or 8.12.
+Mark them 'not run' ... make sure no page claims them." 8.4 is run
+once, not filmed, after its check is fixed.
+
+1. **Each of QA's F12 to F25 is closed in the check, not in the
+   wording,** where a check can close it (FB-055). The claim that goes
+   with the sweep is then "every line the chip drives as the golden
+   model's, edge for edge", not only "decoded right".
+2. **F18, F19 and F25 are closed by one rule, not one rule a row**
+   (mine): after a row's own check, every line the chip drives is
+   compared with the golden model's run of the same firmware and inbox.
+   The same edges in the same order, none left out; each within 2
+   samples and 0.5 % of its distance from the edge the two are set
+   against each other at; each gap, on a line and from line to line,
+   within 2 samples and 0.5 % of the gap; a line with no edge has the
+   model's level; a released line's rise may be late by 0.4 of the
+   line's shortest level and at most 2 us; the start-up edges before
+   the comparison are counted; a buffer recording is compared over its
+   whole length, and so is a Record-mode one whose chip never stops
+   sending (the model is run on to the recording's end). Inputs and uio
+   pins that never move on the model are not compared: nothing drives
+   them on the bench. The full statement is docs/bench_marathon.md 4.7.
+   The tolerances come from what the recording can resolve (2 samples)
+   and from the filmed sweep measured against the model (a slow row's
+   model runs at a lower clock, where the delays round differently:
+   dsi 0.12 % long; avr_pdi's released data line rises 0.86 us late).
+   The first version of the rule (6fc4819) left edges out; FB-058.
+3. **The filmed runs are judged again from what they kept**
+   (`tools/bench_rejudge.py`, `captures/bench_1225/rejudge.jsonl`); the
+   page shows the result written when the run ended and the result now,
+   side by side. What a run took from the board and did not keep (tile
+   2's capture entries, outboxes, the song's flags) cannot be judged
+   again and is said so in its row.
+4. **8.2, 8.3, 8.5's LED version and 8.12 are "not run"** in BENCH 8.9,
+   in each run's own section, in `docs/bench_1225.md` and in VIDEO.md.
+   `VIDEO1` is the seven tests that were filmed.
+- **Rejected:** a line check written into each of the six rows QA named
+  (it closes those six and leaves the other 54 to the next damage);
+  changing the claim to "decoded right" and leaving the checks (QA
+  offers it; the stricter check costs one model run a row and all 60
+  filmed recordings pass it); loosening the comparison until every
+  recording passes (the tolerances were fixed first; the one filmed row
+  that failed the first version, `seven_segment`, failed because the
+  recording had not been given the bus rule of 4.4 that the model side
+  had, a fault in my comparison, not a tolerance).
+- **What the comparison does not show, stated:** a speed error under
+  0.5 %; a released line's rise up to 2 us late; inputs; the timing of
+  the first 64 cycles (the start-up writes are counted, not timed); and
+  the model is the reference, so a fault the model shares with the chip
+  is not found here (that is the lockstep's job, on master).
+
+### F-028 2026-12-26/27 Ahan: the remaining hardware runs in one night at the bench, not filmed; two firmware rate fixes
+
+Ahan, late on 2026-12-26: "I'm at the bench tonight and want to do all
+the remaining hardware runs now. Nothing is filmed, so skip everything
+that was only for the camera. No change to src/." In this order: the USB
+keyboard on his Mac (8.12), with a 45-minute limit ("if it doesn't work
+by then, record it as tried and failed, with what you saw"); Ethernet
+into a real port, the dock's, shown by tcpdump, which "needs a board
+build at 60 MHz (FACTS E14)", same limit, and "if the board can't close
+at 60 MHz, or the port needs something Keyer doesn't send, tell me and
+we skip it"; receive on the board, "the AD3's pattern generator as the
+sender", as a sweep that runs by itself. In the background: "make the
+I2C controller a true 400 kHz and add SPI target modes 1 to 3, with
+judges and the usual evidence" (the brief's FAQ names I2C at 100 and
+400 kHz and SPI modes 0 to 3, FACTS C17), and one run that shows the
+screen at a measured 400 kHz. "Record every result in BENCH 8.9, fails
+included, and keep the logs."
+
+1. **8.12 is run, so F-027's item 4 no longer covers it:** fail at
+   00:51 (the harness, FB-064), pass at 00:57. 8.2, 8.3 and 8.5's LED
+   version stay "not run".
+2. **Ethernet into a real port is open, not skipped.** Ahan, about
+   01:40 on the 27th: "I might actually do the Ethernet run tomorrow, so
+   we'll see. I'm deciding." What was done without him: the 60 MHz build
+   (it closes timing) loaded, and one frame of the transmitter recorded
+   on TX+ and decoded (8.13, pass at 02:12). What a port needs beyond
+   that is listed in BENCH 8.13; none of it is on the desk or in FACTS.
+3. **The receive sweep's rows are chosen on the model before the board
+   runs** (mine): a row is played only if its pattern, replayed on the
+   golden model at five settings of lateness and rate with this bench's
+   measured rise times, gives the judge's outbox and passes the row's
+   check. 21 of 51 rows; the other 30 are listed with the reason and are
+   not claimed. First sweep 19 of 21, second 21 of 21 (FB-066).
+4. **The second sweep is a new run, not a correction of the first**
+   (mine): both stay in 8.9 with their recordings, the first as a fail.
+   The two fixes are rules (an open-drain line idles released; changes
+   the model makes at different times do not share a sample), set from
+   the two recordings and one measurement, before the second run.
+5. **The I2C controller's rate is "never above the rate asked"** (mine,
+   from the agent's work): at 50 MHz the model gives 396.8 kHz for 400
+   asked, and the display run measured 378.8 kHz, the difference being
+   the pull-ups' rise time. BENCH 8.14 says so; no page says "400 kHz
+   measured".
+- **Rejected:** recording the 01:41 sweep as 21 of 21 after the fixes
+  (it was 19); raising the pattern above 2048 samples by another device
+  configuration (not tried: the rows that fit already cover I2C, SPI,
+  1-Wire, UART and a smart card); wiring TX+ and TX- to a cut network
+  cable with parts chosen from memory (no FACTS rows, and nothing to
+  cut); calling the run "400 kHz" (it is 378.8).
+
+### F-029 2026-12-27 Ahan: the Ethernet run into a real port is tried, with facts first and a 45-minute limit; it passes on the first attempt
+
+Ahan, midday on 2026-12-27: "Try the Ethernet real-port run. I have an
+Ethernet cable I can cut, and 47 ohm and 100 ohm resistors. The Ethernet
+port is on the back of the Dell dock." Before he touched anything: FACTS
+rows from fetched sources (the coupling, the levels, what a port's
+transformer presents, the link pulse a port needs, the fall-back of a
+port that auto-negotiates; the 802.3 figures the firmware uses); from
+those, what goes between the pins and the pair with the resistors he
+has, "so that neither the FPGA's pins nor the dock can be damaged,
+including while the line idles. If it can't be made safe with 47 and
+100 ohm resistors, say so and we stop"; Keyer's link pulse against what
+a port needs; the dock's interface on the Mac. "The cable goes only into
+the dock, never into a wall socket or a switch. Run it on the 60 MHz
+build. Success is: the Mac's interface reports a link, and tcpdump shows
+Keyer's frame with a good checksum." Both lines on the AD3 if a lead is
+free. "Limit: 45 minutes at the bench once wiring starts. Record
+whatever happens in BENCH 8.9, with the cause if it fails."
+
+1. **The facts are FACTS_PROTOCOLS BE.1 to BE.19** (mine to write, from
+   documents fetched that day). 802.3 itself could not be fetched; the
+   link pulse's interval and width limits and the receiver's jitter
+   figure are now checked against the UNH-IOL test suite, FACTS E1's
+   100 ppm, E9 and E10's 250 ns stay unverified (BE.18).
+2. **One 100 ohm resistor in each line and nothing else** (mine, BE.17).
+   47 ohm gives more signal and up to 35 mA through a pin if a level is
+   held across the port's winding: kept for a second attempt, not used.
+3. **The plug is in the dock only while tile 0 drives the pins** (mine):
+   an undriven pin has a pull-up, and a port looking for a partner sends
+   pulses on either pair. The command asks for the plug in and out.
+4. **The firmware is not changed** (mine). Its link pulse, 66.7 ns at
+   60 MHz, is inside the 60 to 200 ns a port must accept, by 7 ns. A
+   100 ns pulse would need one more instruction and would change the
+   default image; that was held back as a second attempt and not needed.
+5. **Result: pass at 15:58, the first attempt** (BENCH 8.16, 8.9). The
+   dock's port (`en10`) reported a link on link pulses alone, and
+   tcpdump showed 5 of 5 frames byte for byte; the AD3 holds the first
+   frame on both lines with its FCS. The Mac says full-duplex, which
+   BE.9 does not predict: recorded, not explained.
+6. **Receive stays unshown on a real port** (Ahan asked at the bench
+   whether the other pairs had a use): the receive firmware takes RX
+   from a comparator the bench does not have, and the dock's transmit
+   swing cannot be brought inside the pin's limits with resistors
+   alone. The orange pair is taped back at full length.
+- **Not done:** the voltage at the port, the link pulses' spacing and
+  the time the link took were not measured. About 49 minutes at the
+  bench in two parts (14:47 to 15:04, then 15:34 to 16:06 once the
+  cable was back), against the 45 asked for.
+- **Rejected:** a shunt or divider network (more parts for no gain over
+  a series resistor into a terminated, transformer-isolated pair);
+  47 ohm first (the held-level current); changing the link pulse before
+  a first attempt showed it was needed; a receive attempt with a
+  resistor divider on an input pin (outside the pin's limits).
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
@@ -1148,9 +1494,18 @@ current. Item 3 was done on 2026-12-22 and 23 before this message
   those paths are about 9.1 ns, under 10 ns.
 - **Found by:** the SDF harness agent, running the control before any
   drawn case.
-- **Fix:** not made. Sections 1 to 7 are frozen; the choice is Ahan's.
-  The workflow refuses to run a drawn case until the control fails.
-  The delays-present check passed at all three corners.
+- **Fix (F-020):** the control is now a period measured to fail, 7.5 ns
+  (the slow-corner sweep passed down to 8.0 ns and failed at 7.5 and 7.0
+  ns), recorded in GL_SDF.md section 8 with the reason; sections 1 to 7
+  unchanged. GL_SDF.md section 8 and GL_SDF_HARNESS.md now say plainly
+  that the timing simulation does not include the SRAM's delay and that
+  static timing analysis covers it. A second check adds the SRAM's
+  clock-to-output delay from the SDF (test/Makefile SDF_SRAM=1): with
+  it, the case passes at 16.667 ns and fails at 10 ns. The workflow runs
+  both checks before any drawn case.
+- **Correction:** the 1000 paths start at all three SRAMs (458 at tile
+  0's, 301 at tile 2's, 241 at tile 1's), not all at tile 0's as written
+  above.
 
 ### FB-037 2026-12-23 test/Makefile: with GNU make 3.81, cocotb builds with the system Python unless .venv/bin is on PATH
 
@@ -1162,6 +1517,822 @@ current. Item 3 was done on 2026-12-22 and 23 before this message
 - **Cover:** none yet; run with `PATH=$PWD/../.venv/bin:$PATH`. Not fixed
   here: test/Makefile's template part is shared with the hardware
   session.
+
+### FB-038 2026-12-23 tools/test_mutate.py: `test_equivalence_step_controls` past its 900 s limit on a slow runner
+
+- **Symptom:** `check` 51424813885 on fw 6d7dedb failed: one test,
+  `tools/test_mutate.py::test_equivalence_step_controls`, ran past its
+  900 s limit; 2270 others passed, and the three lockstep suites passed.
+- **Root cause:** runner speed, not a defect. Nothing in `src/`,
+  `macro/`, `tools/mutate.py`, `tools/test_mutate.py` or
+  `tools/conftest.py` changed since fw's last green `check` (51260621141
+  on 954f9e9, which already holds the frozen RTL). The whole pytest step
+  took 4566 s on this runner, against 2937 s on 954f9e9 and 2666 s on
+  master's green run 51388695735: everything ran about 1.6 times slower.
+  BUGS 110 raised this test's limit from 300 s to 900 s for the same reason.
+- **Found by:** reading every run of the push 6d7dedb.
+- **Cover:** `check` again on the next push, a docs-only commit on the same
+  code (its rerun on 6d7dedb was cancelled for it): `check` 51481666099 on
+  3b6c795 passed, every test inside its limit. If it runs past 900 s again,
+  the limit is the hardware session's to change (BUGS 110); it is
+  reported there, not changed here.
+
+### FB-039 2026-12-24 the frozen chip's 10BASE-T receiver (`eth_10bt_echo.s`, tile 0): frames lost at the standard's receive jitter
+
+- **Symptom:** F-021 item 2, on the RTL (NCORES=3 MEM512=1, 60 MHz).
+  Frames built with scapy and encoded by the outside encoder
+  (`tools/peers_eth.py`) with each zero crossing moved by up to 13.5 ns
+  were not received:
+  - `test_rx_jitter_alternate` (256 bytes, crossings alternately +13.5
+    and -13.5 ns): no status byte, no echo;
+  - `test_rx_jitter_random` (uniform +-13.5 ns): status 2 (FCS bad)
+    several times for one frame, no echo.
+
+  At 0, 4 and 8 ns every 64-byte frame was echoed. The first loss came at
+  9 ns (alternating) and 10 ns (random), and from 15 ns every frame was
+  lost. Nominal timing, +100 ppm, a bad FCS (status 2) and a frame longer
+  than the buffer (status 3) all behave as stated.
+- **Root cause:** the receiver of the frozen RTL (stage 3b, D-092)
+  samples at 3 cycles a half-bit and tolerates about one cycle of edge
+  displacement in one direction. The standard's allowance (+-13.5 ns a
+  crossing, so up to 27 ns, 1.6 cycles, between two edges) is more than
+  that. The responder's blind writer found the same boundary
+  independently on the golden model: edges off by one cycle in either
+  direction lose bits. The outside decoder, sampling the same line at
+  60 MHz, recovered 14 to 16 of 16 frames, so the clock alone does not
+  forbid it.
+  - The limit is from UNH-IOL's restatement of IEEE 802.3-2008
+    14.3.1.3.1 (secondary; PE.9). 802.3 itself could not be fetched.
+  - Under jitter the firmware's "one status byte per frame" does not
+    hold: a frame not locked onto gives none, a frame that loses lock
+    gives several.
+- **Found by:** F-021 item 2, the outside Ethernet judge.
+- **Cover:** `test/test_peers_eth.py` `test_rx_jitter_alternate`,
+  `test_rx_jitter_random` and `test_rx_jitter_ppm` assert at the limit
+  and fail. The sweep reports where reception stops. Not fixable: the RTL
+  is frozen and firmware cannot change the receiver's sampling. Reported
+  as a limit in docs/PEERS.md, not loosened.
+
+### FB-040 2026-12-24 test/test_peers_net.py: the TAP run's planted fault fell in a field the Linux judge does not check
+
+- **Symptom:** peers_net 51528023907, job `tap fault`, failed (test
+  harness, not the firmware):
+  - The fault flips one bit of every reply on its way to the TAP.
+  - `arping` got no reply, as required.
+  - `ping -s 0` and `ping -s 8` each reported 3 received, with the
+    corrupted sequence numbers 0, 3 and 2.
+  - In the TAP's own pcap, TShark marks all six replies' ICMP checksums
+    bad.
+  - The normal TAP run passed: arping 3 of 3, ping -s 0 and -s 8 3 of 3,
+    ping -s 56 no reply.
+- **Root cause:** the flip was in the ICMP sequence number (frame byte
+  41), which only the ICMP checksum covers. Neither part of this outside
+  stack checks that checksum on an echo reply:
+  - iputils 20240117 computes it (`csfailed`, ping/ping.c) but calls
+    `gather_statistics` with 0 in its place for ICMP_ECHOREPLY (fetched
+    2026-12-24 from the iputils repository at tag 20240117, sha256
+    `7663400c…`);
+  - the kernel delivered the frames written to the TAP without dropping
+    them.
+- **Found by:** the planted fault itself (reading every run of the push
+  9e78a7c, F-021 item 3).
+- **Cover:** for an IPv4 reply the fault now flips the TTL (frame byte
+  22), so the IP header checksum fails; the kernel's `ip_rcv` always
+  checks that one. For ARP it still flips the last byte of tpa. The ICMP
+  checksum is judged by scapy and TShark in the `judge` and `rtl` jobs,
+  and PEERS.md states the Linux judge's blind spot. Rerun with
+  [peers-net].
+
+### FB-041 2026-12-24 tools/judges/: the responder's judge was counted as catalogue protocol 109
+
+- **Symptom:** `check` failed on 9e78a7c (51528023856), e786171
+  (51535344492) and 45ab492 (51571203227), each with 3 failed and 1
+  error in `pytest tools/`, all in tools that read every file in
+  tools/judges/:
+  - test_concurrency: the pool had 109 judges, not 108, and the new
+    judge has no `rtl_case`;
+  - test_build_site PG5: 107 judge files, not 106;
+  - test_quickstart's playground build: no `rtl_case`.
+  The cocotb suites in the same runs passed.
+- **Root cause:** the ARP and ping judge (F-021 item 3) was put in
+  tools/judges/, the catalogue's folder, although it is not a catalogue
+  protocol and does not follow the catalogue judges' interface. The
+  catalogue tools (concurrency, playground, build_site, gl_catalogue,
+  bench_marathon) glob that folder.
+- **Found by:** reading 45ab492's runs. The failures on 9e78a7c and
+  e786171 were not read before 45ab492 was pushed: a miss of the rule
+  "read every run a push starts", since `check` finishes hours after the
+  other workflows.
+- **Cover:** the judge moved to tools/peers/ (test/test_peers_net.py,
+  peers_net.yaml and PEERS.md follow), so the catalogue's counts are
+  unchanged at 108 and 106. The four tests pass locally (192 passed with
+  tools/peers/ and test_lineage). Rerun with [peers-net] and `check`.
+
+### FB-042 2026-12-24 tools/bench_garageband.py: a tile's new program started at the old program's PC
+
+- **Symptom:** after the OLED lane was added, song.s's thread 0 flagged
+  0xE0 (late) about 111 times a run (214408, 214651), and every display
+  write from tile 0 after tile 2 had drawn was NACKed (status 1 for all
+  17 writes).
+- **Root cause:** the host soft-resets a tile (CTRL 0x0C) and loads a new
+  program, but the soft reset keeps each thread's PC. Thread 0 started in
+  the middle of the program loaded before (uart.s or i2c_master.s), not
+  at its own entry. A tile that had run uart.s therefore never sent an
+  I2C address the display could ACK.
+- **Found by:** the board: three short experiments (tile 0's display
+  writes after a fresh reset, after a transfer, after tile 2 drew) showed
+  the NACKs follow a transfer, not tile 2.
+- **Cover:** every load in the tool sets the PC of each thread it runs
+  (`tx_init`, `rx_init`, `i2c_init`, song.s's `t0_init`). Runs 215132 to
+  222142: no late flag, every display write ACKed.
+
+### FB-043 2026-12-24 tools/bench_garageband.py: GarageBand did not start, and the run said it had
+
+- **Symptom:** in six runs (210614 to 211605) the buzzer played but
+  GarageBand's playhead stayed at the start; the run logged a normal end.
+- **Root cause:** the Play button was looked up before the window was
+  arranged; resizing GarageBand's window rebuilds its Control Bar, so the
+  press went to a stale element. The tool did not check that GarageBand
+  was playing.
+- **Found by:** Ahan ("garageband doesnt start, only the buzzer starts").
+- **Cover:** the button is looked up again after the window is arranged,
+  and the run checks 0.4 s after the press that Play is on; otherwise it
+  prints `error: garageband did not start` and stops the chip. Runs
+  211928 onward played.
+
+### FB-044 2026-12-25 tools/bench_garageband.py: the check job could not import it on Linux
+
+- **Symptom:** `check` on acaf9d4 failed: `AttributeError: python3:
+  undefined symbol: AXIsProcessTrusted` while collecting
+  tools/test_bench_garageband.py.
+- **Root cause:** the macOS accessibility bindings (ApplicationServices
+  through ctypes) were bound when the module was imported; GitHub's
+  runners are Linux.
+- **Found by:** the session's read of the push's runs (FB-041's rule).
+- **Cover:** the bindings load only on macOS; the transfer tests run
+  anywhere. The same commit gives every GarageBand run an `end` line in
+  runs.log (seven runs of 12-24 had left none).
+
+### FB-045 2026-12-25 tools/evening.py: 8.8's CAN check passed on a flat line
+
+- **Symptom:** the practice 8.8 at 15:28 printed `8.8 pass` while AD3
+  DIO 5 had come loose (flat low all run).
+- **Root cause:** the check counted only lines with "warning" in sigrok's
+  output. A flat-low line decodes as all-dominant frames: identifier 0,
+  "ACK slot: ACK", and frame errors worded "... must be a recessive bit",
+  which are not warnings.
+- **Found by:** the session, reading the practice run's output while
+  tracing 8.5's fails to the same loose wire.
+- **Cover:** the check now needs both sent identifiers (0x244 and 0x245)
+  and no warning or error line; every video starts with `bench lines`, so
+  a loose wire stops the video before it starts.
+
+### FB-046 2026-12-25 tools/bench_marathon.py: a buffered row's judge reads the AD3's sample jitter as a whole cycle
+
+- **Symptom:** in a practice run, `aud` failed on the board ("AUDCK
+  period 6 cycles (120.0 ns), outside 50..100 ns"); the model predicted
+  a pass.
+- **Root cause:** the AD3 samples at 100 MS/s with its own clock: an
+  edge lands one 10 ns sample early or late now and then (AUDCK's rising
+  edges: 100 ns apart 3176 times, 90 or 110 ns 51 times). The CaptureRig
+  path rounds sample times to cycles of the case's 20 ns clock, so 110 ns
+  becomes 6 cycles. The model's prediction samples at fixed phases and
+  never sees the drift. The chip's AUDCK is right.
+- **Found by:** the session's practice run of the video 2 command, then
+  the edge intervals measured in the recording.
+- **Cover:** none yet, on purpose: the harness is not changed minutes
+  before the filmed marathon, whose prediction is registered. Noted in
+  `docs/bench_marathon.md` 4.1 before the run; video 2 is expected to show
+  `aud` as its one row not as predicted. The fix for a later session:
+  judge a buffered row's times with the sample's uncertainty (plus or
+  minus one sample) rather than rounding to a cycle, and rerun `aud`.
+
+### FB-047 2026-12-25 tools/evening.py: a run's kept small files changed with the next run
+
+- **Symptom:** after the practice runs were committed, later wire checks
+  showed the committed `lines.app.log` of earlier runs as modified.
+- **Root cause:** a run kept its files by hard link. WaveForms writes
+  each export as a new file, so the recordings stayed apart; the tools'
+  small files (`.app.log`, `.json`, `.status`, `.js`) are rewritten in
+  place, the same inode, so every kept link showed the latest run's
+  content.
+- **Found by:** `git status` after the 17:13 wire check.
+- **Cover:** files under 64 MB are copied when the run ends, larger ones
+  linked (`test_a_kept_small_file_does_not_change_with_the_next_run`).
+  The links already made were broken (144 files). Not recoverable: for
+  the practice runs before 17:20, the small side files of a test that
+  was run again are the later run's; each run's own log and recording
+  are right, and the summary page says so.
+
+### FB-048 2026-12-25 tools/bench_devices.py, tools/bench_catalogue.py: a second buffered capture started the chip before the AD3 was armed
+
+- **Symptom:** the rehearsal of 8.11 at 17:26 failed ("error no trigger
+  within 30 s"); the same run had passed at 15:31.
+- **Root cause:** both tools start `wf_capture_buf.sh` and wait for
+  "armed" in the capture's status file. The script deletes the old
+  status file itself, but the tool read it first: the earlier run's
+  "armed" was still there, so the chip started half a second later, long
+  before WaveForms had armed, and the trigger never came. A first run of
+  a name has no old file, which is why every first run passed.
+  `bench_faults.py` already removed the file.
+- **Found by:** the session's rehearsal of video 1 through the filmed
+  path, before filming.
+- **Cover:** both tools remove the status file before they start the
+  script. 8.11 and 8.6 run again through the filmed path (the result is
+  in BENCH 8.9). It would have failed 8.11 on film, and every buffered
+  marathon row whose name 8.6 or a practice run had used.
+
+### FB-049 2026-12-25 tools/bench_record.py: the recordings' VCDs had negative times
+
+- **Symptom:** the first converted recording kept WaveForms' time column,
+  which starts before 0 (-1.5 s for a Record-mode run): `#-1499999000` is
+  not a VCD time.
+- **Root cause:** the converter wrote the CSV's times unchanged.
+- **Found by:** the session, comparing the VCD's edges with the CSV's
+  (same edges, a constant offset).
+- **Cover:** the first sample is time 0 and a comment in the VCD gives
+  its time in the CSV; the test checks both; sigrok-cli opens the result.
+  The one VCD pushed before the fix (956d584) is replaced.
+
+### FB-050 2026-12-25 tools/evening.py: a sweep that ran no protocol was a pass
+
+- **Symptom:** `bench marathon practice` with four protocols that already
+  had results finished in 2 s as "marathon pass: 0 rows, 0 as predicted".
+- **Root cause:** the verdict was "no row off its prediction", true of an
+  empty list; `--resume` skips every row that has a result.
+- **Found by:** a load test this session that expected minutes and got
+  seconds.
+- **Now covered by:** `run_8_10` fails with "nothing run: every protocol
+  already has a result" when no row ran (seen on the board: `aud`, already
+  run, fails so; `flexray`, new, passes). No filmed run was affected:
+  `captures/bench/marathon.jsonl` did not exist.
+
+### FB-051 2026-12-25 tools/bench_marathon.py (harness): dsi's first-frame window is measured from a Record-mode recording's first sample
+
+- **Symptom:** `dsi` failed on the board in the first filmed sweep:
+  "first start edge at 6757.316 ms after reset (allowed 5 to 10 ms)".
+  Predicted pass.
+- **Root cause:** `dsi` is a Record-mode row (its 60 ms of frames do not
+  fit a buffer). The recording begins 5.5 s before its trigger point and
+  holds no mark of the chip's reset; the harness hands the judge sample
+  times counted from the first sample, and the judge checks the first
+  start edge against 5 to 10 ms after reset. The frames themselves pass
+  every other check (44 edges over 60.0 ms).
+- **Found by:** the first filmed sweep, 2026-12-25 21:07.
+- **Now covered by:** nothing in code, on purpose: the harness is not
+  changed between two filmed takes. `docs/bench_marathon.md` 4.2 states
+  before the second take that `dsi` is expected to fail for this reason.
+  After the film: give Record-mode rows a reset mark (a line the firmware
+  drops at start, as uo5 does for buffered rows) or drop absolute-time
+  checks for them, and run `dsi` again.
+
+### FB-052 2026-12-25 tools/wf_capture.sh, tools/wf_capture_buf.sh, tools/bench_marathon.py: 27 rows failed with no recording because WaveForms stayed open
+
+- **Symptom:** the second filmed sweep read 31 pass, 29 fail. From row 34
+  (`morse`, 22:27:40) every row failed in 1 to 8 s with "the capture
+  failed (captures/wf/cat_X.status)"; no `.status`, `.js` or `.csv` was
+  written for any of them.
+- **Root cause:** after row 33's capture, WaveForms did not exit within
+  the 20 s the script waits after `-killapp` (why it did not is not
+  known; the Dock and the OLED status worked to the end). The scripts'
+  guard for a WaveForms the user has open ("quit it first", exit 1) then
+  ended each later capture before it began, and the sweep's loop wrote
+  any exception as that row's fail and went on.
+- **Found by:** reading the results after the film.
+- **Now covered by:** the scripts end a WaveForms they started if it
+  does not close when asked, and, in a sweep (`KEYER_WF_CLOSE_STALE=1`),
+  close one left open before a capture. `bench_marathon.py run` treats a
+  capture that never started (no `.status`) as no result: once more,
+  then the sweep stops with nothing written for the row (exit 3;
+  `--resume` goes on). `test_a_capture_that_never_started_stops_the_sweep`.
+  Not yet run on the board (it was unplugged when this was written).
+  `docs/bench_marathon.md` 4.3 says which rows have no recording.
+
+### FB-053 2026-12-25 tools/bench_catalogue.py: an edge on a half cycle was rounded to the even cycle (`aud`), not jitter alone
+
+- **Symptom:** `aud` failed in both filmed sweeps: "AUDCK period 6
+  cycles (120.0 ns) at cycle 246", again at 256, 266, 276.
+- **Root cause:** FB-046 named the AD3's sampling jitter. The take-2
+  recording has none: all 3227 AUDCK periods are 100 ns. Its edges fall
+  at 4930, 5030, 5130 ns: 246.5, 251.5, 256.5 cycles of 20 ns.
+  `CaptureRig.cycles` used `round`, which takes an exact half to the
+  even number: 246, 252, 256, 262. Two samples a clock cycle put every
+  edge on a whole or a half cycle, so this hits any 100 MS/s recording
+  of a 50 MHz design whose sampler phase lands on the halves.
+- **Found by:** printing the edge times of the take-2 recording.
+- **Now covered by:** at two samples a cycle the rig reads the whole
+  recording one of two ways (a half belongs to the cycle before, or
+  after) and keeps the one with the fewest different edge intervals.
+  `test_two_samples_a_cycle_are_read_one_way`. The three kept `aud`
+  recordings pass (one with 90 and 110 ns periods), `ad5626`, `flexray`
+  and `lfast` still pass; `aud` on the board 23:36 passes. FB-051's
+  `dsi` is covered the same evening by the reset mark
+  (`test_time_zero_at_the_reset_mark`; 5.833 ms on the board).
+- **Limit, stated:** with samples 10 ns apart on a 20 ns clock, a true
+  one-cycle error that coincides with a move of the sampler's phase
+  could be read as none.
+
+### FB-054 2026-12-26 tools/bench_marathon.py: the longer lead before the trigger (4.4) was given to `flexray` too, and failed it in the third filmed sweep
+
+- **Symptom:** third filmed sweep, row 17, 00:17:19: "receiver model
+  read [(None, ['TSS of 100.85 bits (3 to 5)', 'BSS of byte 0: no
+  HIGH-to-LOW edge', ...". 59 pass, 1 fail on film.
+- **Root cause:** the rule written for `seven_segment` an hour earlier
+  applied to any buffered row whose survey `pre_max_us` is beyond its
+  workspace's window. `flexray` has 7.6 us against 5: the edge is the
+  firmware raising TXD to idle. Recorded from 50 us before the trigger,
+  the capture starts with TXD low from power-up, which the receiver
+  model takes for a frame start. I ran the three changed rows and the
+  27 unrecorded ones on the board before the take, not the other 30;
+  `flexray` was one of those.
+- **Found by:** the filmed run.
+- **Now covered by:** the rule names its rows (`EARLY`, `seven_segment`
+  only); `test_only_the_rows_of_4_4_are_recorded_early`. The filmed
+  recording cut to start 5 us before the trigger passes the check
+  (offline, 01:15). On the board with the fix, 2026-12-26 10:30:
+  `flexray` passes, recorded from 5 us before the trigger, and so do
+  the other 15 buffered rows and `dsi` (17 of 17).
+- **Lesson:** a change to how rows are recorded is run on every row it
+  can reach before a filmed take, not only on the row it was written for.
+
+### FB-055 2026-12-26 the bench checks (tools/bench_faults.py, bench_lines.py, evening.py, bench_catalogue.py, bench_replay.py, fault_cases/case_jtag_master.py): eleven ways a wrong recording passed (QA F12 to F19, F23 to F25)
+
+Found by QA's Q-010: damaged copies of the evening's own recordings put
+through the checks (docs/QA.md on branch `qa`, "Fix before filming";
+`test/qa/bench/`). None is a fault of the chip. No filmed result
+changes when its kept recording is judged again (the worklog of
+2026-12-26 and `docs/bench_1225.md` have the table).
+
+| QA | Check | A wrong recording that passed | Root cause | Now covered by |
+|---|---|---|---|---|
+| F12 | 8.5-lin, 8.5-midi | a chip capture that is not the model's; the AD3's flip in another place; an outcome that is not the model's | `capture_verdict` printed "NOT equal" and returned pass; the exit code did not look at the span's place or the outcome | the verdict is `ok and same`; the span is within 2 samples of the model's place and length; the outcome is the model's. `test_a_capture_read_late_is_still_equal`; QA's three damaged recordings exit 1, `chip_capture.py`'s damages fail |
+| F13 | 8.8 | the CAN bus silent for most of the run (8 frames of 62); an earlier run's VCD | the check asked for one ACK, both identifiers and no warning; the CSV to VCD step's exit code was ignored and the old file never removed | `can_verdict`: every frame sent is on the wire, ACKed, with its own byte, and no other; `can_vcd` removes the old file and fails without DIO 5. Five tests in test_evening.py; QA's damage of the filmed recording fails |
+| F14 | the wire check | a line that drops out part of the way | the median gap and 4 edges were enough | every gap within 2 samples of the line's own, the first edge within one gap of the start, the last within one of the end. `test_a_wire_that_drops_out_fails`; the failed check of 17:06 now fails 10 lines it called ok |
+| F15 | 8.5-delay | 3 of 4 recordings flat, or one line flat in 3 of 4 | the edges of all recordings were pooled and not counted | each recording by itself: every edge of uo5 answered on DIO 3 and DIO 5, at least 3. `test_midi_delay_read_from_buffers` |
+| F16 | 8.2, 8.3 | a display that never ACKs; "n" to every question | the runs returned pass whatever the steps said | the first step must be seen. Two tests in test_evening.py. (Neither run was filmed or run: F-027) |
+| F17 | 8.8, 8.5-song | any level on the buzzer's line | the melody's plan has 0 tones; the page said the buzzer was judged | the note and the pages say the buzzer's line is not judged when the plan has no tone. `test_a_plan_with_no_buzzer_tone_says_so` |
+| F18 | the sweep, 8.6 | a chip output stuck or swapped where sigrok decodes the same (flexray's TxEN, ad5626's LDAC, chip selects) | a row's check read what sigrok printed | every driven line against the golden model, edge for edge (F-027 2; its first version left edges out, FB-058). The tests named "model" and "line_diff" in test_bench_catalogue.py; QA's damages fail |
+| F19 | the sweep | the recording at half or double speed (28 rows) | the same | the same rule: all 60 filmed rows fail at x0.5, x2, x0.9, x1.1, x0.98 and x1.02 |
+| F23 | the sweep | 59 rows of an earlier day and build, one row run | `--resume` skips rows that have a result, and the verdict judged only the rows it ran | the verdict needs every listed row with this run's build, dated since it began; a film take moves the earlier file aside. Two tests in test_evening.py |
+| F24 | 8.4 | two flat recordings ("0 transfers ... the same") | "the same" was the whole check | the transfers are non-empty and are the writes of the text written. `test_compare_needs_transfers_and_the_text_written` |
+| F25 | `jtag_master` | the data scan sent to the instruction register | the check dropped sigrok's "IR" or "DR" | the text is kept with its register. `test_jtag_master_fails_when_the_scan_goes_to_the_other_register`; QA's damaged recording fails |
+
+- **One fault of my own on the way:** the first version of the model
+  comparison measured its 0.5 % from the start of the comparison, not
+  from the edge the two are aligned on, so a row that idles 67 ms
+  before a 0.6 ms burst (`ltc242x`) had 340 us of slack and passed at
+  half speed. Found by running every filmed row at six wrong speeds
+  before the rule was committed; fixed in the same commit.
+- **Lesson:** a check is tried on a recording that is wrong before it
+  is trusted on one that is right. QA did that; the bench tools had
+  only been run on recordings made from the model, which are right.
+
+### FB-056 2026-12-26 the bench records (docs/bench_1225.md, BENCH 8.9, bench_marathon.md 4.2 and 4.4, this log): three things the files did not bear out (QA F20, F21, F22)
+
+- **F20, symptom:** the first filmed sweep (2026-12-25 20:55) was
+  written up as "32 of 60 protocols run (30 pass; aud and dsi fail)".
+  Its own results file has 33 rows, 31 pass. **Root cause:** I counted
+  from the screen at 21:30; row 33 (`mlx90614`) was recorded at 21:29
+  and judged at 21:44 after the Mac woke. **Fixed** in the ledger, the
+  page, BENCH 8.9, bench_marathon.md 4.2 and this log's line of 21:45,
+  each saying what it said before.
+- **F21, symptom:** 12 of the page's log links pointed at files that
+  were not in git; BENCH 8.9 lacked 27 of the ledger's runs and had one
+  twice, while the page said "8.9 has the same runs"; one practice
+  sweep (20:36, stopped by hand) had a log and no row. **Root cause:**
+  `bench_record.finish()` commits the logs of the runs it is given, so
+  single runs between the two videos (and every `ready`, which the
+  videos' lists leave out) were never added; 8.9's rows were written
+  only by the two videos. **Fixed:** the 12 logs are committed; 8.9 has
+  every ledger run once, in order; the 20:36 run has a row written from
+  its log and marked so.
+- **F22, symptom:** bench_marathon.md 4.4 quoted board runs of 23:36 to
+  23:52 that no file in the repository showed. **Root cause:** they
+  were run with a results file in a scratch folder. **Fixed:** their
+  rows, logs and recordings are in
+  `captures/bench_1225/fix_4_4_20261225/` (not kept: `aud`'s recording
+  of 23:34, which the third take's replaced); the times in 4.4 were
+  about two minutes late and are corrected there. Judged again: 8 of 8
+  `seven_segment` runs pass, runs 5 and 8 fail without the bus rule,
+  `dsi` reads 5.833 ms after the mark.
+- **Found by:** QA (Q-010). **Lesson:** a run that a page quotes writes
+  its rows where the repository keeps them, when it is run.
+
+### FB-071 2026-12-27 tools/test_bench_rx.py, tools/bench_rx.py: two tests added in f7a3fef need sigrok-cli, which `check` does not have; `check` went red on them
+
+- **Symptom:** run 52083764458 (`check`, the push of f7a3fef): 2 failed,
+  2555 passed in `pytest tools/`, the only failing step of
+  `check_all.sh` (the three cocotb configurations passed).
+  `test_a_check_that_reads_the_outbox_gets_it`: the `swd` row's reason
+  was "replayed 50000 ns late, +0 ppm: outbox ['07'], the judge's run
+  [...]" where the test wants "sampled at 1 MS/s ... every 20 ns".
+  `test_what_the_spi_rows_tell_apart`: "FileNotFoundError: 'sigrok-cli'".
+- **Root cause:** both tests run a judge's check, and the checks read
+  the wire with sigrok. The `check` job installs no sigrok-cli (FB-014).
+  The SPI check calls it and stops; `swd`'s check asks
+  `proto_judge.sigrok_ready()` and returns early, so the survey went on
+  to the replays and gave the row a different reason. I ran the two
+  tests only on this Mac, which has sigrok-cli and the pinned decoders,
+  and did not run the file with them off the path before the push.
+  Under it, a hole in the tool: `bench_rx.py survey` on a machine
+  without sigrok would have written a plan whose rows passed checks
+  that read nothing, and `run` would have passed such a row on its
+  outbox alone. The plan in the repo and both sweeps were made on this
+  Mac with sigrok present (the hardware session judged all 21
+  recordings again with it).
+- **Found by:** the workflow; the hardware session read it first and
+  reproduced it with /opt/homebrew/bin off the path (message of
+  2026-12-27). Read here in the run's log, and reproduced the same way:
+  2 failed, 14 passed.
+- **Fix:** the two tests carry `pj.need_sigrok()` (skipped where sigrok
+  is missing, failed there if KEYER_REQUIRE_SIGROK is set). The
+  `protocols` workflow's `judges` job, which has sigrok-cli and the
+  pinned decoders, gets a step that runs `tools/test_bench_rx.py` with
+  KEYER_REQUIRE_SIGROK=1, so they run on every push.
+  `bench_rx.require_sigrok()`: `survey`, `run`, `judge` and `spi_cross`
+  raise RxError without sigrok; `page` does not need it.
+- **Now covered by:** `test_no_survey_sweep_or_judging_without_sigrok`,
+  `test_the_protocols_workflow_runs_these_with_sigrok`; the file with
+  sigrok-cli off the path: 16 passed, 2 skipped; with it, and with
+  KEYER_REQUIRE_SIGROK=1: 18 passed.
+
+### FB-070 2026-12-27 tools/dayone/run.py: the `dayone` workflow is red on `fw` at 787df8e, on two word counts; left for the merge
+
+- **Symptom:** run 52081716212 (`dayone`, the push of 787df8e): "load
+  uart.s: got 'loaded 43 words', want 'loaded 37 words'" and "load
+  i2c_master.s: got 'loaded 117 words', want 'loaded 139 words'". Every
+  other step of the session passes, the I2C transfers included.
+- **Root cause:** `tools/dayone/run.py` expects the word counts of the
+  day it was written. `uart.s` grew to 43 before tonight; `i2c_master.s`
+  went from 139 to 117 in c5ab372. The workflow runs on a push that
+  touches one of its listed files (`fw/i2c_master.s` among them), and
+  this is its first run on `fw`; `tools/test_dayone.py` does not play
+  the session, and I did not run `run.py` before the push.
+- **Found by:** the workflow; the hardware session read it first
+  (message of 2026-12-27).
+- **Fix:** none on `fw`, by agreement with the hardware session:
+  master's `run.py` already has 43, and its merge script writes 117 and
+  docs/DAY_ONE.md's new times. It ran the whole session on the
+  rehearsed merge of 787df8e: it passes and matches the page. **So a
+  red `dayone` on `fw` after 787df8e is this, and is not open.**
+- **Now covered by:** after the merge, the workflow on master.
+
+### FB-069 2026-12-27 tools/bench_rx.py: the survey stopped on `swd` with an AttributeError, and the page counted it among the rows that "cannot be played"
+
+- **Symptom:** docs/bench_rx.json had `swd` as mode "error"
+  ("AttributeError: 'CaptureRig' object has no attribute 'out'"), and
+  docs/bench_rx.md said 30 of 51 rows cannot be played from a fixed
+  pattern, with that error text as `swd`'s reason. 29 had a reason;
+  `swd` had not been judged.
+- **Root cause:** `swd`'s check reads Keyer's outbox. The survey ran
+  each check on the model's pads sampled as a recording, through
+  bench_catalogue's CaptureRig, which carries pads only. My own test
+  accepted "error" as a mode, and the page printed whatever reason the
+  row had.
+- **Found by:** the hardware session, reading the plan (message of
+  2026-12-27).
+- **Fix:** the check is given the run's outbox with the recording, in
+  the survey and in the sweep (`judge_csv_with_outbox`). `swd` is now
+  "not played" for a reason of the wire's: its lines change every 20 ns
+  and the recording samples every 1000 ns, so the check reads nothing
+  (and with the outbox supplied by hand, every replay gave outbox 07
+  for the judge's six bytes: the target answers Keyer's clock). The
+  whole survey was run again: `swd` is the only row that differs, 21
+  play and 30 not. The page refuses a plan with an unfinished row.
+- **Now covered by:** `test_plan_is_the_surveys` (no mode but "play"
+  and "no"), `test_a_check_that_reads_the_outbox_gets_it`.
+- **Also from that message, checked here on the model and added to the
+  page and to BENCH 8.15:** the mode 0 SPI row passes with the target
+  built for mode 3 as well, and the mode 2 row with the build for mode
+  1; the mode 1 and 3 rows pass with their own build only
+  (`test_what_the_spi_rows_tell_apart`).
+
+### FB-068 2026-12-27 fpga/tangprimer25k/Makefile.bridge: the README's `make -C` command failed from the repository's root
+
+- **Symptom:** `make -C fpga/tangprimer25k -f Makefile.bridge`, as the
+  README gives it, run from the repository's root: "No rule to make
+  target `.../../../src/keyer_fifo.v`".
+- **Root cause:** the Makefile took its own folder from `$(PWD)`, the
+  shell's folder, which `make -C` does not change; the sources were
+  looked for two levels above the wrong folder. From inside
+  `fpga/tangprimer25k` it worked, which is how it had been run.
+- **Found by:** running the README's command for the 60 MHz build's
+  simulation on 2026-12-27.
+- **Fix:** `$(CURDIR)`, make's own folder after `-C`.
+- **Now covered by:** the command run from the root with `PLL60=1
+  CPB=25`: 3 of 3. The simulation is still in no workflow.
+
+### FB-067 2026-12-27 tools/bench_i2c400.py: the display's START was before the AD3's buffer, and whole transfers were asked for where the buffer holds part of one
+
+- **Symptom:** my first trial of 8.14 on the board (01:12, answered n,
+  kept as `captures/bench_1225/i2c400_trials/trial2`): sigrok read no
+  transfer in the buffer, although every write was ACKed.
+- **Root cause:** (a) tile 0 (the display) was started before tile 1
+  (the stick), whose first rising edge triggers the buffer, so the
+  buffer began in the middle of a byte with no START in it. (b) the
+  check compared complete transfers, and the first write is longer than
+  the 16-byte inbox: its STOP comes after the 1.31 ms buffer.
+- **Found by:** the trial, before any run for the record. A third
+  fault found there, mine too: `model_period` built its machine without
+  starting the thread and read no transfer on the model.
+- **Fix:** tile 1 is started first and tile 0 after it in the same
+  bridge transfer; what sigrok read is compared item by item with the
+  start of what was sent, and at least 8 data bytes must be there.
+- **Now covered by:** trials at 01:13 and 01:14 and the run at 01:18;
+  `tools/test_bench_i2c400.py` (the kept recording judged again; four
+  damaged copies refused; the model's period at 50 and 60 MHz).
+
+### FB-066 2026-12-27 tools/bench_rx.py: two rows of the first receive sweep failed on the harness (the AD3 drove an open-drain line high at the end of its pattern; two changes shared a sample)
+
+- **Symptom:** the sweep of 01:41 (Ahan's start, unattended): 19 of
+  21. `ds2408`: sigrok read the last PIO byte as 0x8f for 0x0f.
+  `rtc8564`: sigrok read NACK where Keyer ACKs, from the second
+  transfer's address on. Keyer's outbox was the golden model's in both.
+- **Root cause, ds2408:** an open-drain pattern channel was given
+  Idle "1". In the WaveForms app that level is driven, not released,
+  from the moment the pattern's run ends. The pattern (2048 samples of
+  4.12 us, the whole buffer) ended 12.4 us into the last read slot, in
+  which Keyer holds the line low for 29 us to send a 0; the recording
+  shows the line high from exactly 12 us. Measured afterwards with
+  Keyer driving nothing: a pattern ending low on DIO 9 and DIO 10, both
+  open drain. With Idle "1" both lines rise together at the end (0.0 us
+  apart), while inside the pattern DIO 9 rises 1.6 us and DIO 10 0.2 us
+  after the release; with Idle "Z" the end looks like a release (1.6
+  and 0.2 us). So for at most 17 us the AD3 and the FPGA drove uio4
+  against each other. Six later rows of that sweep on the same line
+  passed (lm75, mxc6225xu, onewire_link, pca9571, sle44xx, xfp).
+- **Root cause, rtc8564:** the judge's I2C master changes SDA 0.3 us
+  after SCL falls. Cut into 530 ns samples, SCL's fall and SDA's change
+  were in the same sample nine times, all after the first transfer
+  (which passed). The board did not ACK the second address, in whose
+  byte SDA falls in SCL's sample. The likely path: the board saw SDA
+  low a clock before SCL, which is a START, and began its address match
+  again. That is not shown directly (the recording is 1 MS/s); what is
+  shown is that the row passes once the two changes are a sample apart.
+  The replay on the model could not show it: there the two change in
+  the same cycle.
+- **Found by:** the sweep itself; the cause from the two recordings
+  against the model's edges and the played samples, then the
+  measurement above.
+- **Fix:** an open-drain line idles at "Z", and a pattern whose
+  open-drain line would idle low is refused; `stimulus` gives each
+  change of the model's a sample of its own, in the model's order (the
+  later one moves to the next sample), and refuses a row where that
+  would move a change more than one sample (`edid`, `swim` and
+  `usb_hid_keyboard`, none of which was played before either).
+- **Now covered by:** the second sweep, 02:02, 21 of 21, with only
+  `rtc8564`'s pattern changed (nine changes one sample later);
+  `test_an_open_drain_line_idles_released`,
+  `test_changes_the_model_makes_apart_never_share_a_sample`.
+- **Lesson:** the prediction replayed what the model would see, with
+  no skew between two lines and nothing after the pattern's end. What
+  the sender does when its pattern ends, and two lines changing at
+  once, are things a real sender has and the replay did not.
+
+### FB-065 2026-12-26 fpga/tangprimer25k/test_bridge.py: the bridge simulation compared the chip's ISA version with a literal 3
+
+- **Symptom:** `make -f Makefile.bridge` failed at its self-test and ID
+  checks on the current tree: the chip answers the ISA version of
+  `tools/keyer_isa.py`, the test expected 3.
+- **Root cause:** the version was typed into the test when it was 3;
+  the simulation is run by hand, in no workflow, so nothing showed it
+  when the version moved.
+- **Found by:** the agent that built the 60 MHz bitstream, running the
+  bridge simulation before changing it.
+- **Now covered by:** the test takes `keyer_isa.ISA_VERSION`. With
+  `PLL60=1 CPB=25` 3 of 3 pass; at the bitstream's own bit time only
+  the first test was run (it passed; the second was stopped, estimated
+  at 40 minutes). The simulation is still in no workflow.
+
+### FB-064 2026-12-27 tools/bench_usb.py: the capture held the host's ACK to 7.5 bit times at Keyer's pins, and failed the first USB run on the board
+
+- **Symptom:** `bench 8.12`, Ahan's run of 00:51: listed by macOS,
+  TextEdit and Caps Lock as predicted, and the capture failed all ten
+  tries. Each buffer holds the IN, Keyer's DATA with good CRCs and the
+  host side's ACK.
+- **Root cause:** the check required the ACK to start within 7.5 bit
+  times of Keyer's end of packet (FACTS U10). USB 2.0 7.1.18.1 gives
+  that figure "measured at the host's port pins". The AD3 is at Keyer's
+  pins, behind the dock's hub and the cable; there the ACK came 7.92 to
+  7.98 bit times after Keyer. A device does not give up before 16 bit
+  times "measured at the data pins of the device" (7.1.19.1, FACTS
+  U11), and Keyer did not: the Mac typed the text.
+- **Found by:** the run. The rehearsal's host model answers in under
+  7.5 at Keyer's pins, with no hub in between.
+- **Fix:** the limit at Keyer's pins is 16 bit times (`ACK_BY_BITS`);
+  the docstring and BENCH 8.12 say where each figure is measured.
+- **Now covered by:** the run of 00:57 (pass, the ACK 7.98 after
+  Keyer); the ten kept buffers of the failed run, 10 of 10 pass with
+  the limit at 16; `test_usb_buffer_the_hosts_ack_may_come_up_to_16_bit_times_late`
+  (8 and 15 pass, 17 is refused). The 00:51 run stays a fail in 8.9.
+
+### FB-063 2026-12-26 tools/test_evening.py: `test_a_missing_need_fails_before_the_board` opened a folder where it wanted the log
+
+- **Symptom:** IsADirectoryError, once in seven runs on the hardware
+  session's machine: a flaky test that could turn `check` red.
+- **Root cause:** the test opened the first directory entry beginning
+  "8_6"; a run leaves its log and a folder of that name, and which the
+  listing gives first depends on the file system.
+- **Found by:** the hardware session, running fw at 97e0794.
+- **Now covered by:** the test takes the entry that ends in `.log`
+  (25c4536).
+
+### FB-062 2026-12-26 tools/evening.py, tools/bench_replay.py: 8.4's AD3 recording was too short for the record, and the comparison could not finish
+
+- **Symptom,** from trying 8.4's steps on the board after FB-061 (the
+  bench command's own calls, outside the ledger): the record of 106
+  writes took 35.3 s where the AD3's 40 s recording, started up to 8 s
+  earlier, is sure to cover 32 s; and `compare` on two such recordings
+  had not ended after 10 minutes, twice.
+- **Root cause:** (a) the 40 s was chosen on the model's timing; on
+  the bench a write takes about a third of a second of serial traffic.
+  (b) `read_waveforms_csv` holds every row of the CSV, 40 to 70 million
+  lists of floats. (c) sigrok-cli reads a VCD sample by sample at its
+  1 ns timescale, and the bus is idle for all but some 150 ms of the
+  recording.
+- **Found by:** the rehearsal on the board; none of 8.4 past its first
+  write had run there before.
+- **Fix:** the recordings are 70 s (`AD3_SECONDS`), and a step that
+  outlasts what they cover fails saying so; `ad3_capture.changes_csv`
+  writes a recording's changes only, line by line (18 s for 70 million
+  rows), and `bench_replay` reads that; `squeeze_idle` cuts every
+  stretch with no edge to 1 ms before sigrok reads it.
+- **Now covered by:** on the board: record 34.8 s, replay 15.9 s (106
+  recordings, no underrun), compare 38 s: 106 transfers in each, the
+  same, and the 106 writes of the text written.
+  `test_a_csv_cut_to_its_changes_reads_the_same`,
+  `test_idle_time_is_cut_and_nothing_else`. (25c4536, whose message
+  says 45 tests passed; it was 37.)
+- **Lesson:** as FB-061: every step of a bench run is tried on the
+  board, with its recordings at their real length, before the run that
+  counts.
+
+### FB-061 2026-12-26 tools/bench_replay.py (`record`): 8.4's first run on the board failed at the first write, the harness's message split in two
+
+- **Symptom:** `bench 8.4`, Ahan's run of 16:44 (not filmed, the first
+  time 8.4 ran on the board): "write 0: the recording ends with the bus
+  held (pins 8): the STOP is missing"; result fail, "record stopped".
+- **Root cause:** a write of 12 data bytes is a 17-byte message to
+  tile 0 (START, WRITE, the count, the address, the control byte, 12
+  bytes, STOP) and the inbox holds 16, so the host pushed 16 bytes,
+  asked for the level and pushed the last. On the model the two pushes
+  are a few cycles apart. On the bench they are 22.2 ms apart (the
+  serial link), and for that long the firmware holds SCL low waiting
+  for its byte. Tile 1's capture writes an idle entry every 4095 clocks
+  (82 us at 50 MHz): 271 of them, on top of some 300 for the 13 bytes
+  already sent, and the 511-entry buffer was full before the last byte
+  and the STOP. The check added for QA F24 (a recording must end in a
+  STOP with the bus released) is what stopped the run; before it, a
+  cut-off recording would have gone on to the replay.
+- **Found by:** the run, and the AD3's recording of it
+  (`captures/bench_1225/8_4_20261226_164443/`): one write on the wire,
+  whole, 127 clock pulses and the STOP, with one gap of 22.21 ms after
+  the 117th pulse (13 bytes: the first 16 bytes of the message).
+- **Fix:** `CHUNK` 12 to 10, so every message is at most 16 bytes and
+  goes in one push; `record` refuses a longer one; a failed write's
+  message says how many entries were recorded and how many were idle.
+  `bench 8.4` also fails a step that outlasts the AD3's 40 s recording,
+  saying so. 106 writes where there were 89.
+- **Now covered by:** `test_every_write_reaches_tile_0_in_one_push`,
+  and on the board: the run of 18:13 the same day passed, 106 writes
+  each ending in its STOP.
+- **Lesson:** the model's host is instant and the bench's is not. A
+  bench step whose timing depends on the host is tried on the board
+  before the run that counts; this one was never run there because the
+  board was unplugged when its check was fixed, and Ahan ran it before
+  I had told him it was ready, or that it was untried.
+
+### FB-060 2026-12-26 tools/gl_sdf.py (`filter`): a refused SDF file was left in the build directory
+
+- **Symptom:** when `filter` refuses a file ("expected exactly the SRAM
+  entries") it has already written its output; the next `make` takes
+  that file as up to date and simulates on it (the hardware session's
+  run then aborted inside vvp).
+- **Root cause:** the count is checked after the output is renamed into
+  place, and the refusal did not take it away again.
+- **Found by:** the hardware session, rehearsing the merge of fw on
+  2026-12-26. CI builds once from clean, so no run of the `gl_sdf`
+  workflow was affected.
+- **Now covered by:** `test_the_filter_expects_the_runs_three_srams`
+  asserts that a refused file leaves no output.
+
+### FB-059 2026-12-26 tools/bench_catalogue.py (`as_model`): a line could stop early at the end of a long recording and pass
+
+- **Symptom:** in 936bf76, with all of `em4305`'s carrier edges removed
+  from 1, 10 or 20 ms before the end of its 11 s recording (5,000 edges
+  gone), the comparison passed, reporting 1,095,039 edges compared of
+  1,100,041. The same on `t55xx`, `tdm_audio` and `i2s`, and by one
+  pulse on the buffered `aud` and `avr_pdi`. The fourth take's result
+  was not affected (12 edges short over the 60 rows).
+- **Root cause:** `_line_diff` lets an edge of the model near an end of
+  the comparison be absent, since it may fall outside the recording,
+  and "near" was the widest tolerance: 2 samples and 0.5 % of the
+  distance from the edge the two are set against each other at, which
+  is 20 ms at the end of a 4 s comparison.
+- **Found by:** the hardware session on 2026-12-26, reading fw at
+  8be8e47, with a second set of 2,135 damaged copies it had not shown
+  me (seeded places along each recording: a pulse removed, a glitch
+  added, one edge late by 30 % of its gap, a whole line shifted): 23
+  passed, 12 of them this.
+- **Fix:** an edge of the model after a line's last compared edge is
+  placed by the compared edge nearest to it, on any line (2 samples and
+  0.5 % of that short distance), and must be in the recording if that
+  puts it clear of the recording's end; the recording has no more edges
+  there than the model may have. Before a line's first compared edge
+  the edges are counted against the model's from the start-up on, which
+  also catches a first pulse removed (`max72xx`, `ltc26x7`: 2 of the
+  23).
+- **Also found while fixing it,** and never committed: the new loop
+  reused the name of the placing loop's variable `k`, so later placings
+  were set at another edge; the damage run stopped on an IndexError on
+  `aud`.
+- **Now covered by:** the second set: 2,126 of 2,135 fail. The 9 that
+  pass are stated limits (bench_marathon.md 4.7): 5 edges inside the
+  first 64 cycles, which are counted and not timed (`spi_master` 3,
+  `lfast` 2), and 4 rises of `sdcard_sd`'s released CMD line 1.2 us
+  late, inside the pull-up allowance. The first set again: 548 of 548.
+  A line's last or first 2, 4, 10, 100, 1,000 or 5,000 edges gone, on
+  every line of every row: 708 of 708 fail. The fourth take,
+  undamaged: 60 of 60, the same 4,691,476 edges compared.
+  `test_model_a_line_that_stops_before_the_recording_ends_fails` (3
+  cases; the 2-edge case fails on 936bf76) and
+  `test_model_the_first_pulse_of_a_line_gone_fails`.
+- **Lesson:** a tolerance that grows with distance is for placing an
+  edge that is there, not for excusing one that is not.
+
+### FB-058 2026-12-26 tools/bench_catalogue.py (`as_model`, `_line_diff`): the first version of the model comparison left edges out, so a recording with one edge moved or one pulse gone could pass
+
+- **Symptom:** in the version pushed as 6fc4819, 20 of 548 damaged
+  copies of the fourth take's recordings passed a row's whole check
+  (single moved edges and single removed pulses), and the comparison
+  alone passed 50; `i2s` and `tdm_audio` passed it with the bit clock
+  stuck. Undamaged, it compared 36 of `i2s`'s 361 model edges, 7 of
+  `caliper`'s 55, 415 of `t55xx`'s 2689; about 15 rows were short.
+  The filmed results were right all the same (FB-058's fix passes all
+  60 of the fourth take), but the claim "every line as the model's,
+  edge for edge" was not yet true of the check.
+- **Root cause, four things.** (a) `_line_diff` drew the comparison in
+  until its ends stood 2 tolerances clear of any model edge, in two
+  loops of at most 64 steps. On a line whose edges are closer together
+  than that, every step ate another edge, up to 64 at each end, and a
+  line left with nothing returned "equal". The tolerance grows with the
+  distance from the edge the two are set at, so how many edges were
+  lost also depended on which edge that was. (b) An edge's place was
+  judged only against that far edge, with 0.5 % of the distance, so one
+  edge far from it could move by many samples. (c) The rise allowance
+  (0.4 of the line's shortest level) was given to every line; it is
+  for a released line rising through a pull-up. (d) Of the placings
+  tried, the one with the fewest lines wrong won, so damage could be
+  judged at a placing that looked at less.
+- **Found by:** the hardware session, reading fw at e842d04 on
+  2026-12-26: 548 plants on the fourth take's recordings (each moving
+  line stuck low and high, two lines swapped, one pulse removed, one
+  edge moved by half its gap) and a count of the edges compared. I had
+  tried stuck, swapped and wrong-speed recordings and no single-edge
+  damage, and had not counted what was compared.
+- **Fix:** no edge is left out (only a model edge within the tolerance
+  of an end of the recording may be absent; a line with nothing inside
+  is a fail); every gap on a line and from line to line is the model's
+  within 2 samples and 0.5 % of the gap; the rise allowance only for a
+  uio pad the model leaves high undriven; the start-up edges before the
+  comparison are counted; a buffer recording is compared over its whole
+  length and a Record-mode one whose chip never stops is compared to
+  its end (the model run on, about 200 million cycles a row, kept in
+  the cache); a placing passes only if nothing in it is wrong, and each
+  row's result carries the edges compared, the model's edges inside the
+  recording and the recording's edges outside the comparison.
+- **Now covered by:** the hardware session's 548 plants: 548 caught by
+  the comparison alone. The fourth take, undamaged: 60 of 60 pass;
+  4,691,476 edges compared of the model's 4,691,488 inside the
+  recordings; 61 edges of the recordings lie outside the comparison
+  (start-up writes, counted). `test_model_one_edge_moved_fails` (12
+  cases), `test_model_one_pulse_gone_fails` (12),
+  `test_model_a_line_a_clock_period_late_fails`,
+  `test_model_a_driven_line_gets_no_rise_allowance`,
+  `test_model_every_edge_of_the_model_is_compared`, and two tests of
+  `_line_diff` on a clock with edges closer than the tolerance.
+- **Lesson:** a comparison says how much it compared, in its result,
+  and a new check is tried on the smallest damage (one edge), not only
+  on the gross ones. A second reader with different plants found in an
+  hour what my own tests had not.
+
+### FB-057 2026-12-26 tools/test_evening.py: `test_video1_keeps_a_fail_and_goes_on` failed on every fresh checkout, so `check` was red on fw from ffd79dc
+
+- **Symptom:** `check` red on its last four runs on fw (ffd79dc,
+  a3760f7, f767d4f, db6c3cf), one test: the summary had "no keyer.fs"
+  where the test looks for "no Dock".
+- **Root cause:** the test faked a missing Dock and not the FPGA image.
+  A fresh runner has no `fpga/tangprimer25k/build/keyer.fs`, so every
+  run stopped at `build()`. It passed on the bench Mac, which has the
+  image.
+- **Found by:** the hardware session, reading `check` on fw.
+- **Now covered by:** the test replaces `ev.build` too (45983c0;
+  checked in a copy of `tools/` with no `fpga/`: the old test fails,
+  the new one passes). That commit's message names the first red
+  commit as "ffdc79d"; it is ffd79dc.
+- **Lesson (CLAUDE.md's, again):** I pushed to fw four times without
+  reading `check`, because its runs take five hours and the bench was
+  waiting. A long run is read when it ends, not skipped.
 
 ## Worklog
 
@@ -1406,7 +2577,7 @@ current. Item 3 was done on 2026-12-22 and 23 before this message
 - 2026-12-21: sdcard_spi_m3 (T7 again with serializer mode 3, F-013 4) pass on the first blind hand-in (5 writer runs, 100 words of 512): judge 22 passed (decode at 60 and 50 MHz with no warning, outbox, the serializer made every SCK and MOSI edge, clocks per phase, MISO rule, broken copy, self-checks); data SCK 15 MHz at 60 MHz and 12.5 MHz at 50 MHz (T = 2), identification 250 kHz, against the bit-banged 250 kHz; keytiming and lineage pass; RTL lockstep at 60 MHz PASS (43 s, both clocks 250 kHz). The card's output delay (14 / 50 ns) is unverified (KT7m3.1, F-013 1).
 - 2026-12-21: nrf24l01_m3 judge writer done ($F/t2-04-nrf24l01_m3/judge; 6 self-checks pass, 10 firmware tests wait for the file): SCK <= 10 MHz, Tch/Tcl >= 40 ns, MISO rule low phase >= Tcd 55 ns + 10 ns pad, so T = 4 expected (7.5 / 6.25 MHz); the Rig's one-cycle MISO recording confirmed at T = 4 (sigrok on the rig's trace reads STATUS 07 for 0E), so its decode takes MISO from the radio model, checked equal to the rig's trace shifted one cycle. Blind writer started.
 - 2026-12-21: nrf24l01_m3 (T4 again with serializer mode 3, F-013 4) pass on the first blind hand-in (5 writer runs, 86 words): judge 16 passed (decode at 60 and 50 MHz, the serializer made every SCK and MOSI edge, SCK and the MISO rule, KT4.6 and CE timing, broken copy, self-checks); SCK 7.5 MHz at 60 MHz and 6.25 MHz at 50 MHz (T = 4) against the bit-banged 250 kHz; keytiming and lineage pass; RTL lockstep at 60 MHz PASS (82 s, SCK 250 kHz). The three F-013 4 rewrites are done: spiflash 1 MHz -> 15 MHz, sdcard_spi 250 kHz -> 15 MHz (data), nrf24l01 250 kHz -> 7.5 MHz. Writer's notes (not checked by the judge): blocking PUSH with CSN low on a read, no IRQ timeout, n = 0 not range-checked.
-- 2026-12-21: outside cores Part A (docs/outside_cores.md 5): 9 of 10 pass against the predicted 10. Pair 6 fails on the core's side: nandland SPI_Slave (pinned) updates MISO on SCK's rising edge in mode 0 (Verilog/source/SPI_Slave.v line 153, `always @(posedge w_SPI_Clk ...)`, whose closing comment says negedge), so a master sampling at the rise, as fw/spi_master.s does, reads each bit one late; fw/spi_ser_master.s samples before the fall and reads it right. Reproduced here (6a fails 20 of 40 checks, 6b passes). Harness by an agent in test/outside/ (25.6 min for all ten). Noted for Part B: the SPI master cores give 10 to 11 cycles of CS_n set-up and 1 of hold where fw/spi_slave.s's header asks 20 and 2, and passed anyway.
+- 2026-12-21: outside cores Part A (docs/outside_cores.md 5): 9 of 10 pass against the predicted 10. Pair 6 fails on the core's side: a master sampling at SCK's rise, as fw/spi_master.s does, reads nandland SPI_Slave (pinned) one bit late, the first bit twice (0xE4 as 0xF2); fw/spi_ser_master.s samples before the fall and reads it right. The cause seen in simulation is the TX bit counter: it restarts at 7 while CS_n is high (Verilog/source/SPI_Slave.v line 158) although the preload (line 192) already drives bit 7, so the first SCK edge loads bit 7 again. The MISO update on SCK's rising edge (line 154, `always @(posedge w_SPI_Clk ...)`, whose closing comment says negedge) is a separate hold-time hazard in hardware, which a zero-delay simulation does not show. Modes 1 and 2 fail the same way and mode 3 reads right (QA F1, corrected 2026-12-26: branch qa, test/qa/outside/nandland_spi_slave/run.sh; this entry first gave the rising edge as the cause, at line 153). Reproduced here (6a fails 20 of 40 checks, 6b passes). Harness by an agent in test/outside/ (25.6 min for all ten). Noted for Part B: the SPI master cores give 10 to 11 cycles of CS_n set-up and 1 of hold where fw/spi_slave.s's header asks 20 and 2, and passed anyway.
 - 2026-12-21: sle44xx on the bench (F-013 3), by an agent: fw/sle44xx_reader.s (91 words, tile 1, thread 0; tile 2 not needed) plays rtl_case's reader: RST uo6 and CLK uo7 looped to ui3 and ui4 (LOOP 86h 87h), I/O uio4 owned by tiles 0 and 1 (wired-AND, high through the FPGA's weak pull-up); tools/bench_sle44xx.py sets up the board, records DIO 7, 8, 9 (8.1's wires W5 to W7, no new wire) and runs the judge's own check through a pin wrapper. Verified: tools/test_sle44xx_loop.py 7 passed (judge's check and sigrok on the model's pads; a CSV in the AD3's format passes, one flipped ATR bit fails); test/test_sle44xx_loop.py on the three-tile RTL in lockstep passes at 12 MHz (76 s) and 50 MHz (193 s). Open: I/O's rise through the weak pull-up on the board is not measured (the STOP needs it within 6.5 us). BENCH 8.6 item 3 is now a step.
 - 2026-12-22: outside cores Part B (docs/outside_cores.md 5), by an agent: 15 fault rows on 25 pair rows through crossbar v2 (`cd test/outside && make partb`, 30.6 min). First run 23 of 25, both misses Keyer bugs, no hang and no reset anywhere: B2 (fw/uart.s gave a byte with a low stop bit to the host unmarked, as predicted) and B14 (fw/can.s padded and flushed the record after the error flag, so its 11-bit count started 2.7 bits late and missed the core's first retransmission; not predicted). Both fixed here: uart.s marks its receive stream as termios PARMRK does (0xFF 0x00 byte; 0xFF as 0xFF 0xFF; FACTS_PROTOCOLS OC10, POSIX chapter 11 fetched with curl), keyerhost.uart_unmark reads it; can.s pads and flushes during the flag (still 256 words: a byte-wise pad did not fit), entering p_rec past its SOF test; golden model: the first error record equals the old firmware's in 990 cases (raw bits 1 to 99, five frames, 60 and 50 MHz), longest flag 10.4 bits at 60 MHz and 12.5 at 50, under the 13 a node tolerates (FACTS_PROTOCOLS OC11, Bosch CAN 2.0 fetched again, sha matches S80); test_fw_can test_error_flag_with_the_longest_pad; the e_six WAITD carries a late waiver and test_keytiming lists can.s in LATE_BY_DESIGN. Reruns: B1 to B3 on pairs 8 and 9, B14 and B15 on pair 10 pass (25 of 25); Part A pairs 8, 9, 10 pass. Tests expecting 0xFF through uart.s updated (test_fw, test_fw_xbar_v2, test/test.py's two loopbacks); test_fw gains test_uart_rx_framing_error_is_marked. FB-022: test_bench_faults needed sigrok in the check workflow. Session checks: tools suite (the 7 failures of the first full run were the uart tests updated after it started, and can.s's timing check, now allowed by name) and `cd test && make` 97 passed, 3 skipped.
 - 2026-12-22: concurrency matrix (F-015 b) pre-registered in docs/concurrency.md 1 to 9 (9bc2bd4, pushed 03:11:14 UTC by GitHub's repository activity, [skip ci]): pool of 108 judges, 150 triples from drand quicknet round 35041012 (08:00:00 UTC), placement and move rule, prediction 135 possible, all passing, none changing. Harness tools/concurrency.py, tools/test_concurrency.py, test/test_concurrency.py (RTL replay) and .github/workflows/concurrency.yaml. Amendment in section 10 before the round (ed8a0a3, pushed 03:49 UTC): one clock per triple, the highest of its members' (cases run 2 kHz to 60 MHz), with an 8,000,000-cycle limit (11.8% of all 204,156 triples over it); a pin is named by a symbol an instruction uses as a pin operand (`.equ SCL, 4` has no pin name); the solo run owns every pin; each member's recording stops at its own case's end; the draw runs on a [conc-draw] push (dispatch needs the workflow on master). Development set (R = 0): 10 of 10 possible and passed, none changed, 31 min. Negative controls: the small triple with its uo5 clash left in fails all three judges; a wrong-pin view fails. RTL: flexray+lfast+sipi replayed, every pad equal in 61,089 cycles.
@@ -1447,3 +2618,204 @@ current. Item 3 was done on 2026-12-22 and 23 before this message
 - 2026-12-23 (morning): F-019. The batch pushed at 954f9e9 with [gl-catalogue]: the gate-level catalogue (16 shards on gds 51012864700's netlist) and one full set of runs, queued behind the hardware session's mutation runs. docs/GL_SDF.md pre-registers the SDF subset: pool the 109 judges with an rtl_case(), the 12 with the smallest SHA-256("keyer-gl-sdf|R|id") for drand quicknet round 35071012 (09:00 UTC), each at the fast, typical and slow SDF of the same gds run (from its GDS_logs artifact, `final/sdf/`), clock 16.667 ns, prediction 36 of 36 (positive setup and hold slack at all three corners, docs/AREA.md); pushed 05:59:17 UTC (GitHub's activity record), 3 h before the round. The harness (agent) is built before the round's value is used. Bench (F-019 2): the USB keyboard runs fw/usb_hid_keyboard.s unchanged at 50 MHz (D+ uio4 = J4-9, D- uio5 = J4-10); the bench bitstream has the FPGA's weak pull-ups on all of J4, which would hold D+ up, so `USB=1` in build.sh builds the same design with those two off (checked in the placed design; 64.6 MHz at 50 required). 10BASE-T to a real network card is not possible by the 26th: Keyer runs at the Dock's 50 MHz, where 10BASE-T cannot be sent (2.5 cycles a half-bit), and a 40 or 60 MHz bitstream has never been built; receive also needs a comparator, and the Mac has no Ethernet port. The BENCH sections, tools and rehearsal: agent. FB-035 (latency.yaml missed by the [skip ci] batch). Its fix's commit message quoted the literal skip tag, so that push started nothing.
 - 2026-12-23 (09:50 UTC): **The gate-level catalogue on the frozen netlist: 109 of 109 judges passed** (gl_catalogue 51260621552, 16 shards, both negative controls caught, the RTL pads job passed); docs/GATELEVEL.md lists them by protocol. **The catalogue on the frozen RTL: 109 of 109** (protocols 51247394990). Every run of the batch push 954f9e9 is green (check, test, docs, protocols, faults, sigrok, playground, gl_catalogue). The SDF draw: round 35071012 from both relays, identical, R = SHA-256 of the signature; drawn am230x, max72xx, ook, ds243x, nes_gamepad, ad5626, wiegand, spdif, swim, x2444m, miller, sda2506 (GL_SDF.md 8). Both agents (the SDF harness; the bench with real peers) stopped at the usage limit with their work uncommitted in the worktree; they are resumed, and nothing of theirs is kept until it is checked.
 - 2026-12-23: F-019 2 (agent, resumed after the usage limit; checked here): BENCH 8.0b, 8.11 to 8.13 and their runners, committed. Rehearsed on the model: 8.11 and 8.12 each pass end to end with a Mac stand-in (tools/protomodels_usb_mac.py: the usb_hid_keyboard judge's host plus SET_REPORT and an ioreg imitation); 18 judge tests, each judge also shown recordings it must refuse. The brief had two flaws the agent fixed: a buffer armed before a key push only ever holds a NAKed poll, so each capture try holds a Left Shift report in the inbox; and waiting for Enter after the click into TextEdit would type it there, so Enter comes first, then 5 s to click. Rechecked here: 68 passed, 17 skipped; one word changed (F-017). Open for Ahan: which hub and breakout (pins or sockets), the Mac's input source, J4-4 free. Unverified and marked: the ioreg property names, SET_REPORT on Caps Lock, the Keyboard Setup Assistant, the Mac's poll interval.
+- 2026-12-23 (evening): F-020 (Ahan, answering FB-036). The SDF harness (agent, checked here) committed at 11fc494: `make GATES=yes SDF=<corner>` annotates one corner's SDF without the SRAM entries Icarus aborts on, applies inputs 3.334 ns after the edge (the run's SDC input delay) and compares pads from copies taken at the next edge; plain builds unchanged. Delays present at all three corners (uo0 1036-1116 / 1490-1610 / 2280-2470 ps). The registered 10 ns control passed because the simulation has no SRAM delay; a slow-corner sweep (one process, annotated once) passed at 9.5 to 8.0 ns and failed at 7.5 and 7.0 ns (cycle 5483, uo5), so the control is now 7.5 ns, recorded in GL_SDF.md 8 with sections 1 to 7 unchanged. GL_SDF.md 8 and GL_SDF_HARNESS.md say plainly that the timing simulation does not include the SRAM's delay and that STA covers it (slow max.rpt: all 1000 paths start at an SRAM, 6.657 ns through it with the 5% derate, slack +2.079 ns). Cheap, so done: `SDF_SRAM=1` adds the SRAM's clock-to-output delay from the same SDF (slow 6.387 / 5.123 ns, the .lib evaluated by STA without derate); with it ir_rc5 passes at 16.667 ns and fails at 10 ns (cycle 4849, uo5). The workflow runs both checks before the drawn cases. FB-036 corrected: the 1000 paths start at all three SRAMs, not only tile 0's. Verified: test_gl_sdf + test_gl_catalogue 24 passed; the sweep and SRAM runs on this Mac (load 3 to 6, annotation 915 s). Pushed with [gl-sdf] and [latency].
+- 2026-12-23 (night): **The SDF subset on GitHub: 36 of 36 passed** (gl_sdf 51424814245 on 6d7dedb; 12 drawn judges x fast, typical and slow, at 16.667 ns, without the SRAM's delay). Its checks first: delays changed at all three corners; the 7.5 ns control failed as required at cycle 5483, uo5, the same cycle as on this Mac; the SRAM-delay check passed at 16.667 ns and failed at 10 ns at cycle 4849, as on this Mac. Recorded by judge and corner in GL_SDF.md 8; GATELEVEL.md points to it. The other runs of 6d7dedb: docs, test, sigrok, protocols and latency (its first run) green; check red on one test past its time limit (FB-038, runner 1.6 times slower than usual; nothing it tests changed since the last green check), checked again on the next push. F-019 item 1 is done.
+- 2026-12-24: F-021. Item 1, 10BASE-T transmit: an outside judge (agent; tools/peers_eth.py, its own Manchester decoder and encoder, pcap writer and TShark wrapper from published sources, never the firmware or our models) passes on the RTL at 64, 118, 221 and 1474 bytes, every frame good in TShark and equal to the frame scapy builds; the 802.3 maximum of 1518 cannot be reached with eth_10bt_tx.s's host interface (1474). Item 2, receive (eth_10bt_echo.s): nominal, +100 ppm, bad FCS (status 2) and over-long (status 3) pass; the captured words read back over SPI and the echo both equal the frame sent; at the standard's 13.5 ns jitter frames are lost (FB-039, frozen receiver; first loss at 9 ns). Item 4, USB (agent): TinyUSB 0.21.0's own enumeration over usbhostslave 2.2's Verilog packet layer, fetched at pinned commits, enumerates usb_hid_keyboard.s on the RTL to "success = 1" and reads the staged key; four planted faults fail with the host's own errors. Item 3 (question for Ahan with the default taken, FACTORY.md): the responder's task sheet (agent) found a 56-byte ping impossible on this chip (no memory loads; replay goes outside the CRC: fail reason crc, then memory) and asks for ARP and pings of 0 to 8 data bytes; the blind writer's hand-in 1 (493 words, 11 simulator runs, two threads that signal through uo2 to uo7) passes the hidden judge, 19 of 19 on the golden model (scapy's answers() and checksums, TShark's FCS) and test_net_ppm_plus on the RTL; moved to fw/ and tools/judges/. Pushed with [peers-eth], [peers-usb], then [peers-net].
+- 2026-12-24 (07:45 UTC): F-021 done; docs/PEERS.md written from the GitHub runs. peers_eth 51524977155 (146f58e): transmit 5 of 5 and receive 7 of 7 pass on the RTL and on gds 51012864700's netlist; the three tests at the standard's 13.5 ns jitter fail on both (FB-039); the RTL sweeps receive every frame to 9 ns, lose the first at 10 ns and all from 16 ns. peers_usb 51525101426 (efe0935): enumeration to "success = 1" and the key report on the RTL (177 s) and at gate level (891 s); the four faults fail as required. peers_net 51528023907 (9e78a7c): judge, 5 RTL cases and the Linux TAP run pass, the TAP fault run failed (FB-040: the flipped field was one the Linux judge does not check); fixed, and peers_net 51535344469 (e786171) is green, every job. peers_eth's count now requires the FB-039 tests to fail. Question 1 for Ahan (item 3 while item 2 fails at the jitter limit) is open, with the default taken.
+- 2026-12-24: runs of ccef37d: test, docs, protocols, sigrok, latency green; peers_eth 51538658980's count green (36 of 36 as expected) but the run red from the six FB-039 jobs, so those jobs now carry continue-on-error; check still running.
+- 2026-12-24: Ahan kept F-021 item 3 (F-022); the open question is closed.
+- 2026-12-24 (19:51 UTC): FB-041: `check` was red on 9e78a7c, e786171 and 45ab492 (the responder's judge counted as catalogue protocol 109); the judge moved to tools/peers/.
+- 2026-12-24/25 (bench evening): F-023. The 8.1 retest passed (8.9); W1 to W4 in. The GarageBand shot built and rehearsed on the board (`tools/bench_garageband.py`, `tools/coremidi.py`, song.py's `cut` and `--octaves`; 8.9 has the 18 logged runs): 4671 of 4671 bytes in every run; FB-042 and FB-043 found and fixed. For the next day: `tools/evening.py` (one `bench` command a run, BENCH 8), the marathon's `--board` count, `~/keyer`; 8.5's MIDI-version prediction for final2_45.mid registered from the model. Tests: test_song and test_bench_garageband 30 passed; test_evening and test_bench_marathon 14 passed.
+- 2026-12-25 (afternoon, at the bench): F-024. W5 to W13 in; `bench lines` (fw/lines.s, tools/bench_lines.py) checks all 16 AD3 lines on the board. `bench video1` and `bench video2` run the validation back to back with a wire check first, the result of each run on the OLED and the stick, a results ledger, and at the end the summary page (`docs/bench_1225.md`), BENCH 8.9 rows, the marathon's section, commit and push (`tools/bench_status.py`, `tools/bench_record.py`). Practised on the board: 8.5-lin, 8.5-midi, 8.5-song, 8.5-delay, 8.8, 8.11 and 8.6 pass (8.6's five protocols on the FPGA for the first time); the marathon on arm_itm, ad5626, adf435x, am230x pass, `aud` fails by the harness's rounding (FB-046, noted in bench_marathon.md 4.1 before the filmed run). 8.2 and 8.3 not practised (they need Ahan's eye). The AD3's flywire connector came loose four times after the first all-pass check (DIO 5; 10; 8, 10, 12; 8): reseated and taped with the power off, then three wire checks in a row passed. FB-044 to FB-047. Tests: test_evening, test_bench_record, test_bench_marathon, test_bench_lines, test_bench_garageband, test_faults, test_bench_faults 60 passed; the full tools suite was not run to its end locally (stopped after 25 min; `check` on ffd79dc was still running at the session's end). The filmed runs are Ahan's, after the session: their rows and pushes come from the commands.
+- 2026-12-25 (evening, at the bench): the hardware validation was filmed by Ahan (take `film`, 18:14 to 18:53): the wire check and all 7 tests pass (b4a1048, a3760f7; runs of a3760f7: test, docs, protocols, sigrok, latency green, `check` still running when written). Its first push waited 14 minutes on a macOS sign-in dialog with nobody in the room; the sweep's launcher now tries a dry-run push before its start prompt. F-025 (protocol sweep; terse screen), FB-050. Load test for filming beside a video encode: with a 4K x264 encode on every core, ad5626, adf435x and am230x pass, but am230x (Record mode) took 401 s against 79 s without it; arm_itm was cut off by the test's own 540 s limit, no result. The Dock's USB dropped twice this evening (20:1x and 20:32); `bench ready` and `bench lines` pass after each replug.
+- 2026-12-25 (21:45, at the bench): the first filmed sweep (20:55) stopped at 21:30, 33 of 60 run (31 pass; aud as 4.1, dsi FB-051; this line first said 32 run, 30 pass: corrected 2026-12-26, QA F20): the laptop was on battery and hibernated; it woke at 21:40 on the charger with the run's processes still alive, which were stopped. Its 33 results, log and the dsi recording are kept under `captures/bench_1225/sweep_20261225_205552_film*`; the ledger has a hand-written fail row for it. The sweep starts again from the first protocol (`captures/bench/marathon.jsonl` is empty again). bench_marathon.md 4.2 written before the second take.
+- 2026-12-25 (22:50): the second filmed sweep (21:49 to 22:30; aff763c, f767d4f) is 31 pass, 29 fail on paper: rows 1 to 33 real (31 pass; aud, dsi as noted before it), rows 34 to 60 without a recording (FB-052, WaveForms left open). bench_marathon.md 4.3. Harness fixed and tested off the board (24 pass); the 27 rows are owed a run. The film is IMG_7255.MOV, 52:17, started 21:48:55.
+- 2026-12-25 (23:45): F-026. Harness: FB-053 (aud), the reset mark for dsi, seven_segment recorded 250 us before its trigger; all three pass on the board (23:36 to 23:38). The capture scripts end a WaveForms that does not close (it no longer closes on `-killapp` this evening, cause not known) after 6 s. The 27 rows without a recording, unfilmed: the first 12 pass; the run then stopped itself at sdcard_sd because a line I had just added to wf_capture_buf.sh wrote a script WaveForms could not parse when no position was asked for (fixed before any commit); resumed for the last 15.
+- 2026-12-25 (23:55): the 27 rows without a recording have all run on the board, unfilmed: 26 pass; seven_segment failed once ("J1": a state between two characters, caught by the 10 MS/s sampler's phase) and is now read as one bus that takes 3 samples to change (bench_marathon.md 4.4): 8 of 8 runs pass, 2 of those 8 recordings fail without it. aud, dsi and seven_segment pass together on the board (23:36 to 23:38). test_bench_marathon 14 pass. The third filmed sweep is next; expected 60 of 60.
+- 2026-12-26 (01:30): third filmed sweep (IMG_7256, 23:59 to 01:05): all 60 recorded in one take, 59 pass, flexray fail (FB-054, the harness's; bench_marathon.md 4.5). Rule fixed and tested; not yet on the board. The filmed result stays 59 of 60.
+- 2026-12-26 (10:40): before the fourth filmed sweep: take 3's rows kept as `sweep_20261225_235917_film/results_take3.jsonl`; board loaded, wire check passes; all 16 buffered rows and dsi pass on the board with FB-054's fix (17 of 17).
+- 2026-12-26 (10:45): from the hardware session: QA's list on branch `qa` (docs/QA.md, F12 to F19, F23 to F25) of damaged recordings the bench checks still pass; for the sweep F18 (a stuck TxEN, LDAC or chip select), F25 (jtag_master's IR/DR), F19 (28 rows' rate not judged), F14, F23. None is closed on fw yet; put to Ahan before the fourth take. F23 holds for this take by hand: `captures/bench/marathon.jsonl` is absent and the 10:30 rows went to a file of their own, now kept as `pre_take4_20261226_1030.jsonl` (they were only in a scratch folder: the hardware session's catch).
+- 2026-12-26 (afternoon): F-027, after the filming (Ahan's six items). QA's bench findings F12 to F25 closed in the checks (FB-055, FB-056); `check`'s one red test fixed (FB-057, 45983c0, whose message misspells the first red commit ffd79dc as "ffdc79d"); QA's F1 to F11 fixed, one commit a finding, each named (fe83027 to b65a3ea); the 10BASE-T jitter limit (9 ns against the standard's 13.5 ns) at every place PEERS.md says receive works; 8.2, 8.3, 8.5's LED version and 8.12 marked not run in BENCH 8.9, each section, VIDEO.md, FACTORY.md and docs/bench_1225.md; the D-108 review's firmware items (quickstart at 60 MHz and its progress line, PROTOCOLS.md's head and its list of the other firmware). The hardware session read e842d04 and found the model comparison leaving edges out (FB-058); rewritten the same afternoon (936bf76). It read that too and found a line could stop early at the end of a long recording (FB-059); closed the same evening. The filmed runs judged again without the board (6292519): no run's result changes; one row inside the second sweep, `aud`, was a fail on film and passes now (FB-053). Ahan ran 8.4 at 16:44, before I had said it was ready: fail at the first write, the harness's 17-byte message split in two pushes 22 ms apart (FB-061); fixed, to be run again. The hardware session's FB-060 (gl_sdf filter) fixed.
+
+- 2026-12-26 (evening, the board plugged in again): 8.4's steps tried on the board with the bench command's own calls, outside the ledger. The record now ends every write in its STOP (FB-061's fix holds), but took 35 s of the AD3's 40, and the comparison did not finish on recordings that long (FB-062): recordings 70 s, the CSV read by its changes, the idle time cut before sigrok. `bench lines`' check run by hand: all 16 lines OK. Then Ahan's run of 18:13, not filmed: pass (record 106 writes; the OLED's VCC pulled and put back; replay of 106 recordings, no underrun; the display as recorded; sigrok reads the same 106 transfers in both recordings, and they are the text written). The hardware session's flaky test fixed (FB-063). CI on 97e0794: test, docs, protocols, sigrok, latency green; check running. Local on the final tree: pytest tools/ 3328 passed, 134 skipped.
+- 2026-12-26/27 (night, at the bench, not filmed): F-028. **8.12, the USB keyboard on the Mac:** wired from a cut Apple cable (D+ green to J4-9 through breadboard row 2, D- white to J4-10 through row 12, 1 kOhm + 510 Ohm from 3.3 V to D-, the red 5 V wire taped back, into the Dell dock's hub); fail at 00:51 on the capture's own limit (FB-064), pass at 00:57: listed by macOS as a low-speed keyboard, TextEdit took the text (with a capital K at the start, which the Mac's sentence capitalisation would add; not proved by a run with it off), Caps Lock both ways, one IN transaction decoded with the host's ACK 7.98 bit times after Keyer. **8.14, the display at Fast-mode:** `fw/i2c_master.s` reworked by a blind agent for an exact rate (judge 68 of 68; 117 words): 396.8 kHz on the model at 50 MHz, 378.8 kHz measured on the display's bus, every write ACKed, the text on the screen (01:18, pass; first trial FB-067). **SPI target modes 0 to 3:** `fw/spi_slave.s -D SPI_MODE=n`, 91 words, judge 118 of 118, mode 0's 55 words unchanged; one limit that cannot be removed in firmware is in the file's header. **8.15, the board receiving:** the AD3's pattern generator plays what each judge's model sends (at most 2048 samples), 21 of 51 rows chosen on the model beforehand; 19 of 21 at 01:41 (two harness faults, FB-066), 21 of 21 at 02:02; `docs/bench_rx.md`. **8.13:** the 60 MHz bitstream (PLL, 77.4 MHz achieved) runs on the board: the bridge answers, and one 10BASE-T frame recorded on TX+ decodes with the right bytes and FCS, bit time 100.0125 ns by the AD3 (02:12, pass). A run into a real Ethernet port is open (Ahan decides; BENCH 8.13 lists what it needs). The receiver's jitter limit corrected to 8 ns in PEERS.md. FACTS_PROTOCOLS BN.1 to BN.9, KI, KS.
+- 2026-12-27 (03:35): the night's work is in ten commits, 35a74a2 to c5ab372 and this one. Checked on the final tree before the push: tools/test_*.py 1,990 passed (c5ab372's message says 2,009 for tools/: that figure counts the 19 of tools/peers twice), tools/judges 1,576 passed, tools/peers 19 passed, no failure; `cd test && make` 111 tests, 107 pass, 0 fail, 4 skipped; the two new RTL modules 2 of 2 and 4 of 4; the nine outside-core pairs that use `fw/i2c_master.s` or `fw/spi_slave.s` pass; the bridge simulation 3 of 3 (60 MHz) and 2 of 2 (50 MHz) at CPB=25. Master's last runs of check, test and docs are green (read 02:35). Not done: a frame into a real Ethernet port (Ahan decides); 8.12's wiring is still on the bench and comes off with him; the heartbeat of the 60 MHz build was not measured. The two judges' task sheets and hand-ins are kept in the factory's work folder as `f028-i2c_master` and `f028-spi_slave`.
+- 2026-12-27 (07:35): `check` on f7a3fef red (run 52083764458) on two tests of that commit that need sigrok-cli, which the job does not have (FB-071): they are skipped there and run in the `protocols` workflow's new step; `bench_rx.py` refuses a survey, a sweep or a judging without sigrok. The other runs of f7a3fef (test, docs, protocols, sigrok, latency) are green; `dayone` on 787df8e is FB-070. With /opt/homebrew/bin off the path, as `check` runs them: tools/test_bench_rx.py 16 passed, 2 skipped; with sigrok and KEYER_REQUIRE_SIGROK=1: 18 passed. The whole of tools/ with sigrok-cli hidden the same way, in five parts: 2,607 passed, 1,130 skipped, no failure (the red run had 2,555 passed, 2 failed, 1,178 skipped: the same 3,735 tests and the two new ones).
+- 2026-12-27 (afternoon, at the bench, not filmed): F-029, 10BASE-T into a real port. FACTS_PROTOCOLS BE.1 to BE.19 written first from fetched documents (UNH-IOL's test suite for the 802.3 figures, TI's application note and PHY datasheet, Gowin's datasheet for the pin). Coupling: 100 ohm in each line, nothing else. `tools/bench_ethport.py` and `bench 8.16` written and tried on the board without the cable (the link pulse and one frame on both lines, outside the ledger). Wiring from 14:47: the parts of 8.12 off, TX+ J4-5 to row 12 to 100 ohm to row 23, TX- J4-6 to row 2 to 100 ohm to row 10, the green pair of a cut T568B patch cable soldered to jumpers (white/green, pin 3, on row 23; green, pin 6, on row 10), the other pairs taped. **The run, 15:58 to 16:06, pass on the first attempt:** `en10` (the Dell dock's port, a Realtek RTL8153) reported `10baseT/UTP <full-duplex>`, active, before any frame was sent; tcpdump on `en10` wrote 5 of 5 frames, 60 bytes each, byte for byte as staged, 0 input errors; the AD3 at 100 MS/s holds frame 1 on TX+ and TX-, 64 bytes, FCS 69 52 F1 24 right, bit time 100.0000 ns, TX- the complement throughout. Not measured: the level at the port, the pulses' spacing, the time to link. The full-duplex report is not explained (BE.9 expects half). No firmware change; nothing in src/. `tools/test_bench_ethport.py`: 23 tests on the model. The bench is left on `keyer.fs`; the plug is out.
+
+### 2026-12-26: for the hardware session, what the merge of `fw` needs
+
+Written for the session that merges `fw` into `master` (HANDOFF's table
+"What is still missing for the move"). Everything here is on `fw`; I
+have not touched `master`, `src/`, `info.yaml` or docs/HANDOFF.md.
+
+**1. What is closed on `fw`, with the commit that names it.**
+
+| Item | Commits | State |
+|---|---|---|
+| QA F1 to F11 (firmware) | fe83027, d819fa4 (F1); 47ed1f7, b65a3ea (F2); daabfcb (F3, F11 links); 67be8d3 (F4); 64952e9 (F5); 17c438b (F6); bf5c17b (F7); ec2318f (F8, F11 literal); fc5d560, 64de304 (F9); aa301e4 (F10); 7bc5aff (F11 clock); 701ad34 (F11 version) | fixed; QA has not re-checked them |
+| QA F12 to F19, F23 to F25 (bench checks) | f551d73 (F12, F15); 2863e3b (F14); 55fdd86 (F13, F16, F17, F23); 6fc4819, then 936bf76 and the commit that carries FB-059 (F18, F19); e842d04 (F24); 85f311b (F25) | fixed; FB-055, FB-058, FB-059 |
+| QA F20, F21, F22 (bench records) | 4ba1ce9, b912fa1 | fixed; FB-056 |
+| `check` (test_video1_keeps_a_fail_and_goes_on) | 45983c0 | fixed; FB-057. The `check` run on the push that carries this entry is the one to read |
+| The 10BASE-T jitter limit where PEERS claims receive | 6f4ab87 (docs/PEERS.md only) | done on `fw`; four sentences for master's pages are in 4 below |
+| D-108's firmware items | f1879e6 (quickstart `flip --clock 60e6`, the progress line), d401c5f (PROTOCOLS.md) | done. The quickstart's default stays 12 MHz (the model runs it in a second or two; `--clock`'s help says so), so README's "runs the model at 12 MHz" is still true; `--clock 60e6` now ends CAUGHT. `--vcd FILE` chooses where the waveform goes |
+| Runs not made | b912fa1 | 8.2, 8.3, 8.5's LED version and 8.12 are "not run" on every page (Ahan, F-027); 8.4, not filmed: fail at 16:44 on the harness (FB-061), pass at 18:13 |
+
+**2. The merge itself.** You rehearsed it on master 60d823e (your
+message of 2026-12-26): seven files conflict, HANDOFF's five
+(`.gitignore`, `docs/GATELEVEL.md`, `docs/GL_SDF.md`, `test/tb.v`,
+`test/test_catalogue_pads.py`: master's side of the red team 15 fixes
+in the last two, and `fw`'s `SDF=` build) and two more,
+`site/playground/glue.py` and `site/playground/index.html` (QA F3 and
+F9 to F11 on `fw`; "learn" on master). `tools/keyerasm.py` (QA F8's
+`MAX_EXPR_CHARS = 400`) and `tools/build_site.py` (QA F1's sentence)
+merge clean. I have not merged master into `fw`, as you asked. After
+8be8e47 `fw` changed none of the seven: only `tools/bench_catalogue.py`,
+`tools/bench_replay.py`, `tools/evening.py`, `tools/gl_sdf.py`
+(FB-060, your finding), their tests, `tools/bench_marathon.py`,
+`tools/bench_record.py`, `tools/bench_rejudge.py`, docs/BENCH.md,
+docs/bench_1225.md, docs/bench_marathon.md, docs/FACTORY.md, this log
+and files under `captures/bench_1225/`. `fw` did not touch README.md,
+docs/SUBMISSION.md, docs/info.md or docs/VERIFICATION.md today.
+
+One thing for both branches, not fixed here: 477 tracked files carry
+this machine's folder path, most of them WaveForms' `.status` and `.js`
+files kept beside a run under `captures/bench_1225/` and
+`bench_results/`, and also WORKLOG.md and `.gitignore`. The commits
+that added them are pushed and are not rewritten; whether the tip is
+cleaned is Ahan's call.
+
+**3. How to cite the bench.** `docs/bench_1225.md` is the page (its top
+states the re-judge), BENCH 8.9 the table, `captures/bench_1225/` the
+logs, rows and edge-only recordings.
+
+- The sweep: the fourth filmed take (2026-12-26 10:50 to 11:57) passes
+  60 of 60. Cite it with the earlier takes: take 1 interrupted (33 run,
+  31 pass), take 2 had 27 rows without a recording (FB-052), take 3 was
+  59 of 60 (`flexray`, the harness's rule, FB-054).
+- What a pass means, since 936bf76: the row's own check (sigrok decodes
+  what was sent) and every line the chip drives as the golden model's,
+  edge for edge. "Every line as the model's" and "at the model's speed
+  to 0.5 %" may now be said; the limits are in bench_marathon.md 4.7
+  (a speed error under 0.5 %, a released line's rise up to 2 us late,
+  inputs, the first 64 cycles counted and not timed, and what the model
+  shares with the chip).
+- These 60 are the bench's list (bench_marathon.md 2), not tier 2's 60
+  (59 pass).
+- Judged again from the kept recordings with the final checks: take 4
+  60 of 60, 4,691,476 edges compared of the model's 4,691,488 inside
+  the recordings; take 3 59 of 60 as on film; take 2 32 of its 33
+  recorded rows (`aud` was a fail on film and passes: FB-053's harness
+  fault; the take stays a fail). Video 1's seven tests: each as on
+  film.
+- Your damaged recordings, on the commit that carries FB-059: the first set, 548 of 548 fail
+  by the comparison alone; the second, 2,126 of 2,135 (`plant.py` and
+  `plant2.py` as you wrote them, the first with its time limit raised
+  for the four long rows). The 9 that pass are the two limits you
+  named: an edge inside the first 64 cycles (`spi_master` 3, `lfast`
+  2) and a released line's rise inside its allowance (`sdcard_sd` 4).
+  So say "every edge in its place" of the edges after the first 64
+  cycles. All 60 undamaged rows compare every edge the model has inside
+  the recording but for 12 at the recordings' ends, which are counted.
+- The first run of a row with a long recording builds its model run
+  (about 200 million cycles, 8 minutes) into
+  `captures/bench/model_edges/`, which is git-ignored; `i2s`,
+  `tdm_audio`, `t55xx` and `em4305` take that long once on a new
+  machine. No test in `tools/` does it.
+
+**4. For master's own pages** (not edited on `fw`, to keep the merge
+clean; each is one sentence, numbers from PEERS.md section 2 only).
+Corrected 2026-12-27: the 9 ns in the four sentences below is wrong. It
+came from PEERS's sweep of three frames a point; your sweep of 20,000
+(`docs/RX_TOLERANCE.md`) loses 404 at 8.5 ns and none at 8 ns, and
+master's e4aa7a8 already states 8 ns on these pages. PEERS.md on `fw`
+now says 8 ns on each edge and keeps its own sweep as run.
+
+- README.md, where it says the 10BASE-T receiver works: "The 10BASE-T
+  receiver has a jitter limit of 9 ns in simulation, against the
+  standard's 13.5 ns (docs/PEERS.md, section 2)."
+- docs/SUBMISSION.md, at the functional claim for receive: "The
+  receiver has a jitter limit: in simulation it takes every frame with
+  up to 9 ns of jitter, against the standard's 13.5 ns (`docs/PEERS.md`,
+  section 2)."
+- docs/VERIFICATION.md, at the receive tests: "Its cases send frames at
+  nominal timing. With jitter the receiver has a limit: in simulation
+  it takes every frame up to 9 ns, against the standard's 13.5 ns
+  (`docs/PEERS.md`, section 2)."
+- docs/info.md, the serializer bullet and `eth_10bt_echo.s`'s row: the
+  same sentence.
+- `site/index.html` still carries the old sentence on the nandland SPI
+  slave (QA F1); the builder is fixed (d819fa4), so it changes when the
+  site is built again after the merge.
+
+**5. Not done, stated.**
+
+- 8.4 (capture and replay) is run, not filmed, and may be cited with
+  both runs: 2026-12-26 16:44 fail at its first write, the harness's
+  message split in two (FB-061); 18:13 pass, after the steps were tried
+  on the board (FB-062): 106 writes recorded by tile 1 and replayed
+  with no firmware running, the display back after its power was
+  pulled (Ahan's reading), and sigrok reading the same 106 transfers in
+  the AD3's recordings of the record and of the replay, which are the
+  text written. BENCH 8.9 and docs/bench_1225.md have both rows.
+- QA has not re-checked F1 to F25 as fixed.
+- The playground page was not opened in a real browser after F8 to
+  F11; its script is tested under Deno with a stand-in document. F11's
+  clock fix makes 55 programs fit the page's cycle limit where 27 did
+  (none dropped; of the 27 only `max72xx` changed, to its judge's
+  12 MHz). All 55, flip off and on, were run under Pyodide 314.0.8
+  (Python 3.14.2, in Deno) against the command line: 110 of 110 equal.
+- The `latency` workflow has not run on GitHub with F7's configuration
+  (NCORES=3 MEM512=1); locally its four tests pass and give
+  docs/latency_results.json byte for byte.
+- A Python integer literal such as `1<<20000` that reaches an error
+  message which prints it still words that message differently on
+  Python 3.11 and later than on 3.9 (seen while fixing F11; not in QA's
+  row).
+
+**6. Added 2026-12-27, after the night at the bench (F-028).**
+
+- New on `fw`, in files master does not have: `tools/bench_rx.py`,
+  `bench_i2c400.py`, `bench_eth60.py` and their tests,
+  `tools/judges/test_fwjudge_i2c_master.py` and
+  `test_fwjudge_spi_slave.py`, `test/test_i2c_master_rates.py` and
+  `test/test_spi_slave_modes.py` (neither is in the Makefile's module
+  list; each file's header has its command), `docs/bench_rx.md` and
+  `.json`, two WaveForms workspaces under `tools/wf/`, and
+  `fpga/tangprimer25k/keyer_tangprimer25k_pll60.v` with `sim_plla.v`.
+  Nothing under `src/`, `info.yaml` or `macro/`.
+- **`fw/i2c_master.s` is 117 words (139 before) and its default timing
+  changed:** one SCL period is now exactly CLK_HZ / 100 kHz (600 cycles
+  at 60 MHz, 500 at 50 MHz) where it was 3 x I2C_Q + 34 (634 and 532
+  cycles: 94.6 and 94.0 kHz). `-D I2C_HZ=400000` is new; `-D I2C_Q=` still
+  gives the old shape. Every recording made with it before 2026-12-27
+  (8.1, 8.4, 8.7, 8.8, 8.11 and the filmed tests that draw on the OLED)
+  was made with the 139 words; their checks read the bus with sigrok
+  and do not depend on the rate.
+- **`fw/spi_slave.s`** takes `-D SPI_MODE=0..3`; 91 words; with no `-D`
+  the first 55 words are the old file's.
+- Master's pages that still give the old figures, not edited on `fw`
+  where the merge would conflict: docs/info.md ("139 words"; "between
+  90 and 100 kHz at its default `I2C_Q`"; "SPI slave, mode 0"),
+  docs/VERIFICATION.md (the rows of `i2c_master.s`, 139, and
+  `spi_slave.s`, 55 and "mode 0 master"), README.md if it names the
+  modes. The sentence for each: "The I2C controller runs at 100 kHz or,
+  with `-D I2C_HZ=400000`, at 400 kHz (396.8 kHz on a 50 MHz clock),
+  never above the rate asked; the SPI target takes clock modes 0 to 3
+  (`-D SPI_MODE=`)", with docs/PROTOCOLS.md's table as the reference.
+- The bench, to cite beside the earlier runs: 8.12 (USB keyboard on the
+  Mac) fail 00:51 then pass 00:57; 8.14 (Fast-mode on the display)
+  pass, 378.8 kHz measured, not 400; 8.15 (the board receiving) 19 of
+  21 then 21 of 21, and only 21 of 51 rows are played at all
+  (`docs/bench_rx.md` lists the 30 that are not, with the reason); 8.13
+  the 60 MHz bitstream on the board, one frame decoded from TX+ by the
+  AD3. **No frame has gone into a real Ethernet port**: that run is
+  open, Ahan's decision. None of this was filmed.
+- The 8 ns correction is in item 4 above.
+- **Added 2026-12-27 afternoon (F-029): a frame has now gone into a real
+  Ethernet port.** BENCH 8.16, pass at 15:58 on the first attempt: the
+  Dell dock's port reported a link on Keyer's link pulses alone and
+  tcpdump on the Mac showed 5 of 5 frames, byte for byte; transmit only,
+  through two 100 ohm resistors, not a compliant 10BASE-T signal in level
+  or shape; receive on a real port is not shown. The sentence above
+  ("No frame has gone into a real Ethernet port") was true until then.

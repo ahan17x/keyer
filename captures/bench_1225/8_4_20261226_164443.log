@@ -1,0 +1,43 @@
+[16:44:43] take: not filmed
+[16:44:43] build: keyer-s5-97-g24b0e02 N=3
+[16:44:43] 8.4 (BENCH 8.4)
+[16:44:43] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[16:44:45] bridge: 0 of 3 bytes before the timeout
+
+[16:44:45] the board does not answer yet: loading it first
+
+[16:44:45] loading keyer.fs (keyer-s5-97-g24b0e02 N=3)
+[16:44:45] $ openFPGALoader -b tangprimer25k fpga/tangprimer25k/build/keyer.fs
+[16:44:45] [94mJtag frequency : requested 6.00MHz    -> real 6.00MHz   [0m
+[16:44:45] [94mParse file [0m[94mParse fpga/tangprimer25k/build/keyer.fs: [0m
+[16:44:45] [32mDone[0m
+[16:44:45] [32mDONE[0m
+[16:44:46] [94mErase SRAM [0m[94mLoad SRAM [0m[94mLoad SRAM: [[0m========================                          [94m] 47.45%[0m[94mLoad SRAM: [[0m================================================  [94m] 94.91%[0m[94mLoad SRAM: [[0m==================================================[94m] 100.00%[0m[32m
+[16:44:48] Done[0m
+[16:44:48] [32mDONE[0m
+[16:44:49] $ .venv/bin/python tools/keyerhost.py --serial /dev/cu.usbserial-20250303171 mcid
+[16:44:49] tiles 3 front end version 2
+[16:44:49] $ .venv/bin/python tools/bench_garageband.py ready
+[16:44:50] display: KEYER
+
+[16:44:50] step 1 of 4: tile 0 writes REPLAYED BY KEYER, tile 1 records every write
+[16:44:50] AD3: recording replay_rec, 40 s at 1 MHz
+[16:44:58] $ .venv/bin/python tools/bench_replay.py --serial /dev/cu.usbserial-20250303171 --clock 50e6 record REPLAYED BY KEYER
+[16:44:58] chip: 3 tiles, front end version 2
+[16:44:59] Traceback (most recent call last):
+[16:44:59]   File [35m"tools/bench_replay.py"[0m, line [35m356[0m, in [35m<module>[0m
+[16:44:59]     sys.exit([31mmain[0m[1;31m()[0m)
+[16:44:59]              [31m~~~~[0m[1;31m^^[0m
+[16:44:59]   File [35m"tools/bench_replay.py"[0m, line [35m342[0m, in [35mmain[0m
+[16:44:59]     recs = kh.run_sync(record(fe, h0, h1, payloads, bench.OLED_ADDR, clk, None, clk // 1000))
+[16:44:59]   File [35m"tools/keyerhost.py"[0m, line [35m136[0m, in [35mrun_sync[0m
+[16:44:59]     [31mcoro.send[0m[1;31m(None)[0m
+[16:44:59]     [31m~~~~~~~~~[0m[1;31m^^^^^^[0m
+[16:44:59]   File [35m"tools/bench_replay.py"[0m, line [35m152[0m, in [35mrecord[0m
+[16:44:59]     raise kh.KeyerError("write %d: %s" % (i, bad))
+[16:44:59] [1;35mkeyerhost.KeyerError[0m: [35mwrite 0: the recording ends with the bus held (pins 8): the STOP is missing[0m
+[16:46:25] AD3: captures/wf/replay_rec.csv saved
+[16:46:25] kept: 4 files in captures/bench_1225/8_4_20261226_164443/
+
+[16:46:25] 8.4 fail: record stopped
+[16:46:25] log: captures/bench_1225/8_4_20261226_164443.log

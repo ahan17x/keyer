@@ -31,8 +31,8 @@ GitHub (the `sigrok` workflow) and wherever sigrok-cli is installed.
 | 4 | Lockstep and host tests | the RTL against the golden model, every cycle from reset, all three tiles, with all host traffic mirrored; the host interface through the pads; the serializer unit bench without the model | 111 cocotb tests in 21 modules (`test` run 51370147465 on master 4969f4d: 107 passed, 4 skipped, 0 failed; the chip's own build, `make NCORES=3 MEM512=1`: 110 and 1); `test/ser_unit` | `cd test && make`; `bash test/ser_unit/run.sh` |
 | 5 | Formal | the RTL against properties stated from SEMANTICS, for all inputs | FIFO, pin unit, core (timer, control, thread select), capture and replay, serializer (stuffing, CRC, round trip, SPI master), crossbar (pass-through, sharing, non-interference) | `cd formal && yowasp-sby -f pins.sby && yowasp-sby -f fifo.sby && ./run_core_pdr.sh && yowasp-sby -f capture.sby && yowasp-sby --yosys yowasp-yosys -f ser.sby`; `yowasp-sby -f xbar.sby` |
 | 6 | Equivalence | a restructured core against the core it replaces | every flop input and output bit | `bash formal/equiv_core.sh GIT_REF` |
-| 6d | Netlist equivalence | the hardened gate-level netlist of a `gds` run against the RTL it was built from, the SRAM macros black boxes (D-104 1) | the freeze's netlist (`gds` run 51012864700): 4,952 of 4,952 netlist flops paired with RTL flops (4,904 by name, 48 by function), the RTL's other 160 flops proved duplicates synthesis merged; 15,312 of 15,312 points proved (every flop's data, clock and reset, 272 macro pin bits, 24 output bits, 160 merge obligations), FSM recoding proved separately; 5 planted bugs fail, a sixth (equivalent) edit passes. On GitHub the same counts (`lec` run 51331690151, 2026-12-23) | `bash formal/lec/run.sh NETLIST`; the `lec` workflow after every `gds` run |
-| 7 | Gate level | the hardened netlist (and the FPGA netlist) against the whole suite at the pads (lockstep included: the chip model checks all 24 output pads every cycle); a subset with the layout's delays at three corners and 60 MHz (7b) | until the freeze, the pads-only tests: 35 passed, 71 skipped of 106 (`gl_test`, `gds` run 51012864700). Now 109 of the 111 tests run on the netlist and all 109 pass, 2 cannot run there (reasons in section 7); with the layout's delays 13 of 13 pass at each of the three corners (`gl_full` run 51370192306 on that `gds` run) | `gl_test` job of the `gds` workflow; `.github/workflows/gl_full.yaml` (input `gds_run`); `bash fpga/alhambra2/sim.sh` |
+| 6d | Netlist equivalence | the hardened gate-level netlist of a `gds` run against the RTL it was built from, the SRAM macros black boxes (D-104 1) | the freeze's netlist (`gds` run 51012864700): 4,952 of 4,952 netlist flops paired with RTL flops (4,904 by name, 48 by function), the RTL's other 160 flops proved duplicates synthesis merged; 15,312 of 15,312 points proved (every flop's data, clock and reset, 272 macro pin bits, 24 output bits, 160 merge obligations), FSM recoding proved separately; 5 planted bugs fail, a sixth (equivalent) edit passes, and 32 of QA's wrong designs are refused before the proof (`lec` run 51929305443, 2026-12-26) | `bash formal/lec/run.sh NETLIST`; the `lec` workflow after every `gds` run |
+| 7 | Gate level | the hardened netlist (and the FPGA netlist) against the whole suite at the pads (lockstep included: the chip model checks all 24 output pads every cycle); a subset with the layout's delays at three corners and 60 MHz (7b) | until the freeze, the pads-only tests: 35 passed, 71 skipped of 106 (`gl_test`, `gds` run 51012864700). Now 109 of the 111 tests run on the netlist and all 109 pass, 2 cannot run there (reasons in section 7); with the layout's delays 13 of 13 pass at each of the three corners (`gl_full` run 51659526282 on that `gds` run; three planted faults fail as they must) | `gl_test` job of the `gds` workflow; `.github/workflows/gl_full.yaml` (input `gds_run`); `bash fpga/alhambra2/sim.sh` |
 | 8 | Mutation | the test suite and the proofs against single-line faults in the RTL | the freeze campaign, on `rtl-freeze`'s RTL (2026-12-23): 3,478 mutants, 3,340 killed, 0 survived; 135 equivalent (63 proved by Yosys, 72 on a written reason, 28 of those rows with a reset-sequence miter proof from an earlier campaign on the same line); 3 do not compile. The keyer-s0 copies other than its core are not mutated (keyer-s0's tile: `formal/legacy_s0/make.sh --check` regenerates them from the tag and `equiv.sh` proves the tile equivalent to it). Before it, the single-tile campaign on master 7c6629b (2026-12-11): 2,118 mutants, 2,021 killed, 97 equivalent | the `mutation` workflow; `python3 tools/mutate.py run --only ID,... -j 4`; `python3 tools/mutate.py prove-equivalents docs/mutation_full.jsonl` |
 | 9 | Static firmware timing | every `WAITD` of every program against the slots the program can spend before it, on all paths | 38 `WAITD` sites in the 12 programs of 2026-10-05; today all 129 `fw/*.s` pass at 60 MHz with no timing fault, where 77 waits in 38 programs that the check cannot bound (a computed jump, a wait on the host or the peer) carry a written reason (`; timing:`) in place of a bound; QA's count on the firmware branch, 124 programs at 60 and 50 MHz (NUMBERS PG2; `eth_10bt_tx.s` refuses 50 MHz by design) | `python3 tools/keyerasm.py fw/NAME.s --check-timing` |
 | 10 | sigrok decode | the waveforms at the pads, read by sigrok's own protocol decoders, against what the test or the firmware meant to send | 12 recordings and one line the script makes, 14 cases, 24 checks (`sigrok` run 50898529605): UART, the host SPI, SPI master and slave, I2C master and slave, I2C and CAN between two tiles, JTAG, SWD, PS/2, WS2812, USB low speed, and MIDI on a line the script makes; 10BASE-T has no sigrok decoder | `KEYER_SIGROK_DIR=$PWD/sigrok_out make -C test`; `bash scripts/sigrok_decoders.sh DIR`; `python3 scripts/sigrok_check.py sigrok_out --decoders DIR` |
@@ -68,11 +68,11 @@ afterwards) and why layer 4 exists.
 
 | Firmware | Words | Model (knows only the protocol) | Cases |
 |---|---|---|---|
-| `uart.s` | 37 | 8N1 decoder and stimulus with baud error | 6 |
+| `uart.s` | 43 | 8N1 decoder and stimulus with baud error | 6 |
 | `spi_master.s` | 31 | SPI mode 0 slave | 6 |
-| `i2c_master.s` | 139 | 24Cxx-style slave with clock stretching | 6 |
+| `i2c_master.s` | 117 | 24Cxx-style slave with clock stretching; the bus times of 100 and 400 kHz in its judge (`tools/judges/test_fwjudge_i2c_master.py`, 68 tests) | 6 |
 | `capture_demo.s` | 17 | the same I2C slave, twice | in layer 4 |
-| `spi_slave.s` | 55 | SPI mode 0 master: set-up and hold of MISO, MISO off the bus when deselected, aborts | 20 |
+| `spi_slave.s` | 91 | SPI mode 0 master: set-up and hold of MISO, MISO off the bus when deselected, aborts; modes 0 to 3 in its judge (`tools/judges/test_fwjudge_spi_slave.py`, 118 tests) | 20 |
 | `i2c_slave.s` | 86 + 2 per data byte | I2C master: START/STOP rules, stretching with a limit, ACK bookkeeping | 36 |
 | `jtag_master.s` | 67 | IEEE 1149.1 TAP: 16-state controller, IR, IDCODE, BYPASS, set-up/hold, arbitrary power-up state | 89 |
 | `swd.s` | 117 | ADIv5 SW-DP target: dormant start, line reset, select sequence, request parity, ACK, turnarounds, contention | 29 |
@@ -348,8 +348,40 @@ The `lec` workflow (`.github/workflows/lec.yaml`) runs the check and the
 mutants, one job each, after every successful `gds` run (`workflow_run`,
 FACTS G5) and by hand with a run id; it reads the netlist from the run's
 `tt_submission` artifact and the RTL at the commit in its
-`commit_id.json`, which must equal the run's head commit. It has not run
-on GitHub yet (it starts once merged to master).
+`commit_id.json`, which must equal the run's head commit.
+
+**After QA's red team 14 (D-110, BUGS 193 to 195).** Seven wrong designs
+passed the check as it was on 2026-12-23. Structural checks now run before
+the proof and refuse them; `formal/lec/README.md` has the table and what is
+still not covered. `lec` run 51659445477 (2026-12-24, on the same `gds`
+run, checks as of 83cb247): 4,952 of 4,952 netlist flops paired, 15,312 of
+15,312 points proved, EQUIVALENT; `commute` passes, `invert`, `swap`,
+`reset` and `reroute` fail the proof, `cut` is now refused earlier
+(undriven net); QA's seven:
+
+| Design | Refused as |
+|---|---|
+| `qa_short_q`, `qa_short_d` (a second driver on a flop's output, on its data net) | multiply driven net |
+| `qa_own_model` (a cell model in the netlist file) | netlist defines a module |
+| `qa_rtl_undriven` (an undriven RTL wire) | undriven net |
+| `qa_rtl_simonly` (code synthesis alone reads) | SYNTHESIS |
+| `qa_rtl_sens` (an incomplete sensitivity list) | event list |
+| `qa_rtl_define` (a define in the configuration) | config key |
+
+**After QA's red team 19 (P2b, BUGS 201).** 18 of 30 new wrong designs
+passed those checks: the same faults written another way (a `wand` net, a
+pin at z, a bus one net short). The netlist must now have the one form the
+freeze's has, cells and SRAMs joined by one-bit wires
+(`formal/lec/netlist_form.py`), and the RTL rules are stricter. `lec` run
+51929305443 (2026-12-26, the same `gds` run, checks as of 30633fa): the
+same counts, 15,312 of 15,312, EQUIVALENT; `commute` passes and the five
+planted bugs fail as before; the seven above and 25 designs of the new
+round are refused, each for its class. The others, and what catches or
+excuses them, are listed in `formal/lec/plant_qa2.py`; one, a function that reads module signals, is
+still accepted (`formal/lec/README.md`).
+
+The first GitHub run, 51331690151 (2026-12-23, before these checks), had
+the same counts.
 
 Found: no difference between the netlist and the RTL. Would miss: the
 macros' insides; anything the cell models get wrong in the same way the
@@ -370,8 +402,8 @@ result: synthesis, place and route, and this simulation; that bitstream
 has not run on a board (D-035). The Tang Primer 25K build
 (`fpga/tangprimer25k`) has: the single-tile chip frozen on 2026-12-11
 ran there on 2026-12-14 and 2026-12-15 (`docs/BENCH.md` sections 2 and
-4); the three-tile chip is built for it and its bench runs are not yet
-done (BENCH section 8).
+4), and the frozen three-tile chip from 2026-12-24 to 2026-12-27
+(`docs/bench_1225.md`, BENCH section 8).
 
 Found: two faults of the test configuration on the first run (a missing
 primitive file, power pins the netlist does not have; docs/AREA.md), none
@@ -432,7 +464,11 @@ this flat netlist and then aborted (FACTS V3). The test clock is 16.666 ns
 and read the pads at the test clock's edge, so the DUT is clocked on the
 test clock delayed by a fraction of the period, which gives input-pad
 paths that fraction and output-pad paths the rest; the script times its
-own delays and picks the split that leaves both the same margin. Its path
+own delays and picks the split that leaves both the same margin. It
+refuses an SDF that is not the corner asked for, that holds an entry it
+cannot read, or that leaves a connected pin without a wire delay (QA's
+P3b, BUGS 199; until 2026-12-26 it left out 191 to 198 of the 108,309 wire
+entries, all 0.000 ns, or 0.001 ns on constant nets). Its path
 report on the freeze's layout (ns; register times relative to the
 register's own clock pin):
 
@@ -468,8 +504,16 @@ audit); at 1.25 it passed before the audit existed. The subset
 Locally (this Mac): `test_lockstep_alu_and_branches` passes at all three
 corners; the whole subset, 13 tests, passes at each corner: 13 of 13 at
 fast, typ and slow (the n3 test 38 min at slow). On GitHub, `gl_full`
-run 51370192306 on `gds` run 51012864700: 13 of 13 at each corner. Would
-still miss:
+run 51659526282 on `gds` run 51012864700 (2026-12-24): 109 of 109 without
+delays, 13 of 13 at each corner, nothing skipped or errored; the earlier
+run 51370192306 gave the same counts before red team 15's fixes (BUGS
+196). Its controls: the IRQ pad floating fails at cycle 0, a stuck
+program counter bit and the slow corner's delays doubled both fail
+`test_lockstep_alu_and_branches` at cycle 37,627, and `sdf_delays.py`
+refuses an SDF whose flops have no delay (4,952 outputs) and the doubled
+delays (a path does not fit the clock). Would still miss:
+a path that misses the clock but that no test in the subset exercises
+(a late path shows at a pad when a test uses it, not otherwise);
 anything outside the subset at speed, and timing checks inside a cell
 (setup and hold windows are not modelled: only the path delays are; STA
 covers both, docs/AREA.md).
@@ -1065,15 +1109,17 @@ so.
 
 ## What no layer covers yet
 
-- Real devices: no fabricated chip exists, and the three-tile chip has
-  not run on a board. The FPGA build of the earlier single-tile chip
-  (frozen on 2026-12-11) ran on a Tang Primer 25K on 2026-12-14 and
-  2026-12-15 with real peers (self-test, an OLED, LEDs, a buzzer, a song
-  recorded and checked; `docs/BENCH.md` sections 2 and 4); the three-tile
-  chip's bench runs are written and not yet done (BENCH section 8). The
-  Alhambra II build (`fpga/alhambra2/`) is a synthesis and
-  post-synthesis-simulation result only. Every protocol claim rests on the
-  protocol models of layer 3.
+- Real devices, mostly: no fabricated chip exists. The three-tile chip ran
+  as an FPGA build on a Tang Primer 25K at 50 MHz from 2026-12-24 to
+  2026-12-27 (BENCH section 8, `docs/bench_1225.md`). Its real peers were
+  an OLED, an LED stick, a buzzer and a Mac (USB, through a hub); the
+  sweeps of 60 protocols sent and 21 rows received had a logic analyser at
+  the other end, which records or plays a fixed pattern and does not react.
+  A 60 MHz build sent five frames into a dock's Ethernet port, which
+  received all five (BENCH 8.16). The Alhambra II build
+  (`fpga/alhambra2/`) is a synthesis and post-synthesis-simulation result
+  only. Beyond those runs, the protocol claims rest on the protocol models
+  of layer 3.
 - The host interface and the top level have no formal properties; they
   rely on layers 4, 7 and 8.
 - The lockstep comparison trusts the mirroring of host effects; a fault in
@@ -1086,8 +1132,11 @@ so.
   setup at all three corners at 60 MHz, and no max slew or max cap
   violation, are part of the merge rule, but no on-chip clock or pad
   timing has been measured (no silicon).
-- USB and 10BASE-T are checked against protocol models only: no USB host,
-  hub, PHY or link partner has seen these waveforms, and the electrical
-  layer (levels, edge rates, the transformer) is outside the simulation.
+- USB and 10BASE-T are checked against protocol models and, on the FPGA,
+  against one real peer each: a Mac took the USB keyboard through a hub
+  (BENCH 8.12), and a dock's Ethernet port took five transmitted frames
+  through two resistors (BENCH 8.16). 10BASE-T receive has met no real
+  link partner. The electrical layer (levels, edge rates, the transformer)
+  is outside the simulation and was not measured at the port.
   USB low speed is also read by sigrok's decoders (layer 10); 10BASE-T has
   no third-party decoder in sigrok (FACTS M43).
