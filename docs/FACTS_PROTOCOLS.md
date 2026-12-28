@@ -6678,3 +6678,46 @@ Internet Archive's address for it holds a redirect page only. Nothing below rest
 | KR23.25 | Stuffing covers the FCS | encoder, decoder | SKR23.2 5.2 | "(including the last 5 bits of the FCS)" | verified |
 | KR23.26 | Edge and rate tolerances (0.06 bit, 1%; peers 0.5%, 200 ns) | timing | none | none: the book gives a nominal cell only | unverified: the sheet's own numbers |
 | KR23.27 | RXD reads 1 while nobody drives; the pulse is a 0 | pins, pulse | none | none: the book leaves the undriven level open | unverified: the sheet's own model of the transceiver |
+
+## Round 2 order 24: `l3bus`
+
+All sources fetched with plain curl; page numbers are those printed on the page
+(the same as the PDF page for SKR24.1).
+
+### Sources
+
+| Id | Document | URL | sha256 prefix | Fetched |
+|---|---|---|---|---|
+| SKR24.1 | UDA1341TS Economy audio CODEC for MiniDisc, product specification, 2002 May 16, Philips/NXP (the registered primary source) | https://www.nxp.com/docs/en/data-sheet/UDA1341TS.pdf | `36d80e6ee7073f03` | 2026-12-28 (copy in `sources/B/l3bus.pdf`) |
+| SKR24.2 | UDA1344TS Low-voltage low-power stereo audio CODEC with DSP features, 2001 Jun 29, Philips/NXP | https://www.nxp.com/docs/en/data-sheet/UDA1344TS.pdf | `27e013dd59aa9382` | 2026-12-28 |
+| SKR24.3 | UDA1352TS 48 kHz IEC 60958 audio DAC, preliminary specification, 2002 Nov 22, Philips/NXP | https://www.nxp.com/docs/en/data-sheet/UDA1352TS.pdf | `fc21ec5806a804f6` | 2026-12-28 |
+| SKR24.4 | Linux 2.6.27, `sound/i2c/l3/uda1341.c` (secondary: a driver, not a Philips document) | https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/sound/i2c/l3/uda1341.c?h=v2.6.27 | `6a7cfc17380d10f1` | 2026-12-28 |
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| KR24.1 | Three lines: L3MODE and L3CLOCK are inputs of the device, L3DATA is input and output | pins | SKR24.1 ch. 6, p. 5 | "L3-bus data input and output" | sourced |
+| KR24.2 | Data goes both ways: programming in, peak level out | role | SKR24.1 7.18, p. 11 | "Data transfer can be in both directions" | sourced |
+| KR24.3 | An address command is L3MODE low with 8 clock pulses and 8 bits | framing | SKR24.1 7.19, p. 11 | "L3MODE being LOW and a burst of 8 pulses on L3CLOCK" | sourced |
+| KR24.4 | Transfers are bytes; a byte is stored after its eighth bit; the selection stays until the next address command | framing, cut bytes, selection | SKR24.1 7.20, p. 11 | "stored in the UDA1341TS after the eighth bit of a byte has been received" | sourced |
+| KR24.5 | Bits 7 to 2 are the device address, bit 7 the MSB; 000101; another address deselects | selection | SKR24.1 7.19, p. 11 | "The address of the UDA1341TS is 000101." | sourced |
+| KR24.6 | Bits 1, 0: 00 DATA0, 01 DATA1 (peak level read-out), 10 STATUS, 11 not used | transfer types | SKR24.1 Table 4, p. 12 | "peak level value read-out (information from UDA1341TS to microcontroller)" | sourced |
+| KR24.7 | Least significant bit first | bit order | SKR24.1 Fig. 5 and 6 (BIT 0 first, BIT 7 last); in words SKR24.2 p. 11 | "Information transfer via the microcontroller bus is LSB first" | sourced |
+| KR24.8 | L3CLOCK and L3MODE rest high | idle levels, clock phase | SKR24.1 Fig. 5, 6, 7, pp. 12, 13 | figure labels "L3MODE", "L3CLOCK" (both drawn high before and after) | sourced (figure) |
+| KR24.9 | L3DATA set-up and hold are measured from L3CLOCK's rising edge | sampling edge | SKR24.1 Fig. 5, 6, pp. 12, 13 | figure labels "tsu(L3)DA", "th(L3)DA" (arrows at the rising edge) | sourced (figure) |
+| KR24.10 | In a peak read-out the line is low at clock 1, PL0 to PL5 stand at the rising edges of clocks 2 to 7, and it is low at clock 8; bits change after falling edges, fully drawn 43 of 120 units (500 ns) after the edge, about 180 ns | read-out frame and output delay | SKR24.1 Fig. 6 "L3DATA read", p. 13 | figure labels "PL0 PL1 PL2 PL3 PL4 PL5" | frame: sourced (figure). The 180 ns: unverified (no printed number; the figure is not to scale) |
+| KR24.11 | Data bytes of one transfer are separated by a low pulse of L3MODE without clocks; every window starts at BIT 0 | halts | SKR24.1 Fig. 6 and 7, p. 13 | "Multibyte transfer." | sourced (figure); that a cut byte leaves no bits behind after a halt: unverified (inferred) |
+| KR24.12 | L3CLOCK cycle at least 500 ns | rate | SKR24.1 ch. 12, p. 26 | "Tcy(CLK)(L3) L3CLOCK 500" | sourced |
+| KR24.13 | L3CLOCK high at least 250 ns, low at least 250 ns | rate | SKR24.1 ch. 12, p. 26 | "L3CLOCK HIGH time 250", "L3CLOCK LOW time 250" | sourced |
+| KR24.14 | L3MODE set-up and hold, addressing mode, at least 190 ns | mode to clock | SKR24.1 ch. 12, p. 26 | "L3MODE set-up time addressing mode 190" | sourced |
+| KR24.15 | L3MODE set-up and hold, data transfer mode, at least 190 ns | mode to clock | SKR24.1 ch. 12, p. 26 | "L3MODE hold time data transfer mode 190" | sourced |
+| KR24.16 | L3DATA set-up at least 190 ns | data window | SKR24.1 ch. 12, p. 26 | "L3DATA set-up time data transfer and addressing mode 190" | sourced |
+| KR24.17 | L3DATA hold at least 30 ns | data window | SKR24.1 ch. 12, p. 26 | "L3DATA hold time data transfer and addressing mode 30" | sourced |
+| KR24.18 | L3MODE halt at least 190 ns | halts | SKR24.1 ch. 12, p. 26 | "L3MODE halt time 190" | sourced |
+| KR24.19 | Digital outputs are driven to both levels | push-pull rule | SKR24.1 DC characteristics, "Digital output pins", p. 23 | "HIGH-level output voltage IOH = −2 mA" | sourced (that L3DATA is among these pins: inferred) |
+| KR24.20 | The peak value is held until read, then reset; 000000 is minus infinity | empty queue gives 0 | SKR24.1 7.13, p. 8; Table 34, p. 21 | "After read-out the peak level registers are reset." | sourced |
+| KR24.21 | The clock is also limited to 64fs (2.05 MHz at 32 kHz, 2.8 MHz at 44.1 kHz), so 500 ns governs at the usual rates | rate | SKR24.1 7.20, p. 11 | "The maximum input clock and data rate is 64fs." | sourced |
+| KR24.22 | DATA0 byte 11000101 sets extended address 101 | vector 0xC5 | SKR24.1 Table 17, p. 17 | "EA = extended address (3 bits)" | sourced |
+| KR24.23 | A later L3 chip has 0 to 50 ns from the falling clock edge to read data, and 0 to 50 ns from L3MODE's fall to release | context for the 180 and 190 ns | SKR24.3 ch. 16, p. 43; Fig. 16, p. 45 | "L3DATA delay time in data transfer mode 0 − 50" | sourced, another chip: not a limit of the UDA1341TS |
+| KR24.24 | The Linux driver uses the byte it reads directly as an index into a 64-entry peak table, which fits PL0 on clock 1, not Fig. 6 | doubt on KR24.10 | SKR24.4, `snd_uda1341_proc_read` | "peak = snd_uda1341_codec_read(clnt, UDA1341_DATA1);" | secondary, conflicts with SKR24.1 Fig. 6; the figure wins |

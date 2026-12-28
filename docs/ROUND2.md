@@ -364,10 +364,10 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 <!-- counts -->
 | Count | |
 |---|---|
-| Protocols worked | 23 of 40 |
-| Passed on the first try, as it landed | 20 |
-| First hand-in passes once a faulty judge is corrected | 22 |
-| Passed after fixes | 22 |
+| Protocols worked | 24 of 40 |
+| Passed on the first try, as it landed | 21 |
+| First hand-in passes once a faulty judge is corrected | 23 |
+| Passed after fixes | 23 |
 | Not passed, by reason | rate 1 |
 <!-- /counts -->
 
@@ -403,7 +403,7 @@ in the notes under the table.
 | 21 | 33 | `e1_hdb3` | pass | pass | 1 |  | 436 / 436 | pass |  |  |
 | 22 | 58 | `iso14443a` | pass | pass | 1 |  | 256 / 256 | pass |  |  |
 | 23 | 67 | `localtalk` | pass | pass | 1 |  | 329 / 329 | pass |  |  |
-| 24 | 66 | `l3bus` |  |  |  |  |  |  |  |  |
+| 24 | 66 | `l3bus` | pass | pass | 1 |  | 52 / 52 | pass |  |  |
 | 25 | 53 | `iec1107` |  |  |  |  |  |  |  |  |
 | 26 | 110 | `xpressnet` |  |  |  |  |  |  |  |  |
 | 27 | 93 | `sgpio` |  |  |  |  |  |  |  |  |
@@ -459,6 +459,12 @@ it is complete. `iso14443a`, order 22: the pool names the reader-to-card
 ("PCD to PICC") baseband. Keyer is the card: it receives that signal and
 answers it, with the card's states, anticollision, parity, CRC and answer
 time. The catalogue's `miller` already sends the same line code.
+
+Note on `l3bus`, order 24: the UDA1341TS data sheet prints no limit for how
+soon the device's bit must follow the clock. The judge's 180 ns is read off
+its figure 6, which is not to scale, and is marked unverified. The firmware
+takes 8 cycles (133 ns at 60 MHz, 160 ns at 50 MHz, by its writer's
+measurement). A later Philips chip gives 50 ns, which this firmware misses.
 
 ## 8. What the failures say about the chip
 

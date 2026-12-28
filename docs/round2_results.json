@@ -403,5 +403,20 @@
   "judge_sha256": "f6edd814ff34e112",
   "fw_sha256": "c5a8dccb8dab754c",
   "note": "tile 0 only"
+ },
+ {
+  "order": 24,
+  "id": "l3bus",
+  "pyid": "l3bus",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "52 / 52",
+  "rtl": "pass",
+  "runs": 31,
+  "judge_sha256": "9394c5f70072d4dd",
+  "fw_sha256": "e07a52846ed6bb7f",
+  "note": "output delay of 180 ns read off a figure, no printed number"
  }
 ]
