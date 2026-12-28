@@ -402,8 +402,8 @@ def build(base):
     w("<p>One core sends a frame, a second core flips exactly one bit of it on the way out through the "
       "crossbar, and the third records the clean and the broken copy side by side. Then the protocol's "
       "own decoder (sigrok) reads both. Either it notices (<em>caught</em>), or it reads a different "
-      "message and says nothing (<em>silent</em>). A silent row says the protocol has no check that "
-      "covers that bit: the wire was wrong and nothing on it could tell. The results are in "
+      "message and says nothing (<em>silent</em>). A silent row says the decoder noticed nothing: in "
+      "most of them the protocol has no check that covers that bit, in four the check never ran or the decoder shows it without checking it. The results are in "
       "<a href=\"#faults\">the fault matrix</a> below.</p>\n")
 
     w("<h2>Try it</h2>\n<p><a href=\"playground/\">The playground</a> runs the repository's own "

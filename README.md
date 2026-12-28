@@ -107,15 +107,15 @@ for IHP's 130 nm CMOS5L process through Tiny Tapeout, in 8x4 tiles.
   driven push-pull. The owning core can invert chosen bits on the way, so
   the chip can sit in the middle of a point-to-point line and flip a UART
   bit. On a shared bus such as I2C a third core can break a transfer
-  instead, as a faulty device would (holding SDA low through an address
-  bit gives a NACK for addresses from 0x40 up). Outputs can also be looped
+  instead, as a faulty device would (holding SDA low through the first
+  address bit gives a NACK for addresses from 0x40 up). Outputs can also be looped
   back as inputs.
 - **Capture and replay.** Each core can record four pins at a time as
   timestamped edges in its program memory (up to 511 on core 0, 255 on
   cores 1 and 2, less the firmware's words) and play them back, which makes
   the chip a small logic analyser and waveform generator. Capture uses the
-  memory in the slots of an idle thread, so the core being recorded runs
-  one thread.
+  memory in the slots of an idle thread, so the core that records runs
+  one thread; the core it records can run both.
 - **A serializer** in each core does the bit level of low-speed USB (NRZI,
   40 clocks a bit at 60 MHz) and 10BASE-T (Manchester, 3 clocks a
   half-bit), with their CRCs (CRC-5, CRC-16 and CRC-32) in hardware. On
@@ -277,8 +277,6 @@ What has not been done, plainly:
   all passing; two cannot run there, for the reasons in
   [docs/VERIFICATION.md](docs/VERIFICATION.md) section 7), and there the pads
   are compared, not the registers inside.
-- **Untested at the limit.** The host SPI clock is specified up to clk/8,
-  but no test runs it at exactly clk/8.
 - **Proof with one assumption.** The proof that cores 1 and 2 equal the
   earlier core, with one fix, assumes that no host PC write lands in
   the cycle the other thread starts that thread
@@ -347,7 +345,7 @@ were used. -->
 | `scripts/` | `check_all.sh` and the scripts behind the workflows (hardening report, power-grid and DRC checks). |
 | `synth/` | Yosys area estimates. |
 | `fpga/` | The FPGA builds ([docs/BENCH.md](docs/BENCH.md) is the bench record). |
-| `site/` | The browser playground. |
+| `site/` | The project's web page and the browser playground. |
 | `docs/` | The datasheet, the ISA, the contract, the protocol list and the protocol pool ([heldout.md](docs/heldout.md), [catalogue.md](docs/catalogue.md)), the bit-flip matrix ([faults.md](docs/faults.md)), verification, the external facts with their sources, decisions and the bug ledger. |
 
 `bash scripts/check_all.sh` runs every check except mutation testing,

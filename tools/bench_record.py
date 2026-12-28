@@ -269,8 +269,10 @@ def page():
             JUDGED.get(e["run"], "") + ((" (build %s)" % e["build"]) if e.get("build") else ""), e["result"],
             ((": " + e["why"].replace("|", "/")) if e.get("why") and e["result"] != "pass" else "") +
             ((" (note added after the run: %s)" % e["annotation"].replace("|", "/")) if e.get("annotation") else ""),
-            os.path.basename(log), log + (".gz" if os.path.isfile(os.path.join(ROOT, log)) and
-                                          os.path.getsize(os.path.join(ROOT, log)) > BIG else "")))
+            os.path.basename(log), log + (".gz" if (os.path.getsize(os.path.join(ROOT, log)) > BIG
+                                                   if os.path.isfile(os.path.join(ROOT, log)) else
+                                                   log and os.path.isfile(os.path.join(ROOT, log + ".gz")))
+                                          else "")))
     lines += ["", "A run stopped by hand writes no row; the one such run with a log (20:36) has a row written "
               "from its log on 2026-12-26.",
               "", "## Not run", "",

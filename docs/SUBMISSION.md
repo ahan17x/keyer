@@ -74,8 +74,8 @@ edited and played back at the device, or played back at the chip's own
 firmware under test.
 
 **Two-thread deadline timing with timeouts.** Each thread
-has a tick timer with a deadline register: `WAITD k` waits until the timer
-reaches the deadline and advances it by k ticks, so one `WAITD 1` per bit
+has a tick timer with a deadline register: `WAITD k` waits until k
+ticks after the last deadline and makes that the new deadline, so one `WAITD 1` per bit
 puts every bit edge on the tick grid however many instructions the loop
 has, and a loop that runs late catches up without losing a tick or
 shifting the phase. Every pin and FIFO wait, and four of the serializer's,
@@ -185,7 +185,7 @@ that reproduces its numbers; the counts below are those of this tree
   bit-serial reference, a transmitter into a receiver delivers the byte
   and a good verdict, the SPI master's every edge) and the crossbar
   (pass-through latency, a shared pin never driven high, no path between
-  tiles but the pads).
+  tiles but the pads and the loopback).
 - Equivalence and lineage: a restructured core is proved with Yosys to
   have the same flops as the core it replaces and, from equal state and
   inputs, every flop input and output equal. Each stage of the
@@ -231,8 +231,8 @@ that reproduces its numbers; the counts below are those of this tree
   static timing check (QA's T1, T2) and change no verdict on the shipped
   firmware.
 
-Every bug found by any layer is a row in `docs/BUGS.md` (196 rows, ids 1
-to 210: 10 in the RTL, found by review against the contract,
+Every bug found by any layer is a row in `docs/BUGS.md` (197 rows, ids 1
+to 211: 10 in the RTL, found by review against the contract,
 by a lockstep test, by the model's author questioning the spec, by a
 sequential equivalence proof, by the lineage comparison, by counting flops
 and by the QA red team; the rest in the contract, the firmware, the models,

@@ -205,7 +205,7 @@ above. The full map is in `docs/isa.md` sections 6 and 6a.
 Three rules a board or a host program can rely on: MISO is 0 at all times
 except while a read data byte is being shifted out (after reset, between
 transactions, during every command byte and during writes), so the line can
-be shared or probed; no transaction may be in progress when reset is
+be probed, but not shared: `uo[0]` is an output that is always driven; no transaction may be in progress when reset is
 released (CS_n high from two clock cycles before `rst_n` rises; the host
 driver `tools/keyerhost.py` parks the SPI pins around every reset it makes
 and refuses a reset inside a transaction); and a `PINS` read returns the
