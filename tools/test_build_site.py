@@ -373,7 +373,7 @@ def test_red_team_equals_qa_md():
     assert v["qa_rt_findings"] == len(found)
     # the status block lists the same findings
     status = " ".join(status_block(lines))
-    listed = re.search(r"Red team:\s+\d+ attempts \(([^;]+) found;", status).group(1)
+    listed = re.search(r"Red team:\s+\d+ attempts .*?\(((?:[HS]\d+[a-z]?(?:, )?)+) found;", status).group(1)
     assert sorted(found) == sorted(s.strip() for s in listed.split(","))
     linked(v["qa_rt_n"])
     linked(v["qa_rt_tests"])
