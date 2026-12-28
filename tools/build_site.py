@@ -341,9 +341,11 @@ def gather():
     v["qa_rt_n"] = Fact(qa, rt[-1][0], len(rt))
     n, m = qa.match(r"^Open bugs: (?:chip )?(none)\b")
     v["qa_open"] = Fact(qa, n, m.group(1))
-    n, m = qa.match(r"^\s+(\d+) settled in the spec .*?; firmware (\d+)\b")
+    # the open firmware rows are named on the same line ("firmware F10 low.")
+    n, m = qa.match(r"^Open bugs: .*?\bfirmware ((?:F\d+[^;.]*)|0|none)\b")
+    v["qa_open_fw"] = Fact(qa, n, len(re.findall(r"\bF\d+", m.group(1))))
+    n, m = qa.match(r"^\s+(\d+) settled in the spec\b")
     v["qa_settled"] = Fact(qa, n, num(m.group(1)))
-    v["qa_open_fw"] = Fact(qa, n, num(m.group(2)))
     return v
 
 

@@ -1,0 +1,43 @@
+ok     F15      as recorded                                                        pass 
+ok     F15      recording 2: DIO 3 without its last edge                           fail 
+ok     F15      recording 3: DIO 5 three samples late                              fail 
+ok     F15      recording 3: DIO 3 and 5 carry uo5 itself, no delay                fail 
+ok     F15      recording 1 flat on all three                                      fail 
+ok     F15      recording 1: DIO 3 and DIO 6 crossed                               fail 
+WRONG  F15      recording 4: an extra pulse on DIO 3 that uo5 did not make         pass 
+WRONG  F15      the same recording four times                                      pass 
+WRONG  F15      one recording only                                                 pass 
+done delay
+ok     F12 lin  as recorded                                                        pass nd=7022331000.0, pd='lin-1', row='Errors', text='Checksum invalid')] / lin: as the model's prediction (caught)
+ok     F12 lin  DIO 5 upside down                                                  fail .0, end=7019621000.0, pd='lin-1', row='Data', text='Error'), Ann(sta / lin: as the model's prediction (caught)
+ok     F12 lin  DIO 3 and DIO 5 swapped: the clean copy is the flipped one         fail rs', text='Checksum invali); the judge on the flipped copy: None / lin: NOT as the model's prediction (caught)
+ok     F12 lin  the flip half as long                                              fail nd=7022331000.0, pd='lin-1', row='Errors', text='Checksum invalid')] / lin: as the model's prediction (caught)
+ok     F12 lin  the flip 5 samples late                                            fail nd=7022331000.0, pd='lin-1', row='Errors', text='Checksum invalid')] / lin: as the model's prediction (caught)
+ok     F12 lin  a second flip of 3 samples, 1 ms later                             fail nd=7022331000.0, pd='lin-1', row='Errors', text='Checksum invalid')] / lin: as the model's prediction (caught)
+ok     F12 lin  both copies equally wrong 1 ms later                               fail rs', text='Checksum invali); the judge on the flipped copy: None / lin: NOT as the model's prediction (caught)
+done lin
+ok     F14      as recorded                                                        pass 
+ok     F14      DIO 0: one edge lost (one gap doubled, the next level wrong)       fail 
+ok     F14      DIO 0: one runt pulse, 3 samples                                   fail 
+ok     F14      DIO 0: dead for the last 1 %                                       fail 
+WRONG  F14      DIO 0: upside down                                                 pass 
+ok     F14      DIO 5: one edge lost (one gap doubled, the next level wrong)       fail 
+ok     F14      DIO 5: one runt pulse, 3 samples                                   fail 
+ok     F14      DIO 5: dead for the last 1 %                                       fail 
+WRONG  F14      DIO 5: upside down                                                 pass 
+ok     F14      DIO 12: one edge lost (one gap doubled, the next level wrong)      fail 
+ok     F14      DIO 12: one runt pulse, 3 samples                                  fail 
+ok     F14      DIO 12: dead for the last 1 %                                      fail 
+WRONG  F14      DIO 12: upside down                                                pass 
+ok     F14      DIO 3 and DIO 5 crossed                                            fail 
+ok     F14      DIO 7 carries DIO 6                                                fail 
+ok     F14      the recording is only 1 ms long                                    fail 
+done lines
+ok     F12 midi as recorded                                                        pass midi layer: 3 texts for 3 expected; first differenc / midi: as the model's prediction (silent)
+ok     F12 midi DIO 5 upside down                                                  fail rt-1', 'RX warnings', 'Frame error'), ('uart-1', 'RX warnings', / midi: NOT as the model's prediction (silent)
+ok     F12 midi DIO 3 and DIO 5 swapped: the clean copy is the flipped one         fail cted 90 3c 64 43 64 f8, s); the judge on the flipped copy: None / midi: NOT as the model's prediction (silent)
+ok     F12 midi the flip half as long                                              fail e the same on both copies); the judge on the flipped copy: pass / midi: NOT as the model's prediction (silent)
+ok     F12 midi the flip 5 samples late                                            fail midi layer: 3 texts for 3 expected; first differenc / midi: as the model's prediction (silent)
+ok     F12 midi a second flip of 3 samples, 1 ms later                             fail midi laye / midi: NOT as the model's prediction (silent)
+ok     F12 midi both copies equally wrong 1 ms later                               fail r 3 expected; first diffe); the judge on the flipped copy: None / midi: NOT as the model's prediction (silent)
+done midi

@@ -3362,7 +3362,7 @@ decides. Choices taken by this session, the safer one each time:
    too. The instrument's serial number and the dock's hardware address go
    with it, as before (D-113, D-115).
 3. **QA's `docs/QA.md`, `docs/NUMBERS.md`, `tools/qa/` and `test/qa/` come
-   to master as QA wrote them** (qa 44c200d, then 200d947; the last hash
+   to master as QA wrote them** (qa 44c200d, 200d947, then 3d18bb4; the last hash
    before the final dry run replaces it); its log `docs/QA_LOG.md` does not. Pages
    that said "on branch `qa`" name the file alone, and the site reads QA's
    figures from the tree instead of from one commit of `qa`.
@@ -3374,3 +3374,25 @@ decides. Choices taken by this session, the safer one each time:
 Rejected: leaving the user name in the recordings' logs as part of the raw
 record (it carries no measurement); renaming the top module (the chip is
 frozen); rewriting QA's files (they are its own record).
+
+## D-118 2026-12-28 P1b closed by cutting the claim, not by new proofs
+
+QA's re-check of the timing proofs (qa 3d18bb4): 26 of 26 tasks pass, all 95
+planted runs are caught, and two kinds of tile wiring are neither proved nor
+listed: the last wires between the tile's ports and its pin unit (J), and the
+strobes and ticks from the core to the serializer and capture (K). QA offered
+two ways to close it: assertions there, or two lines in "Still not proved"
+and the claims cut back. Taken by this session, under Ahan's "no questions":
+the second. PROOFS.md lists both gaps; README and EVIDENCE say "pin unit"
+where they said "pins". The frozen lines are right as written, and the
+lockstep tests and the fuzz farm compare every pad in every cycle.
+
+QA's other open rows are low and stay open, listed in docs/QA.md: F10 (the
+playground's verdict on an edited program does not look at the unflipped
+copy), F15 (8.5's check accepts an extra pulse on DIO 3), F36 (a division by
+zero in `.equ` gives a raw traceback).
+
+Rejected: new assertions in `formal/timing` on the day of the move (new proof
+code needs its own planted bugs and a red team before a page may lean on it);
+changing the assembler or the playground now (`fw` at 965e43a is final and
+the move waits on a stable tree).

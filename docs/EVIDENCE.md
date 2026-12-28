@@ -14,20 +14,22 @@ workflow "by hand" is started from the Actions tab or with
 ## The timing theorem
 
 What [PROOFS.md](PROOFS.md) proves, and where it stops (after QA's red
-teams 13 and 18, D-110, D-112): on the core alone, with every core input
+teams 13 and 18 and its re-check of 2026-12-28, D-110, D-112, D-118): on the core alone, with every core input
 free, the slots, the commit rule of the waits, `WAITD`'s exactness, the
 next PC of every instruction, the short list of what can start, stop or
 hold a thread, and the command each instruction sends; at the tile,
 through its own wiring, that the waits read the tile's own pin unit,
-FIFOs and serializer, that every pin-writing instruction changes its pins
+FIFOs and serializer, that every pin-writing instruction changes the pin unit's outputs
 at the end of exactly its slot (but a pin a later writer of the same
 cycle names) and nothing but it and the other three writers changes them,
 that the host's strobes act on the thread they name, the fetch rule, and
 that the host uses program memory only while both threads are stopped; at
 the SPI pads, the cycle, thread and value of every write strobe; on the
-pin unit, SEMANTICS 5.3 whole, and that the levels are the pads two
+pin unit, SEMANTICS 5.3 whole, and that the levels are its inputs two
 cycles earlier. All for every program and every depth on both tile kinds.
-Not covered: the program memory's address path, the host interface's
+Not covered: the last wires between the tile's ports and its pin unit, the
+strobes and ticks from the core to the serializer and capture (the lockstep
+tests and the fuzz farm compare every pad in every cycle), the program memory's address path, the host interface's
 reads, the data on the tile's wires between units, the step from the parts
 to the theorem (a written argument), values, the crossbar, the
 serializer's own pin timing, the SRAM macro and silicon.

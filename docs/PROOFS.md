@@ -39,9 +39,10 @@ tile kind that has the code. What the newer tasks prove, on both kinds:
 - `pins_X`: in every cycle the four drive registers are what SEMANTICS 5.3
   makes of the cycle before: every command, both pin modes, the four
   writers in their order, whichever pins they name; 0 after a reset.
-  `level2` is `level` two cycles earlier, `level` the pads two cycles
+  `level2` is `level` two cycles earlier, `level` the unit's inputs two cycles
   earlier (5.2).
-- `tile_W`: the same at the tile, from the instruction word: a committed
+- `tile_W`: the same at the tile, from the instruction word to the pin
+  unit's outputs: a committed
   `SET`, `CLR`, `WRC`, `OUTR`, `OUTB`, `OUTOE`, `OEN`, `OEF`, `OD` or `PP`
   changes its pins at the end of exactly its slot, and a writer of the
   same cycle overrides it only on the pins that writer names. The host's
@@ -81,10 +82,22 @@ Still not proved, and claimed no further:
 - The `DELAY` row holds while the word in front of the thread does not
   change during the count (capture can write program memory under a
   running thread; the proofs leave the word free).
+- The last wires between the tile's ports and its pin unit. `tile_W`
+  asserts on the pin unit's output `uo_fw`, not on the tile's `uo_out`, and
+  nothing ties the pin unit's inputs to `ui_in` and `uio_in`. A tile whose
+  every edge left a cycle late there, or with two pins crossed, would pass
+  (QA, 2026-12-28, gap J).
+- The strobes and ticks between the core and the serializer and capture.
+  `core_E` proves what the core sends; that it arrives, at the right unit
+  and for the right thread, is in no task (QA, 2026-12-28, gap K).
+- For both of these the frozen lines are read as right (`keyer_tile.v`), and
+  the lockstep tests and QA's fuzz farm compare every pad in every cycle.
 - The step from the parts to the theorem, including the one across
   `tile_H`, `tile_W` and the core tasks, is still a written argument.
 
-QA is asked to re-check (HANDOFF).
+QA re-checked on 2026-12-28: 26 of 26 tasks pass and all 95 planted runs are
+caught; its new bugs found the two wiring gaps above, which this page did not
+name until then. They are listed, not proved (D-118).
 
 ## How it was done
 

@@ -257,7 +257,9 @@ def page():
              "Hardware validation of the three-core Keyer build (%s; a row on another bitstream names it) "
              "on the Tang Primer 25K Dock, 2026-12-25 to 2026-12-27: "
              "every result below, practice runs, repeats and fails included, as the bench "
-             "commands (`tools/evening.py`) wrote them when each run ended. Each log line carries its "
+             "commands (`tools/evening.py`) wrote them when each run ended. Not in the table: 12 checks of "
+             "the wiring (`ready`, `lines`) made on 2026-12-25 between 14:45 and 15:10, before the first "
+             "test, six of them fails; their logs were not kept in git. Each log line carries its "
              "wall-clock time, so it lines up with the time-lapse. Written by "
              "`tools/bench_record.py`; `docs/BENCH.md` 8.9 has the same runs." % ev.BUILDS["keyer.fs"][1], "",
              "| Day, time | Test | Take | What judged it | Result | Log |",

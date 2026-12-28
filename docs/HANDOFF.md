@@ -1,6 +1,6 @@
 # Handoff: state of the project and the next task
 
-Updated 2026-12-27 (Claude Code session 13; master frozen at `rtl-freeze`). This is the first file a
+Updated 2026-12-28 (Claude Code session 13; master frozen at `rtl-freeze`). This is the first file a
 session reads. Keep it short: what exists, what is decided, what is open,
 what to do next.
 
@@ -9,55 +9,47 @@ what to do next.
 ```
 Freeze:   FROZEN 2026-12-23: keyer-s5 = rtl-freeze = ff7279b (src 11695fed
           = gds 51012864700's). No hardware changes (D-104, D-108, D-110)
-Order:    D-111 (Ahan 12-26): rounds until stopped; round 1 = D-110's rest,
-          then the SDF extension in batches (GL_SDF.md 9), no questions
-D-110:    DONE, green on gds 51012864700: lec 51929305443 (32 of QA's refused),
-          gl_full 51659526282 (109, 3 x 13), gl_catalogue 51659529779 (109);
-          claims updated; QA asked to re-check (table below)
-Learn:    merged 12-26 as written: 8 of 20, disclosures kept
-SDF ext:  DONE: the 97 undrawn, 291 of 291; the 12 drawn repeated, 36 of 36
-          (GL_SDF.md 9)
-Move:     not before Ahan's go. Dry run 6 rehearsed with fw 175a365: a, c, d
-          PASS, b but one test, fixed (BUGS 205). Once more with QA's files in
+Order:    D-117 (Ahan 12-27): prepare the repo move for his review; no new
+          repository, no push of it, no visibility change
+Move:     READY FOR HIS REVIEW: local branch `repomove` (history + cleaned
+          tree + docs/MOVE_REVIEW.md); scripts on local `repomove-tools`.
+          Gates and their results: MOVE_REVIEW.md section 4
+D-110:    DONE, green on gds 51012864700: lec 51929305443, gl_full
+          52209135515 (new i2c words: 109, 3 x 13), gl_catalogue 51659529779
+QA:       chip bugs: none open. Verdict 3d18bb4 (12-28): P1b's claim cut back
+          and its two gaps listed (BUGS 212, D-118); F1 to F9, F11 to F14,
+          F16 to F19, F21 to F25 closed; F20, F26 to F32, F34, F35, N-a to
+          N-d corrected (BUGS 209, 210, 212); F10, F15, F33, F36 low, open
 Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived (BUGS 190)
-QA:       chip bugs: none open. QA closed P2, P3, P3b, C1 to C4; P1b fixed
-          12-26 (BUGS 202, D-112), QA to re-check. F1-F25: fw session
-Firmware: fw merged 12-27 at d760a1b, then 965e43a (D-114 to D-116): bench
-          done, a real Ethernet port took 5 of 5 frames (BENCH 8.16, 8.17)
+Firmware: final at 965e43a, merged (D-114 to D-116); the bench is taken apart
 ```
 
-## Resume here (2026-12-26, session 13; D-111)
+## Resume here (2026-12-28, session 13; D-117, D-118)
 
 Working branch: **`master`** (frozen `src/`). Read runs with `gh run view <id>`
 one id at a time; watchers list ids literally and keep stderr (BUGS 160).
 
-1. **The SDF extension** is done (GL_SDF.md section 9, batches 1 to 6).
-   Nothing is running for it.
-2. **QA's answers** to the table below: `git show origin/qa:docs/QA.md`.
-3. **Repo move**: finish the list below as its parts arrive; not before
-   Ahan says go. Runbook: `scripts/repo_move/README.md` on the local branch
-   `repomove`.
+1. If Ahan sent texts or changes for the move: put his page texts on `master`,
+   his messages in `MILESTONES.md` (Message column) on `repomove-tools`, then
+   run `scripts/repo_move/make_move.sh` and the four gates again.
+2. If he said go: the steps are MOVE_REVIEW.md section 5. Nothing of it before.
+3. Otherwise read the runs of the last pushes and QA's list.
 
-**The `fw` merge is made** (12-27; D-114, D-115), pages citing the bench runs
-with their fails. On master since 21:23 (620cba2); the outside cores' cases
-2 and 4 rerun on it, pass. Still to read: the runs of that push and `gl_full`
-52209135515 on gds 51012864700 (its zero-delay suite ran the old
-`i2c_master.s`). Then `fwmerge2` (D-116).
-
-### What is still missing for the move (2026-12-27)
+### What is still missing for the move (2026-12-28)
 
 | Missing | Whose |
 |---|---|
-| `gl_full` again on gds 51012864700 (52209135515, started 12-27 21:23): it ran the old words of `fw/i2c_master.s`, which the `fw` merge replaced (exact 100 and 400 kHz; 117 words, was 139). It is not one of the 109 of the catalogue, so gl_catalogue and the SDF results stand. The outside cores' cases 2 and 4 are rerun: pass | this session |
-| QA's re-check of P1b and of F1 to F25 (all fixed on `fw`, now merged; the rest is closed) | QA |
-| QA's files on master (docs/QA.md, docs/NUMBERS.md, tools/qa/, test/qa/): docs name them "on branch `qa`", which the new repository will not have (question 11) | this session, once QA's farm ends on 12-27 |
-| README's two marked places (the opening paragraph; how the project was made, including AI use), and a read of SUBMISSION section 5, which is written | Ahan |
-| A last dry run on the tree with all of the above, all four gates | this session |
-| Ahan's go; then the new repository, the push, the rename and the visibility | Ahan |
+| README's two marked places, and a read of SUBMISSION section 5 | Ahan |
+| The website's "To come" (video, write-up) and its Draft banner | Ahan |
+| His review of `docs/MOVE_REVIEW.md`, then his go | Ahan |
+| After his texts: build once more, four gates | this session |
 | After the push: gate (c) on the new repository's own runs (`info.yaml`'s one-line description differs from the frozen one, D-108 1, so it hardens again); the lec, gl_full, gl_catalogue, protocols, seven mutation and five `gl_sdf_ext` dispatches; the fill of the run ids | this session |
-| Before the old repository goes private: decide whether the logs of the runs that the new one cannot repeat (`learn` 51655991321, `gl_sdf` 51424814245) are kept anywhere. Their results are in `docs/learn_run.json` and GL_SDF.md; the raw logs end with the old repository's visibility and GitHub's artifact expiry. Default: results alone | this session |
+| Before the old repository goes private: decide whether the logs of the runs that the new one cannot repeat (`learn` 51655991321, `gl_sdf` 51424814245) are kept anywhere. Default: their results in the pages alone | Ahan |
 
 ### For QA: please re-check (D-110 6)
+
+**Answered 2026-12-28 (qa 3d18bb4).** P1b's page claims were cut back after it
+(D-118); a look at PROOFS.md, README and EVIDENCE as they now stand is welcome.
 
 All of it is on `master`; use a fresh clone or worktree of the commit this
 section is in, not `rtl-freeze` (the chip is the same, src tree 11695fed;

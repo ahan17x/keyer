@@ -382,8 +382,10 @@ def test_red_team_equals_qa_md():
             "nothing" if r["chip"] else "gaps in the evidence or a tool"))
     # open bugs as the status block states them
     assert re.search(r"^Open bugs: chip none;", "\n".join(lines), re.M)
-    m = re.search(r"(\d+) settled in the spec .*?; firmware (\d+)\b", "\n".join(lines))
-    assert (v["qa_settled"].value, v["qa_open_fw"].value) == (int(m.group(1)), int(m.group(2)))
+    m = re.search(r"^ +(\d+) settled in the spec", "\n".join(lines), re.M)
+    assert v["qa_settled"].value == int(m.group(1))
+    named = re.search(r"^Open bugs: .*?; firmware ([^.]*)\.", "\n".join(lines), re.M).group(1)
+    assert v["qa_open_fw"].value == len(re.findall(r"F\d+", named)) > 0
     for k in ("qa_open", "qa_settled", "qa_open_fw"):
         linked(v[k])
 

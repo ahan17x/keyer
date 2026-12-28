@@ -1,0 +1,55 @@
+PASS flexray        as recorded
+fail flexray        DIO 6 stuck at 0  | receiver model read [(None, ['TSS of 187.00 bits (3 to 5)', 'BSS of byte 0: no HIGH-to-LOW
+fail flexray        DIO 6 stuck at 1  | receiver model read []
+fail flexray        DIO 7 stuck at 0  | against the model (98 edges on 2 lines): txen (DIO 7): 0 of the model's 2 edges (the first
+fail flexray        DIO 7 stuck at 1  | receiver model read []
+PASS ad5626         as recorded
+fail ad5626         DIO 6 stuck at 0  | sent ['4.095V', '0.000V', '2.652V'], sigrok read ['0.000V', '0.000V', '0.000V']
+fail ad5626         DIO 6 stuck at 1  | sent ['4.095V', '0.000V', '2.652V'], sigrok read ['0.000V', '0.000V', '0.000V']
+fail ad5626         DIO 7 stuck at 0  | sent ['4.095V', '0.000V', '2.652V'], sigrok read ['0.000V', '0.000V', '0.000V']
+fail ad5626         DIO 7 stuck at 1  | sent ['4.095V', '0.000V', '2.652V'], sigrok read ['4.095V', '4.095V', '4.095V']
+fail ad5626         DIO 9 stuck at 0  | sent ['4.095V', '0.000V', '2.652V'], sigrok read []
+fail ad5626         DIO 9 stuck at 1  | sent ['4.095V', '0.000V', '2.652V'], sigrok read []
+fail ad5626         DIO 10 stuck at 0  | against the model (88 edges on 4 lines): ldac (DIO 10): 0 of the model's 6 edges (the firs
+fail ad5626         DIO 10 stuck at 1  | against the model (88 edges on 4 lines): ldac (DIO 10): 0 of the model's 6 edges (the firs
+PASS spi_master     as recorded
+fail spi_master     DIO 0 stuck at 0  | sent ['9A', '5C', '31', 'E7'], sigrok read []
+fail spi_master     DIO 0 stuck at 1  | sent ['9A', '5C', '31', 'E7'], sigrok read []
+fail spi_master     DIO 1 stuck at 0  | sent ['9A', '5C', '31', 'E7'], sigrok read ['00', '00', '00', '00']
+fail spi_master     DIO 1 stuck at 1  | sent ['9A', '5C', '31', 'E7'], sigrok read ['FF', 'FF', 'FF', 'FF']
+fail spi_master     DIO 6 stuck at 0  | against the model (76 edges on 3 lines): cs (DIO 6): 0 of the model's 1 edges (the first m
+fail spi_master     DIO 6 stuck at 1  | sent ['9A', '5C', '31', 'E7'], sigrok read []
+PASS mrf24j40       as recorded
+fail mrf24j40       DIO 6 stuck at 0  | accesses differ at 0: sigrok read [], expected ['PANIDL: 0x4b', 'TX:0x0: 0x1', 'TX:0x1: 0x
+fail mrf24j40       DIO 6 stuck at 1  | accesses differ at 0: sigrok read [], expected ['PANIDL: 0x4b', 'TX:0x0: 0x1', 'TX:0x1: 0x
+fail mrf24j40       DIO 7 stuck at 0  | warning annotations: [('mrf24j40-1', 'Warnings', 'Misplaced CS!'), ('mrf24j40-1', 'Warning
+fail mrf24j40       DIO 7 stuck at 1  | warning annotations: [('mrf24j40-1', 'Warnings', 'Misplaced CS!')]
+unexpected mrf24j40 row
+fail mrf24j40       DIO 9 stuck at 0  | against the model (186 edges on 3 lines): cs (DIO 9): 0 of the model's 8 edges (the first 
+fail mrf24j40       DIO 9 stuck at 1  | accesses differ at 0: sigrok read [], expected ['PANIDL: 0x4b', 'TX:0x0: 0x1', 'TX:0x1: 0x
+PASS ssi32          as recorded
+fail ssi32          DIO 6 stuck at 0  | TX row: sent ['> CTRL:0x29, LUN:0x5d, SIZE:0x08, CRC:0x98, DATA:0xe90ce983dad5ff0d', '> AC
+fail ssi32          DIO 6 stuck at 1  | TX row: sent ['> CTRL:0x29, LUN:0x5d, SIZE:0x08, CRC:0x98, DATA:0xe90ce983dad5ff0d', '> AC
+fail ssi32          DIO 7 stuck at 0  | TX row: sent ['> CTRL:0x29, LUN:0x5d, SIZE:0x08, CRC:0x98, DATA:0xe90ce983dad5ff0d', '> AC
+fail ssi32          DIO 7 stuck at 1  | TX row: sent ['> CTRL:0x29, LUN:0x5d, SIZE:0x08, CRC:0x98, DATA:0xe90ce983dad5ff0d', '> AC
+fail ssi32          DIO 8 stuck at 0  | against the model (1144 edges on 3 lines): cs (DIO 8): 0 of the model's 4 edges (the first
+fail ssi32          DIO 8 stuck at 1  | TX row: sent ['> CTRL:0x29, LUN:0x5d, SIZE:0x08, CRC:0x98, DATA:0xe90ce983dad5ff0d', '> AC
+PASS st7735         as recorded
+fail st7735         DIO 6 stuck at 0  | sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read 
+fail st7735         DIO 6 stuck at 1  | sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read 
+fail st7735         DIO 7 stuck at 0  | sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read C00 D00 D00 D00 D00 C00 D00 D00
+fail st7735         DIO 7 stuck at 1  | sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read CFF DFF DFF DFF DFF CFF DFF DFF
+fail st7735         DIO 8 stuck at 0  | sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read C2A C00 C02 C00 C81 C2C CF8 C00
+fail st7735         DIO 8 stuck at 1  | sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read D2A D00 D02 D00 D81 D2C DF8 D00
+fail st7735         DIO 9 stuck at 0  | against the model (149 edges on 4 lines): cs (DIO 9): 0 of the model's 3 edges (the first 
+fail st7735         DIO 9 stuck at 1  | sent C2A D00 D02 D00 D81 C2C DF8 D00, sigrok read 
+PASS jtag_master    as recorded
+fail jtag_master    DIO 0 stuck at 0  | sent ['IR 11110', 'DR 00010010001101000101011001111000'], sigrok read []
+fail jtag_master    DIO 0 stuck at 1  | sent ['IR 11110', 'DR 00010010001101000101011001111000'], sigrok read []
+fail jtag_master    DIO 0, one level inverted  | sent ['IR 11110', 'DR 00010010001101000101011001111000'], sigrok read ['IR 1111', 'DR 0001
+fail jtag_master    DIO 1 stuck at 0  | sent ['IR 11110', 'DR 00010010001101000101011001111000'], sigrok read []
+fail jtag_master    DIO 1 stuck at 1  | sent ['IR 11110', 'DR 00010010001101000101011001111000'], sigrok read []
+fail jtag_master    DIO 1, one level inverted  | sent ['IR 11110', 'DR 00010010001101000101011001111000'], sigrok read ['IR ']
+fail jtag_master    DIO 6 stuck at 0  | sent ['IR 11110', 'DR 00010010001101000101011001111000'], sigrok read ['IR 00000', 'DR 000
+fail jtag_master    DIO 6 stuck at 1  | sent ['IR 11110', 'DR 00010010001101000101011001111000'], sigrok read ['IR 11111', 'DR 111
+fail jtag_master    DIO 6, one level inverted  | sent ['IR 11110', 'DR 00010010001101000101011001111000'], sigrok read ['IR 11110', 'DR 000

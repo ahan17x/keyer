@@ -4,7 +4,7 @@
 
 `aud` in the second filmed sweep: the recording was good and the harness read it wrong (an edge that fell on a half clock cycle was rounded to the even cycle, so the check saw 120 ns clock periods in a recording whose every period is 100 ns; FACTORY_LOG FB-053, fixed before the third take). Judged again, the recording passes the row's own check and has every line as the golden model's. That take remains a fail: 27 of its 60 rows have no recording (FB-052).
 
-Hardware validation of the three-core Keyer build (keyer-s5-97-g24b0e02 N=3; a row on another bitstream names it) on the Tang Primer 25K Dock, 2026-12-25 to 2026-12-27: every result below, practice runs, repeats and fails included, as the bench commands (`tools/evening.py`) wrote them when each run ended. Each log line carries its wall-clock time, so it lines up with the time-lapse. Written by `tools/bench_record.py`; `docs/BENCH.md` 8.9 has the same runs.
+Hardware validation of the three-core Keyer build (keyer-s5-97-g24b0e02 N=3; a row on another bitstream names it) on the Tang Primer 25K Dock, 2026-12-25 to 2026-12-27: every result below, practice runs, repeats and fails included, as the bench commands (`tools/evening.py`) wrote them when each run ended. Not in the table: 12 checks of the wiring (`ready`, `lines`) made on 2026-12-25 between 14:45 and 15:10, before the first test, six of them fails; their logs were not kept in git. Each log line carries its wall-clock time, so it lines up with the time-lapse. Written by `tools/bench_record.py`; `docs/BENCH.md` 8.9 has the same runs.
 
 | Day, time | Test | Take | What judged it | Result | Log |
 |---|---|---|---|---|---|

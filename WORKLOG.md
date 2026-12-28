@@ -1884,3 +1884,22 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   4, Parts A and B, run here on it: 2 of 2 and 8 of 8 pass. Their note gave the
   old firmware's rate, 96 kHz, for a 100 kHz bus: BUGS 207, fixed, pair 2 run
   again.
+
+## 2026-12-28 (session 13: the move prepared for Ahan's review; D-117, D-118)
+
+- **`gl_full` 52209135515** (gds 51012864700, the new words of
+  `fw/i2c_master.s`): 109 of 109, 13 of 13 at each corner, the three controls
+  fail as they must.
+- **QA's files are on the tree** (qa 3d18bb4), without its log and its two
+  workflows. QA's F26 to F32 and its recount corrected (BUGS 209, 210): 71 of
+  the 111 cocotb tests run in lockstep, 40 check stated values.
+- **Statements the readers found wrong** (branch `read`), each checked against
+  its source, corrected (BUGS 211).
+- **QA's verdict:** P1b "does not hold": the proofs stop at the pin unit, and
+  two kinds of tile wiring were neither proved nor listed. The claims are cut
+  back and both gaps listed; no new proof (BUGS 212, D-118).
+- **Move rehearsals** (local, `make_move.sh`): the first failed gate (d), 11
+  old hashes and run ids in QA.md's status block, which the rewriter skipped;
+  I first read that run as a pass, because the wrapper hid its exit code. The
+  second, on 9b3f415, passes gates (a) and (d). The last is recorded in the
+  runbook on `repomove-tools`.
