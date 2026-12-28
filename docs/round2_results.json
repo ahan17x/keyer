@@ -298,5 +298,19 @@
   "runs": 56,
   "judge_sha256": "6e3fba05929dc080",
   "fw_sha256": "e292ad5f2fd78a2f"
+ },
+ {
+  "order": 19,
+  "id": "asi",
+  "pyid": "asi",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "212 / 212",
+  "rtl": "pass",
+  "runs": 65,
+  "judge_sha256": "294c1486f3540d7e",
+  "fw_sha256": "469e83e8befbf7a4"
  }
 ]

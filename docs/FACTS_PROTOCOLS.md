@@ -6397,3 +6397,52 @@ Read on 2026-12-28 from the copy named below. Page numbers are the standard's ow
 | KR18.21 | Offset word E (all zeros) belongs to MMBS and is not used in RDS alone | report.md (left out) | SKR18.1, annex A, note 1, p. 70 | "Offset word E must not be used in RDS implementations corresponding to this specification" | sourced |
 | KR18.22 | The biphase signal is shaped by a filter and amplitude-modulates a suppressed 57 kHz subcarrier, outside this role | TASK Line | SKR18.1, 1.4, p. 8; figure 1, p. 7 | "The subcarrier is amplitude-modulated by the shaped and biphase coded data signal" | sourced |
 | KR18.23 | A receiver must find sync when first switched on, after tuning and after a fade, so it may start anywhere in a block | TASK RX; `lead_bits` | SKR18.1, C.1.1, p. 77 | "on tuning to a new station, or after a prolonged signal-fade" | sourced |
+
+## Round 2 order 19: `asi`
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKR19.1 | ASI4U / ASI4U-E / ASI4U-F Datasheet, January 26, 2016, IDT / Renesas (the registered source; `sources/A/asi.pdf`) | https://www.renesas.com/en/document/dst/asi4u-datasheet | `3b6b8e43a6bcd28f` | 2026-12-28 |
+| SKR19.2 | AS-Interface system, System Manual, 11/2008, 3RK2703-3BB02-1AA1, Siemens (`fetch/sie_sys.pdf`) | https://cache.industry.siemens.com/dl/files/840/26250840/att_109960/v1/AS-Interface_System-Manual_2008-11_X-2010-09_en-US.pdf | `d642172a620e9260` | 2026-12-28 |
+| SKR19.3 | SAP51 / SAP5S Datasheet, January 28, 2016, IDT / Renesas (`fetch/sap5.pdf`; the same UART text, a second reading) | https://www.renesas.com/document/dst/sap5-datasheet | `8a08b9c3d8452e52` | 2026-12-28 |
+| SKR19.4 | Lenze E84DGFCA manual, page 29 (`fetch/lenze29.html`; typical times, not a limit) | https://www.manualsdir.com/manuals/565828/lenze-e84dgfca.html?page=29 | `4e864f88e9798934` | 2026-12-28 |
+| SKR19.5 | IEC 62026-2:2008+AMD1:2019 preview, contents only (`fetch/iec62026_prev.pdf`): it lists Figure 8 and Figure 9 on the pauses but does not print them | https://www.vde-verlag.de/iec-normen/preview-pdf/info_iec62026-2%7Bed2.1%7Db.pdf | `e20a33f6ba4e03ed` | 2026-12-28 |
+
+### Facts
+
+| id | fact | used at | source | quote | status |
+|---|---|---|---|---|---|
+| KR19.1 | A bit is 6 us; 167 kbit/s gross | rate | SKR19.2 4.3.2, p. 67 | "The bit time for AS-i is 6 µs." | verified |
+| KR19.2 | Manchester-II stream: idle HIGH; the first edge falls in the middle of the start bit; in mid-bit a fall is 0, a rise is 1; the last edge rises in the middle of the end bit. Figure 4.13 draws 0 0 1 0 1 | the answer's stream, worked example | SKR19.1 4.12.2, p. 54 | "represented by falling (= ‘0’) or rising (= ‘1’) signal transitions in the middle" | verified |
+| KR19.3 | Request: ST=0, CB, A4..A0, I4..I0, PB, EB=1, 14 bits in this order | request frame | SKR19.1 Table 3.2, p. 19; SKR19.2 p. 67 | "Master call: each master call comprises exactly 14 bit times" | verified |
+| KR19.4 | Answer: SB=0, I3..I0, PB, EB=1, 7 bits | answer frame | SKR19.1 Table 3.2, p. 19; SKR19.2 p. 67 | "each slave response comprises exactly 7 bit times" | verified |
+| KR19.5 | The receiver gives the UART two signals, p_pulse and n_pulse; the UART drops activity shorter than 750 ns | inputs, spikes | SKR19.1 4.12.1, p. 52 | "suppress any p_pulse, n_pulse activity of less than 750ns width" | verified |
+| KR19.6 | Start_bit_error: the first pulse after a pause must be negative; it is the time reference and the first bit is 0 | check | SKR19.1 4.12.1, p. 52 | "The initial pulse following a pause must have negative polarity." | verified |
+| KR19.7 | Alternating_error: two consecutive pulses must differ in polarity | check | SKR19.1 4.12.1, p. 52 | "Two consecutive pulses must have different polarity." | verified |
+| KR19.8 | Timing_error: every pulse starts at n * 3 us, -0.875 us to +1.500 us, after the start pulse; n = 1 to 26 in a request, 1 to 12 in an answer | check; the answer's edges | SKR19.1 4.12.1, p. 53 | "where n = 1 to 26 for a master request and n = 1 to 12" | verified |
+| KR19.9 | No_information_error: a pulse at every n * 6 us (same tolerance), n = 1 to 13 or 1 to 6 | check | SKR19.1 4.12.1, p. 53 | "either a positive or negative pulse must be detected in periods of" | verified |
+| KR19.10 | Parity_error: the sum of the bits between start and end bit, parity bit included, is even | check, answer | SKR19.1 4.12.1, p. 53 | "excluding start and end bits, including the parity bit) must be even" | verified |
+| KR19.11 | End_bit_error: the pulse at 78 us (request) or 36 us (answer) is positive, and is the last | check, answer | SKR19.1 4.12.1, p. 53 | "This stop pulse must finish a master request or slave response." | verified |
+| KR19.12 | Length_error: a pulse in the bit time after the end pulse (the 15th) if the slave is synchronised, in the 15th to 17th if it is not | check | SKR19.1 4.12.1, p. 53 | "during the first three bit times for non-synchronized slaves" | verified |
+| KR19.13 | Any of these errors: the telegram is invalid (no strobe, so nothing is processed or answered), the UART goes to the asynchronous state and waits for a pause, then is ready again; a right request makes it synchronous | error response | SKR19.1 4.12.1, p. 53 and 54 | "move to asynchronous state, and wait for a pause at the AS-i line input" | verified |
+| KR19.14 | Master pause, between the request's last bit cell and the answer's first: 2 to 10 bit times. From the end pulse (middle of a cell) to the start edge (middle of a cell) that is 3 to 11 bit times, 18 to 66 us; the sum is ours, the cells are drawn in the same page's figure | answer time | SKR19.2 4.3.3, p. 67 | "Master interval: at least 2 bit times, max. 10 bit times" | verified |
+| KR19.15 | Slave pause after an answer, slave synchronised: 1.5 to 2 bit times, so the next start pulse comes 15 us after the answer's end pulse at the soonest | next request | SKR19.2 4.3.3, p. 67 | "under normal circumstances with synchronized slave: 1.5 to 2 bit times" | verified |
+| KR19.16 | Data_Exchange: CB 0, I4 0, D3..D0; answer: the input data. Write_Parameter: CB 0, I4 1, P3..P0; answer: the parameter port | calls | SKR19.1 Table 3.2, p. 19 | "Data Exchange DEXG 0 0 A4 A3 A2 A1 A0 0" | verified |
+| KR19.17 | Address_Assignment: CB 0, address 0, I4..I0 the new address; answer 0110. Write ID Code_1: CB 1, address 0, I4 0, the code; answer 0000 | calls | SKR19.1 Table 3.2, p. 19 | "Address Assignment ADRA 0 0 0 0 0 0 0 A4 A3 A2 A1 A0" | verified |
+| KR19.18 | CB 1: 00000 Delete_Address (0000), 11100 Reset_Slave (0110), 10000 IO, 10001 ID, 10010 ID1, 10011 ID2, 11110 status | calls | SKR19.1 Table 3.2, p. 19 | "Reset Slave RES 0 1 A4 A3 A2 A1 A0 1" | verified |
+| KR19.19 | Broadcast (Reset): CB 1, address 11111, 10101, PB 1; no answer. Enter Program Mode: address 0, 11101; no answer, and without effect once disabled | calls | SKR19.1 Table 3.2, p. 19; 3.3.14, p. 18 | "Broadcast (Reset) BR01 0 1 1 1 1 1 1 1 0 1 0 1" | verified |
+| KR19.20 | Codes shaded in the map after Table 3.2 get no answer: at an address other than 0, CB 1 with 00001 to 00111, 01001 to 01111, 10111, 11101, 11111; at address 0, CB 1 with 10100, 10110, 10111, 11000 to 11011, 11101, 11111 | calls | SKR19.1 map, p. 20 | "No Slave Response (blue shaded)" | verified |
+| KR19.21 | After a reset and after Delete_Address, Data_Exchange is not answered until a Write_Parameter was processed | state | SKR19.1 4.7.6, p. 42; 4.7.1, p. 35 | "If the flag is set, the IC does not respond to Data_Exchange calls." | verified |
+| KR19.22 | The answer to Write_Parameter is the wired AND of the parameter output and the port's external signals; with nothing driving the port it is the parameter itself | calls | SKR19.1 4.6.1, p. 31 | "either results from a wired AND combination of the parameter output value" | verified |
+| KR19.23 | Status: S0 is 1 after Delete_Address at an address other than 0 (and while the EEPROM is written); S1 and S3 are faults; S2 is 0 | calls | SKR19.1 Table 4.26, p. 56 | "Status bit S0 is set to ‘1’ if a Delete Address (DELA)" | verified |
+| KR19.24 | Only Address_Assignment and Write_ID_Code1 write the user area; Delete_Address changes the volatile address, and a reset loads the stored one. The conclusion about Delete_Address then reset is ours, from these two sentences and KR19.23's "stored volatile" | state | SKR19.1 3.5, p. 22; 4.14, p. 56 | "Any write access to the User Area (by the calls Address_Assignment or Write_ID_Code1)" | verified (inference named) |
+| KR19.25 | Alternating pulse modulation: a fall of the Manchester stream (current rises) is a negative pulse, a rise a positive one. The figure draws 0 0 1 0 0 1 1 with its stream and pulses | pulses, worked example | SKR19.2 4.2, p. 59 | "When the send current increases, this results in a negative voltage pulse" | verified |
+| KR19.26 | After Reset_Slave or Broadcast the slave is ready again within 2 ms | reset | SKR19.1 Table 4.23, p. 50 | "Initialization time after software reset tINIT 2 ms" | verified |
+| KR19.27 | The receiver is off while the slave transmits | the line during an answer | SKR19.1 4.2, p. 26 | "When the transmitter is turned on, the receiver is turned off" | verified |
+| KR19.28 | The UART makes the answer's Manchester-II stream, and that stream controls the line transmitter | output pin | SKR19.1 3.1, block descriptions, p. 12 | "Manchester-II-coded bit stream that is used to control the TRANSMIT unit" | verified |
+| KR19.29 | A right transaction takes about 156 us; typical first pause 16 us, second 9 to 12 us | cross-check only | SKR19.2 p. 67; SKR19.4 | "(master call and slave response normally take 156 µs)" | verified |
+| KR19.30 | EEPROM write time, not played | left out | SKR19.1 3.5, p. 22 | "typical write times of 12.5ms and read times of 110ns" | verified |
+| KR19.31 | Width of the comparator pulses, 1.0 to 1.8 us in the judge. SKR19.2's figure (p. 59) draws about 1.7 to 2.1 us; no source gives a number | inputs | none | (none) | unverified |
+| KR19.32 | The master, repeater and monitor modes, the IRD addressing channel, extended (A/B) addressing, 4I/4O multiplexing, synchronous I/O, Safety Mode and the watchdog exist and are not played | left out | SKR19.1 section 3.3, p. 15 to 18 | "Up to AS-Interface Complete Specification V2.11, it was only possible to send three" | verified |
