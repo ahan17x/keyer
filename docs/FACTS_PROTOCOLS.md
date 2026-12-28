@@ -5546,3 +5546,58 @@ The chip: every pin effect is registered on a clock edge (`docs/SEMANTICS.md`,
 million levels a second. The source needs 270 million: 4.5 times too fast, for
 the slowest thing the interface sends. A receiver fails the same way, since an
 input is sampled once a cycle. Reason: rate.
+
+## Round 2 order 3: `mfm_floppy`
+
+Written 2026-12-28 from copies fetched that day (ECMA-70: the registered copy). The PDFs are
+scans without a full text layer; the quotes were read from the page images.
+
+### Sources
+
+| Id | Document | URL | sha256 | Fetched |
+|---|---|---|---|---|
+| SKR3.1 | ECMA-70, Data Interchange on 130 mm Flexible Disk Cartridges Using MFM Recording at 7958 ftprad on 40 Tracks on Each Side, 2nd ed., June 1986 | https://ecma-international.org/wp-content/uploads/ECMA-70_2nd_edition_june_1986.pdf (copy: sources/B/mfm_floppy.pdf) | `21fc6b3bcfd34a65` | 2026-12-28 |
+| SKR3.2 | TEAC FD-55BV-06 Mini Flexible Disk Drive Specification, Rev. C | https://web.archive.org/web/20190123153750id_/http://bitsavers.org/pdf/teac/FD55BV_Spec.pdf (fetch/fd55spec.pdf) | `84687ce46b656d0e` | 2026-12-28 |
+| SKR3.3 | NEC uPD765A Single/Double Density Floppy Disk Controller data sheet | http://dunfield.classiccmp.org/r/765.pdf (fetch/765.pdf) | `5d1ca32a6b00db5f` | 2026-12-28 |
+| SKR3.4 | Shugart SA455/465 service manual (drive interface, seen for comparison) | http://dunfield.classiccmp.org/r/sa455.pdf (fetch/sa455.pdf) | `bad6de395a0129b3` | 2026-12-28 |
+
+bitsavers.org itself answered 403 to curl; the archive's unmodified copy was used for SKR3.2.
+
+### Facts
+
+| Id | Fact | Used at | Source, place | Quote | Status |
+|---|---|---|---|---|---|
+| KR3.1 | Two sector formats: 16 sectors of 256 bytes, 9 sectors of 512 | role | SKR3.1 6.8, 6.11, 10.8 | "All tracks are divided into 9 sectors of 512 bytes." | verified |
+| KR3.2 | Nominal bit cell 125.7 microradians | CELL | SKR3.1 10.4.1 (6.4.1) | "nominal bit cell length is 125,7 microradians" | verified |
+| KR3.3 | 300 rpm, 6 rpm either way; with KR3.2 the cell is 4.0 us | CELL | SKR3.1 sect. 8, 11 | "shall be 300 rpm ± 6 rpm" | verified |
+| KR3.4 | Average cell over a sector within 3.5 % of nominal; average of the last 8 cells within 8 % of that | RATE | SKR3.1 10.4.2, 10.4.3 | "within ± 3,5% of the nominal bit cell length" | verified |
+| KR3.5 | A ONE is a transition at the cell's centre | encode | SKR3.1 10.1 (6.1.2) | "written at the centre of each bit cell containing a ONE" | verified |
+| KR3.6 | Two ZEROs: a transition at the boundary between them | encode | SKR3.1 6.1.2 ii | "boundary between consecutive bit cells containing ZEROs" | verified |
+| KR3.7 | Spacing windows 80-120, 130-165, 185-225 % of the short-term average | SHIFT, spacing_problems | SKR3.1 10.5.1 to 10.5.3 | "shall be between 130% and 165% of the short-term average" | verified |
+| KR3.8 | B8, the most significant bit, is recorded first | encode | SKR3.1 6.7, 12.2.1 | "with B8 most significant and recorded first" | verified |
+| KR3.9 | (A1)* lacks the boundary transition between B3 and B4 | SYNC | SKR3.1 10.12 (6.12) | "the boundary transition between B3 and B4 is missing" | verified |
+| KR3.10 | Format 1: identifier 12 (00), 3 (A1)*, (FE), C, Side, S, (01), EDC; Data Block 12 (00), 3 (A1)*, mark, 256 bytes, EDC | sector | SKR3.1 8.2, 8.4 | "This byte shall always be a (01)-byte." | verified |
+| KR3.11 | Format 2: the same with 4th byte (02) and 512 bytes | sector | SKR3.1 11.2, 11.4 | "The 4th byte shall always be a (02)-byte." | verified |
+| KR3.12 | EDC polynomial x^16+x^12+x^5+1 | edc | SKR3.1 10.13 (6.13) | "through a 16-bit shift register described by the generator polynomial" | verified |
+| KR3.13 | Register set to ONEs, not inverted; ZERO after data and EDC | edc | SKR3.1 App. F | "register contents will be all ZERO if the record does not contain errors" | verified |
+| KR3.14 | The EDC starts with the first (A1)* and ends with the last byte before it | edc | SKR3.1 11.2.2.4, 11.4.3 | "starting with the first (A1)*-byte of the Data Mark" | verified |
+| KR3.15 | Short data are filled with (00) | full, rtl_case | SKR3.1 11.4.2 (9.4.2.4.2) | "the remaining positions shall be filled with (00)-bytes" | verified |
+| KR3.16 | Format 1 also has mark (F8); if the field then starts with D its EDC is right | payload | SKR3.1 9.4.2.4.1, 9.4.2.4.3 | "if the 1st character is CAPITAL LETTER D, then the EDC shall be correct" | verified |
+| KR3.17 | Gaps: 22 (4E) after the identifier; 54 (format 1) or 80 (format 2) after the Data Block | sector, writes | SKR3.1 8.3, 8.5, 11.3, 11.5 | "This field shall comprise 80 initially recorded (4E)-bytes." | verified |
+| KR3.18 | Gap bytes can be spoiled where a later write began or ended | splice | SKR3.1 11.3, 11.5 | "These bytes may have become ill-defined due to overwriting." | verified |
+| KR3.19 | Index Gap: 32 (4E), first 16 may be ill-defined (format 1); 32 to 146 bytes without (A1)* (format 2) | start, revolution | SKR3.1 8.1, 11.1 | "at least 32 and at most 146 bytes of unspecified content" | verified |
+| KR3.20 | Format 2 sectors may stand in any order | revolution | SKR3.1 11.2.2.2 | "may be recorded in any order of their sector numbers" | verified |
+| KR3.21 | WRITE DATA: 4, 6, 8 us within 0.5 %; pulse 0.10 to 2.5 us; leading edge counts | writes | SKR3.2 1-8-3 (6), Fig. 105 | "The pulse width shall be 0.10usec through 2.5usec" | verified |
+| KR3.22 | WRITE GATE to first pulse and last pulse to WRITE GATE off: 8 us at most | writes | SKR3.2 Fig. 105 | "8us, Max." | verified |
+| KR3.23 | READ DATA pulse 1 us, 0.5 either way; leading edge counts | Drive | SKR3.2 (11), Fig. 107 | "Leading edge of the pulse shall be used as the reference." | verified |
+| KR3.24 | READ DATA is off while writing and until 1 ms after | Drive | SKR3.2 (11)(c) iii | "More than 1msec after the WRITE GATE signal becomes FALSE." | verified |
+| KR3.25 | INDEX: 2 to 5.5 ms wide, every 200 ms within 3 ms; leading edge counts | Drive, revolution | SKR3.2 (10), Fig. 106 | "there will be one index pulse on this line per one revolution" | verified |
+| KR3.26 | Instantaneous speed variation of the drive under 1.5 % | RIPPLE | SKR3.2 1-6 (2) | "Instantaneous speed variation (ISV) : Less than ±1.5%" | verified |
+| KR3.27 | A controller gives up when the index has passed twice | revolution | SKR3.3 p. 470 | "detects the Index Hole twice without finding the right sector" | verified |
+| KR3.28 | A wrong EDC makes the sector defective | bad_read, bad_write | SKR3.1 11.2.2.4, 11.4.3 | "If the EDC is incorrect, then the sector is defective." | verified |
+| KR3.29 | The interface lines are true when low | pins | SKR3.2 1-8-3 | "LOW level of the signals is TRUE." | verified |
+| KR3.30 | This drive's bit displacement is within 700 ns of nominal, for a PLL separator | report | SKR3.2 Fig. 107 | "displacement of any bit position does not exceed ±700nsec" | verified |
+| KR3.31 | MFM data rate 250 kbit/s | CELL | SKR3.2 1-6 (1) | "Data transfer rate (K bits/sec)" (MFM column: 250) | verified |
+| KR3.32 | Track 00, side 0 of format 1 is two-frequency, 128 bytes: not used here | case | SKR3.1 6.1.1, 7.4 | "The mode of recording shall be Two-Frequency" | verified |
+| KR3.33 | Half-cell words 4489, 44A9, AAAA, 9254, 5554, 5545 | TASK.md | computed from KR3.5, 6, 8, 9 | none | derived |
+| KR3.34 | The EDC examples of TASK.md; the source prints none | TASK.md | computed from KR3.12 to 14; Python's binascii.crc_hqx agrees | none | derived |

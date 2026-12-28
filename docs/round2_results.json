@@ -24,5 +24,19 @@
   "words": "",
   "rtl": "",
   "note": "270 Mbit/s on one line against 60 M levels a second"
+ },
+ {
+  "order": 3,
+  "id": "mfm_floppy",
+  "pyid": "mfm_floppy",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "243 / 243",
+  "rtl": "pass",
+  "runs": 116,
+  "judge_sha256": "8f90fdaca5b08390",
+  "fw_sha256": "e85060b947d987bf"
  }
 ]
