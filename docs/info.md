@@ -276,7 +276,7 @@ built by hand; sigrok's own protocol decoders read the recorded pads too.
 The assembler bounds the instruction slots that can precede each timed
 wait on every path it can follow and compares them with the deadline
 (`keyerasm.py --check-timing`); every program in `fw/` passes it, and the
-77 waits in 38 programs it cannot bound (for example after a computed
+74 sites in 39 programs it cannot bound (for example after a computed
 jump, or a wait on the host) carry a written reason in place of a
 bound (`; timing:`). The FIFO, the pin unit, the
 core's timer, control rules and thread select, the capture and replay
@@ -286,8 +286,8 @@ proved equivalent to that earlier tile (with its one fix, under one stated
 assumption) and tile 0 to it under a stated constraint (section 17). The
 hardened netlist is proved equivalent to the RTL as synthesis reads it
 (what the check does not cover is listed in `formal/lec/README.md`), 109 of the 111 cocotb
-tests also run on the gate-level netlist (comparing every output pad with
-the chip model each cycle), and
+tests also run on the gate-level netlist (the lockstep ones comparing every
+output pad with the chip model each cycle), and
 the test suite itself is measured by mutation testing. A separate QA
 session ran a model-against-RTL fuzz farm and a red team against the spec;
 `docs/VERIFICATION.md` has the layers, what each found, how each QA finding

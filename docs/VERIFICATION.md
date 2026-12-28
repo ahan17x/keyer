@@ -1136,7 +1136,7 @@ so.
   timing has been measured (no silicon).
 - USB and 10BASE-T are checked against protocol models and, on the FPGA,
   against one real peer each: a Mac took the USB keyboard through a hub
-  (BENCH 8.12), and a dock's Ethernet port took five transmitted frames
+  (BENCH 8.12: a fail on the harness's limit, then a pass), and a dock's Ethernet port took five transmitted frames
   through two resistors (BENCH 8.16). 10BASE-T receive has met no real
   link partner. The electrical layer (levels, edge rates, the transformer)
   is outside the simulation and was not measured at the port.

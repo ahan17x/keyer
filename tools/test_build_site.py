@@ -155,8 +155,15 @@ def test_iss_and_rtl_follow_numbers_pg6_pg7():
     assert "confirmed (%d rows on keyer-s3, %d cases on s3b's RTL)" % (
         v["rtl_rows"].value, v["rtl_cases_cand"].value) in c7[6]
     assert v["rtl_missing"].value == "T58 to T60" and "T58-T60 on the RTL" in c7[6]
-    for k in ("iss_confirmed", "iss_rows", "iss_needs_run", "rtl_rows", "rtl_cases_cand", "rtl_missing"):
+    for k in ("iss_confirmed", "iss_rows", "iss_needs_run"):
         linked(v[k])
+    # QA's RTL counts are of earlier trees; the page gives the frozen RTL's,
+    # from GATELEVEL.md: every judge there is
+    linked(v["rtl_frozen"])
+    judges = [f for f in os.listdir(os.path.join(ROOT, "tools", "judges")) if re.match(r"test_judge_.*\.py$", f)]
+    assert v["rtl_frozen"].value == v["rtl_frozen_all"] == len(judges) == 109
+    on_line(v["rtl_frozen"], "109 of 109 passed")
+    assert "rtl_missing" in v and v["rtl_missing"].value not in page()
     # the row QA has not confirmed is marked in the tier table
     assert re.search(r"%s</td><td><a [^>]+>pass</a> \(QA: <a [^>]+>not yet confirmed</a>\)"
                      % re.escape(v["iss_needs_run"].value), page())
@@ -171,6 +178,10 @@ def test_stale_mutation_score_is_left_out():
     for stale in ("2,118", "2,021", "97 equivalent"):
         assert stale not in p
     linked(facts()["mut_status"], "QA's inventory of figures")
+    # the campaign on the frozen RTL is given, as docs/EVIDENCE.md states it
+    linked(facts()["mut_frozen"])
+    assert facts()["mut_frozen"].value == 3478
+    assert "3,340 killed, 0 survived, 63 proved equivalent, 72 judged equivalent on a written reason, 3 that do not compile" in p
 
 
 def test_numbers_tally():

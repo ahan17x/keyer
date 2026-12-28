@@ -64,6 +64,85 @@ also left out.
 
 ---
 
+## Re-count after the fw merge (master 620cba2, 2026-12-28)
+
+Line numbers are those of 620cba2 unless a row names another branch.
+README.md, EVIDENCE.md and SUBMISSION.md were compared at 620cba2,
+fwmerge2 6f207f8 and qafiles d770033: SUBMISSION.md is the same on all
+three; README.md differs only in the fuzz figures; EVIDENCE.md differs in
+those and in one sentence on BENCH 8.17. master's own `check` at 620cba2
+(52209132087) was still running, so its figures come from `check`
+52178046733, which ran on the same commit as branch fwmerge and passed.
+No test suite, simulation or proof was run for this table.
+
+**Tally** (63 rows; a row can name several numbers): 46 OK, 3 WRONG, 7 STALE, 7 NOT CHECKED.
+
+| Page:line | Claim | Source and command | Value found | Status |
+|---|---|---|---|---|
+| README:13, 97; EVIDENCE:46, 49; SUBMISSION:23-24, 39 | 3 cores; 19 firmware pins (8 bidirectional, 5 in, 6 out); 24 pads, 5 for the host; 14 output pins | `src/config.json` `NCORES=3`; `info.yaml` `pinout` counted | 3; 8 + 5 + 6 = 19; 24 with SCK, MOSI, CS_n, MISO, IRQ; 8 + 6 = 14 | OK |
+| README:14, 87; EVIDENCE:45; SUBMISSION:14, 52 | 8x4 tiles | `grep tiles info.yaml` | `8x4` | OK |
+| README:13, 126; EVIDENCE:54; SUBMISSION:50, 53 | 60 MHz, 16.667 ns | `src/config.json` `CLOCK_PERIOD`; `info.yaml` `clock_hz` | 16.667; 60000000 | OK |
+| README:90-91; EVIDENCE:47, 48; SUBMISSION:31-32 | 98 instructions; 2 threads, 16 bits, 8 registers | `python3 tools/keyer_isa.py` | "98 instructions round-trip OK" (threads, width and registers not recounted: unchanged since rtl-freeze) | OK |
+| README:98, 266; EVIDENCE:50; SUBMISSION:43-44 | 512 words on core 0, 256 on cores 1 and 2; cores 1 and 2 are ISA version 3 | `src/config.json` `MEM512=1`; `dayone` 52209132093 log | MEM512=1; self-test prints ISA version 4, 3, 3 | OK |
+| README:111-112 | capture up to 511 edges on core 0, 255 on cores 1 and 2 | SEMANTICS 10.3 (`cap_len` 9 bits) and 19 | 511; 255 | OK |
+| README:121; SUBMISSION:105 | 454-byte 10BASE-T frame beside the 58-word echo program | `keyerasm.py fw/eth_10bt_echo.s`; one word a byte | 58 words; 512 - 58 = 454 | OK |
+| SUBMISSION:96, 98 | 253-word USB device, 88-word 10BASE-T transmitter | `keyerasm.py` on both | 253; 88 | OK |
+| README:117; EVIDENCE:52 | USB 40 clocks a bit; 10BASE-T 3 clocks a half-bit; 50 MHz refused | `BITT`, `SYMT` in the sources; `keyerasm.py fw/eth_10bt_tx.s -D CLK_HZ=50000000` | 60e6 / 1.5e6 = 40; 60e6 / 20e6 = 3; the build is refused | OK |
+| README:103; EVIDENCE:51 | pass-through 1 to 2 clocks, 17 to 33 ns | 1 and 2 x 16.667 ns; `test_x2_pass_latency_two_every_pin_every_source` and xbar N = 2, 3, 8 in `check` 52178046733 (620cba2, branch fwmerge, success) | 16.7 and 33.3 ns; pass | OK |
+| README:119, 291 | SPI master to 15 MHz; I2C 396.8 kHz at 50 MHz | 60 MHz / 4 (T = 2); 50 MHz / 126 | 15.0 MHz; 396.8 kHz | OK |
+| README:124 | 12 of the model's 15 figures for 802.3 not yet checked against the standard | `docs/FACTS.md` E1 to E15, status column | 11 rows say unverified (E1-E6, E9-E11, E13, E15); E14 is computed from E1, which is unverified: 12 with it | OK (only if E14 is counted; say so) |
+| README:15-17, 185-186; EVIDENCE:60; SUBMISSION:54-55 | setup +9.517 / +7.617 / +2.079 ns, hold +0.053 / +0.223 / +0.498 ns | `gds` 51012864700 log | "No setup violations found", "No hold violations found"; the log's table is cut to the first digit (9, 7, 2). The three decimals are only in the run's `GDS_logs` artifact (486 MB), not downloaded | NOT CHECKED (decimals; the signs are OK) |
+| README:17, 128; EVIDENCE:61; SUBMISSION:51-52 | 75.9 % used; standard cells 73.7 %; 56,862 cells and 3 SRAM macros | `gds` 51012864700 log: last `DPL-0009`; the cell report before fill | 75.9 %; 56,865 instances less 3 macros = 56,862; (917,022 - 101,564) um2 over the area less the macros = 73.7 % | OK |
+| README:18-19, 187; EVIDENCE:62, 63; SUBMISSION:55 | slew, cap, routing DRC, LVS, antenna 0; fanout 0 | `gds` 51012864700 log | "No max slew / max cap violations found", routing DRC clear, LVS clear, "Antenna Passed" in the flow's final report. The final fanout count is not printed | OK (fanout: NOT CHECKED, artifact) |
+| README:19-20, 187; EVIDENCE:64 | precheck passes all ten checks | `precheck` job of 51012864700; check list of tt-support-tools a329b99e for `ihp-sg13cmos5l` | "Precheck passed"; 10 checks apply to this process | OK |
+| README:188-190, 269; EVIDENCE:76 | template's gate-level job: 35 passed, 71 skipped, 0 failed of 106 | `gl_test` job of 51012864700 | TESTS=106 PASS=35 FAIL=0 SKIP=71 | OK |
+| EVIDENCE:65 | 116,527 Magic markers, 0 outside the macros (51153295665) | that run's log (success, 384d9a0) | 116527 markers, 116527 inside 3 macro boxes, 0 outside | OK |
+| EVIDENCE:66 | 27 shorts on 18 rectangles, 0 problems; 0.467 mV VPWR, 0.421 mV VGND; cut rail refused (51153302734) | that run's log (success, 384d9a0) | 27; 18; 0; 4.67e-04 V VPWR; 4.21e-04 V VGND; pass 2 refused the broken grid | OK |
+| EVIDENCE:4-6; SUBMISSION:5 | run 51012864700 (2026-12-22) has the frozen chip's `src/`, `info.yaml`, `macro/`; tags are one commit of 2026-12-22 | `gh run view`; `git diff rtl-freeze 384d9a0 -- src macro info.yaml`; the same diff against 620cba2, fwmerge2 and qafiles | success on 384d9a0, 2026-12-22; every diff empty; both tags = ff7279b, 2026-12-22 | OK |
+| README:25, 211, 271; EVIDENCE:72; SUBMISSION:154 | 111 cocotb tests in 21 modules; 107 + 4 skipped, 109 + 2, 110 + 1, 0 failed | `COCOTB_TEST_MODULES` counted; `test` 52209132124 (620cba2); `check` 52178046733 (620cba2, branch fwmerge, success) | 111 in 21; 107/4 (both runs), 109/2, 110/1; 0 failed | OK |
+| README:25-26, 210-211; EVIDENCE:72; SUBMISSION:154-157 | the 111 tests run in lockstep with the model, every cycle from reset (SUBMISSION: 109 on the netlist compare every pad each cycle) | each test's body and helpers read for `Lockstep` / `PadLockstep` / the chip model (static scan of `test/*.py`) | 71 of 111 start the model; 40 check the pads or registers against expected values and never start it (7 in `test`, 7 in `test_s1`, 3 in `test_xbar2`, 6 in `test_host`, 4 in `test_corners`, 9 in `test_mut_host`, 1 in `test_mut_core`, 3 in `test_h3`) | WRONG (claims more than the source; the count 111 is right) |
+| SUBMISSION:145 | 3,289 pytest cases | `check` 52178046733 (620cba2, branch fwmerge, success), pytest step | 3,093 passed + 1,191 skipped = 4,284 | STALE |
+| README:159 | `pytest tools/` about 40 min | `check` 52178046733 (620cba2, branch fwmerge, success); clean-machine job of 51515502345 | 1 h 05 min 29 s on 4,284 cases today; the 40 min was 3,399 cases on e1bffc6 | STALE |
+| README:160, 163-164 | clean Ubuntu: 40 min 48 s and 38 min | `qa_fuzz` 51515502345, job `clean`, 2026-12-24 | 2448.21 s = 40:48; cocotb ended 38 min later | OK (as the record of that run) |
+| README:177-179 | day-one about one minute on Ubuntu | `dayone` 52209132093 log | 64 s and 86 s, PASS (the Mac's 2 to 3.5 minutes not checked) | OK |
+| README:41-43, 270; EVIDENCE:76; SUBMISSION:156-158 | 109 of 111 on the netlist, all pass; 2 cannot run (51659526282; the same in 51370192306) | both logs; also `gl_full` 52209135515 on 620cba2 | "109 tests: 109 passed, 0 failed" in all three | OK |
+| README:43; EVIDENCE:77; SUBMISSION:158 | 13 tests at each of 3 corners, 39 passes; 51,737 delays matched | 51659526282 log; 52209135515 the same | 1 + 4 + 5 + 3 = 13 a corner, 39 pass; 51737 matched, 25 on unconnected outputs, 0 unmatched | OK |
+| README:46-47; EVIDENCE:76, 77 | three planted faults each fail | `controls` job, both runs | irq_float, pc0_stuck, slow_x2: "failed as it must" | OK |
+| README:48 | "Of the 109 catalogue protocols" | `ls tools/judges/test_judge_*.py`; tables of PROTOCOLS.md | 109 is judges: 45 + 1 + 59 = 105 catalogue protocols, the UART reference judge, and 3 mode-3 repeats. README:21 says 105 on the same page | WRONG (say 109 judges) |
+| README:48-50; EVIDENCE:78 | 109 of 109 without delays (51659529779); draw of 12, 36 of 36 (51424814245) | both logs | run 109, passed 109; 12 of 12 at each corner, 36 passed | OK |
+| README:50; EVIDENCE:78 | other 97 judges, 291 of 291, 22,514,259 cycles, five runs | `gl_sdf_ext` 51911919032, 51917770820, 51921723543, 51927938849, 51933603996: per-judge lines summed | 60 + 60 + 60 + 60 + 51 = 291 pass; 22,514,259 | OK |
+| README:31-32, 219; EVIDENCE:75; SUBMISSION:161 | 15,312 of 15,312 points; 4,952 flops paired (`lec` 51929305443) | that run's log (success, 8 of 8 jobs, master 30633fa) | proven 15312 of 15312; paired 4952 of 4952 | OK |
+| README:36-37; EVIDENCE:75; SUBMISSION:162-166 | 5 planted bugs caught, 1 equivalent edit passes; 32 of QA's designs refused; 7, then 18 of 30, had passed; EVIDENCE: 24 | same log; `docs/QA.md` red teams 14, 19 (QA's own record); `formal/lec/README.md` | five variants not proved, `commute` 15312 of 15312; "all 32 refused"; 7 + 18 = 25 had passed, one of them is accepted and listed, so 24 in the controls | OK |
+| README:67; EVIDENCE:37, 38 | 26 of 26 tasks; 12 added; 47 planted bugs, 95 runs, 36 of them QA's; about one and two minutes | `formal/timing/run.py --list`; `timing_proof` 52224547991 log (same `src/`; the run at 620cba2 skipped the proofs as unchanged) | 26 PASS; `_R _E _G _W _H _X` = 12; 47 and 95, every one caught; 10 + 26 = 36; 1 min 06 s and 2 min 42 s | OK |
+| README:79-81; EVIDENCE:39 | three programs never late | `formal/timing/trial.sh` | names the three programs; not run (no formal runs allowed here), no log found | NOT CHECKED (the proof result) |
+| EVIDENCE:74; SUBMISSION:193 | 5,724 of 5,724 points; the fix under one assumption | `check` 52178046733 (620cba2, branch fwmerge, success) | proven 5724 of 5724; FIX bmc and prove PASS | OK |
+| EVIDENCE:53, 73; SUBMISSION:177-187 | every formal proof passes; twelve serializer tasks | `check` 52178046733 (620cba2, branch fwmerge, success) | pins, FIFO (2), core, xbar (3), capture (2), lineage, 12 `SER` tasks: PASS | OK |
+| README:51-54, 221; EVIDENCE:80; SUBMISSION:210-213 | 3,478 mutants, 3,340 killed, 0 survived, 63 by Yosys, 72 on a reason (28 with a miter proof), 3 do not compile | `docs/mutation_full.jsonl` counted against `tools/mutate_equivalents.md` and `mutate_invalid.md` | 3,478 unique ids; 3,340; 72 left alive, all 72 in the table (28 miter); 63 (34 module, 29 top); 3 of 3 | OK |
+| EVIDENCE:80 | the seven mutation runs | `gh run view` on each | all on ff7279b (the last on 2d92177, `src/` equal); six success, 51237686716 is **cancelled** (2 of 18 jobs) | OK (say that 51237686716 was cut and rerun) |
+| SUBMISSION:200-202 | older campaign: 2,118; 2,021; 97; 73 (47 + 26); 24 | `git show 0f6eba0:docs/mutation_full.jsonl` | 2,118; 2,021; 73 (47 Yosys, 26 miter) + 24 = 97 | OK |
+| SUBMISSION:209 | "stage 3s, run 49979880579: 0 survivors" | that run's log (success, b34caea) | 2 survivors (`tile-2ff3e14f`, `tile-d5288eec`) and 2 timeouts in the run; settled afterwards by local proofs (BUGS 124) | WRONG (the run did not show 0; write "0 after two were proved equivalent") |
+| README:21-24, 192-201; EVIDENCE:86 | 105 protocols: 45 of 45, USB keyboard, 59 of 60 | PROTOCOLS.md tables counted; `protocols` 52209132315 (620cba2) | 45 pass; 1; 59 pass and 1 fail (`hdcp`); 1,576 judge tests passed, 0 failed | OK |
+| README:196-197 | six rules, 8 pins, 23 left out | `docs/heldout.md` 1.2 rows counted | 6; 8; 23 | OK |
+| README:202-203 | each test at 60 and 50 MHz | PROTOCOLS.md clock column | not counted row by row | NOT CHECKED |
+| SUBMISSION:152-153 | 104 judged on the candidate's RTL, all passed (50908695029) | that run's log (success, 3729bd7) | 104 x TESTS=1 PASS=1 | OK |
+| README:230-234; EVIDENCE:88 | 20 drawn, 8 learned, 11 declined, dcf77 a fail; predicted 5; learner `5eef8544`; run 51655991321 | `docs/learn_run.json` counted; `shasum -a 256 tools/keyerlearn.py`; `gh run view` | 8 pass, 11 declined, 1 no verdict; hash equal; run success. The prediction and the rerun's 2 of 3 are only in LEARN.md | OK (prediction, rerun: NOT CHECKED) |
+| README:241-244, 295-299; EVIDENCE:79; SUBMISSION:107 | USB +68,000 / -69,000 ppm; 10BASE-T +200,000 / -250,000; 16.5 ns, 8 ns; 109 cases | limits asserted in `tools/test_rx_tolerance.py`; `rx_tolerance` 52200693404 (fwmerge2) | same limits; 109 passed | OK |
+| EVIDENCE:79 | about 20 s | same log | 45 s on GitHub's runner | OK (a laptop's time; say so) |
+| EVIDENCE:89 | quickstart under a minute at 12 MHz | `tools/quickstart.py` `CLK_HZ`; `playground` 52209132066 | 12,000,000; the playground run passes; the time was not measured (no simulations here) | NOT CHECKED (time) |
+| SUBMISSION:88-89 (and info.md:279) | every program passes; 77 waits in 38 programs carry a reason | `keyerasm.py --check-timing` on all 132 `fw/*.s` at 60 MHz | 132 pass, 822 waits, 0 faults; **74 waived in 39 programs** (69 waits, 4 computed jumps, 1 late). 79 `; timing:` comments in 39 files: the 77 in 38 was that comment count at 259693a | STALE |
+| README:27-29, 224; EVIDENCE:95 | 9.17 billion cycles, 106.8 million at gate level, 0 divergences (2026-12-23) | `python3 tools/qa/fuzz_tally.py`; `git show a3bea97` | right for 2026-12-23 (9,170,901,989); today 56,271,767,367 (55,597.4 M RTL, 674.3 M gate level). Stale at 620cba2 and fwmerge2; qafiles d770033 is right | STALE (fixed on qafiles) |
+| qafiles README:27-30, 225; EVIDENCE:95 | 56.3 / 56.27 billion; 674 / 674.3 million; 55,597.4 million; two reports, both the harness's; as of 2026-12-27 | same | equal; ledger shows 2. The last counted run, 52203678323, ended 2026-12-28 02:42 UTC | OK (the date is local time) |
+| EVIDENCE:96 | QA's gate passes on the frozen tree | `test/qa/run_all.sh --full` | not run (no suites here) | NOT CHECKED |
+| SUBMISSION:224-226 | 13 findings: 1 in the RTL, 12 in the contract; 2 in the timing check | VERIFICATION's table rows counted | H1, H2, H2a, H3, S1 to S9 = 13; H3; 12; T1, T2 | OK |
+| SUBMISSION:232-233 | BUGS 175 rows, ids 1 to 189, 10 in the RTL | `grep -cE '^\| *[0-9]+ *\|' docs/BUGS.md`; rows whose place is a `src/*.v` file | 192 rows, ids to 206 (qafiles: 194, to 208); 10 in the RTL | STALE (10 is right) |
+| SUBMISSION:274 | D-001 to D-108 | last heading of `docs/DECISIONS.md` | D-115 (fwmerge2 D-116, qafiles D-117) | STALE |
+| SUBMISSION:6, 140-141 | "counts are those of this tree (2026-12-23)" | the rows above | true of 111 and 21; not of 3,289, 77 in 38, 175 and D-108 on today's tree | STALE |
+| SUBMISSION:12 | FACTS rows C1 to C25 | rows counted | 25, C1 to C25 | OK |
+| SUBMISSION:138 | ten layers on top of the lockstep | VERIFICATION's table of layers | 11 numbered layers, the lockstep one of them | OK |
+| README:253-259; EVIDENCE:105; SUBMISSION:240-245 | 60 of 60 on the fourth filmed take, 33 / 31 / 59 before; 21 of 21 after 19; 5 of 5 frames; 2026-12-24 to 12-27; 378.8 kHz; three runs not made | counts compared between the pages only (BENCH 8.x is checked elsewhere) | the pages agree with each other and with BENCH.md, bench_marathon.md and bench_rx.md | OK (agreement only) |
+| EVIDENCE:104 | MIDI 5,708 of 5,708; buzzer 199,602 of 199,602 within 2.76 us | BENCH.md 4 is the only record read | same figures; the recording was not judged again | NOT CHECKED |
+| fwmerge2 and qafiles EVIDENCE:105 | link pulses 16.0002 ms apart | BENCH 8.17 | skipped by the task | NOT CHECKED |
+
 ## 1. README.md (s3b 00a4941)
 
 | # | Claim (short quote) | Where (all places) | Value stated | Reproducer | Value today | Status |

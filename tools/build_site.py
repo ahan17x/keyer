@@ -203,6 +203,20 @@ def gather():
     v["rtl_missing"] = Fact(nums, n, "%s to %s" % (m.group(3), m.group(4)))
     n, c = v["n_V23"] = nrow("V23")
     v["mut_status"] = Fact(nums, n, c[6])
+    # the campaign on the frozen RTL, from docs/EVIDENCE.md's row
+    ev = Source("docs/EVIDENCE.md")
+    n = ev.line_of(r"^\| Mutation testing of the suite on the frozen RTL \|")
+    m = re.search(r"([\d,]+) mutants .*?: ([\d,]+) killed, (\d+) survived; (\d+) equivalent, of which "
+                  r"(\d+) proved by Yosys and (\d+) on a written reason.*?; (\d+) do not compile", ev.lines[n - 1])
+    v["mut_frozen"] = Fact(ev, n, num(m.group(1)))
+    v["mut_frozen_words"] = ("%s killed, %s survived, %s proved equivalent, %s judged equivalent on a written "
+                             "reason, %s that do not compile" % (m.group(2), m.group(3), m.group(5), m.group(6), m.group(7)))
+    # the catalogue on the frozen RTL, from docs/GATELEVEL.md's row
+    gl = Source("docs/GATELEVEL.md")
+    n = gl.line_of(r"^\| The RTL catalogue on the frozen tree \|")
+    m = re.search(r"(\d+) of (\d+) passed", gl.lines[n - 1])
+    v["rtl_frozen"] = Fact(gl, n, num(m.group(1)))
+    v["rtl_frozen_all"] = num(m.group(2))
 
     # -- the protocols
     t1 = table_rows(prot.section("## Tier 1: the pool (heldout.md section 1.1), in the order of the draw"))
@@ -521,10 +535,8 @@ def build(base):
     # ---------------------------------------------------------------- verification
     w("<h2>Verification</h2>\n<ul>\n")
     w("<li>A cycle-exact golden model and the RTL are written from one specification by sessions that "
-      "cannot read each other's side, and run in lockstep. On master's RTL, the nightly run passes the "
-      "judge's check for %s catalogue rows; on the candidate's RTL, QA's run passed all %s cases. Not "
-      "yet run on the RTL in CI: rows %s.</li>\n"
-      % (L(v["rtl_rows"]), L(v["rtl_cases_cand"]), L(v["rtl_missing"])))
+      "cannot read each other's side, and run in lockstep. On the frozen RTL, %s of %d hidden judges "
+      "pass.</li>\n" % (L(v["rtl_frozen"]), v["rtl_frozen_all"]))
     if v["judges_cat"].value == v["judges_qa"].value:
         qa_says = "the count QA confirmed"
     else:
@@ -534,9 +546,9 @@ def build(base):
       % (L(v["judges_cat"]), qa_says, len(v["judges_m3"])))
     sby = sorted(os.path.basename(x) for x in glob.glob(os.path.join(ROOT, "formal", "*.sby")))
     w("<li>%s formal proof setups (<code>formal/</code>: %s).</li>\n" % (len(sby), html.escape(", ".join(sby))))
-    w("<li>Mutation testing: the last full campaign ran on the design before the 8x4 merge, so QA marks "
-      "its score stale for the submitted design (%s). No score is given here until the campaign on "
-      "the submitted RTL has finished.</li>\n" % L(v["mut_status"], "QA's inventory of figures"))
+    w("<li>Mutation testing of the suite on the frozen RTL: %s single-line faults, %s. (%s lists only the "
+      "earlier campaign, on the design before the 8x4 merge, and marks it stale.)</li>\n"
+      % (L(v["mut_frozen"]), v["mut_frozen_words"], L(v["mut_status"], "QA's inventory of figures")))
     w("</ul>\n")
 
     # ---------------------------------------------------------------- QA
@@ -589,7 +601,7 @@ def build(base):
     t = v["qa_tally"]
     w("<h3>The numbers for the write-up</h3>\n")
     w("<p>QA lists every figure the write-up may state, each with a way to reproduce it: %s rows, %s "
-      "confirmed, %s stale, %s waiting for a cloud run, %s with no reproducer. Where a row covers a "
+      "confirmed, %s stale, %s waiting for a cloud run, %s with no reproducer (a row whose parts differ counts under each). Where a row covers a "
       "number on this page, the page shows the row's value today, and leaves out a number that is not "
       "yet confirmed. Sections whose files QA has not read say so.</p>\n"
       % (L(t["rows"]), L(t["confirmed"]), L(t["stale"]), L(t["needs_run"]), L(t["no_repro"])))

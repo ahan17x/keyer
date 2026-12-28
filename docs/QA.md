@@ -459,6 +459,35 @@ first), and `r_constblk`, `always @(*) nc = NC8;`, which no simulator ever runs
 | F21 | 2026-12-26 (Q-010 item 2) | 11 of the 76 log links in `docs/bench_1225.md` point at files that are only in the firmware worktree, not in git, so they are dead on GitHub: 8_5-delay 174359, lines 173521, 173957, 174338, 174445, 191944, 214637, ready 181459, 214632, 214857, 235843 (three of them film rows). The page also says "BENCH.md 8.9 has the same runs": 16 unfilmed runs are missing there and lines 171525 is there twice; `marathon_20261225_203611_practice.log` has no row on either | `git ls-tree -r --name-only origin/fw captures` against the page's links | low | commit the 11 logs; say "8.9 has the filmed runs and the first runs" or fill it |
 | F22 | 2026-12-26 (Q-010 item 2) | `docs/bench_marathon.md` 4.4 quotes board runs that nothing kept shows: aud 23:36, dsi 23:37 ("first start edge 5.833 ms"), seven_segment 23:52 ("8 of 8 runs on the board pass; 2 of those 8 recordings fail without" the settling rule). The only kept record of that half hour is the 23:37 to 23:38 practice sweep, seven_segment **fail**. The third filmed take supports the first two (aud passes; dsi's first edge 5.834 ms after its mark) and seven_segment passes there; the 8 of 8 rests on the text alone | no log or recording under `captures/` with those times | low | keep the recordings, or say they were not kept |
 
+### Bench records of 2026-12-26 and 12-27 against their logs (2026-12-28)
+
+8.4 and 8.12 to 8.17 on `docs/BENCH.md`, `docs/bench_1225.md` and
+FACTORY_LOG at fw 965e43a, and the sentences about them on the summary
+pages. Key figures were recomputed from the recordings with scripts of QA's
+own (`test/qa/bench_1227/`), not the project's judges.
+
+**The measurements hold.** 8.4: 106 equal transfers in each recording.
+8.12: 11 buffers, all CRCs good. 8.13 and 8.16: 64 bytes, FCS right; the
+tcpdump file has the 5 frames as staged. 8.14: 116 clock periods, all 2640
+ns. 8.15: outbox, result and time of the 21 rows; 10 of them decoded again.
+8.17: 16.0002316 ms from pulse to pulse, 54 buffers without a hole.
+**Every run in the ledger, the three fails included (8.4 at 16:44 on 12-26,
+8.12 at 00:51 and 8.15 at 01:41 on 12-27), is on both bench pages.**
+
+| Id | Severity | Finding | Where |
+|---|---|---|---|
+| F26 | medium | Two sentences say a run has not been made that has: 8.4 "Status, 2026-12-26: not run yet" (it failed at 16:44 and passed at 18:13), and "the run into a real network port has not been made" in bold (8.16 passed at 15:58). Both contradict the same page | BENCH.md:1234, :940 (also on fwmerge2) |
+| F27 | medium | "Every run, practice and fails included, is in docs/BENCH.md section 8" is not true of trials outside the ledger: 8.4's steps on the board between its fail and its pass, where `compare` twice had not ended after 10 minutes, and 8.16's link pulse and frame without the cable. FACTORY_LOG has both. 8.16's "pass on the first attempt" is the first into the port, not the first on the board | README.md:260, SUBMISSION.md:246; FACTORY_LOG FB-062 and F-029; bench_1225.md:101 |
+| F28 | medium | "21 of 21" receive rows without the selection: they are the 21 of 51 rows that the AD3 can play, 30 were not played. `docs/bench_rx.md` says so; the summary pages do not | README.md:256, SUBMISSION.md:243, EVIDENCE.md:105 |
+| F29 | low | 8.13 reads "the core clock is 59.9925 MHz ... (125 ppm slow)" from one frame. One 10 ns sample over that frame is 174 ppm, so the recording cannot show 125 ppm; 8.17 finds 2 ppm on the same build | BENCH.md:2282 |
+| F30 | low | The USB keyboard line in VERIFICATION leaves out its fail (EVIDENCE has it) | VERIFICATION.md:1136 |
+| F31 | low | Small slips: "fixed in the harness, not yet shown by a run on the board", with that run on the next line; "89 writes" and "89 recordings" in 8.4's steps where the run had 106; 8.17's first trial at 19:05 on one page and from 19:06 on the other; "one computer's Ethernet port" is a dock's, in a single run | bench_1225.md:93, :102; BENCH.md:1251, :1260, :2691; README.md:257, SUBMISSION.md:244 |
+| F32 | low | 8.14's log does not show which bitstream was loaded: its `build:` line is a fixed label, and the last load logged before it is `keyer_usb.fs`. `src/` is the same in both builds | log of 8.14, 2026-12-27 01:18 |
+
+Not checkable from the files: what was seen on the display and in TextEdit,
+the wiring, `en10`'s own link state, and the trials, which left no
+recording.
+
 ## Outside core: nandland's SPI_Slave (Q-009 item 2)
 
 The claim (`docs/outside_cores.md`, pair 6, under "Against the prediction"):

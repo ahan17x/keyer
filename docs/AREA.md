@@ -940,7 +940,7 @@ fanout 0.** Magic 50057454443: 116,528 markers, every one inside the
 three macro boxes. `pdn_check` 50057459476: 27 shorts on 18 OBS
 rectangles with no Metal4, 0 problems; pass 2 connected, worst IR drop
 0.637 mV (VPWR), 0.343 mV (VGND); the cut rail refused. Mutation
-49979880579: 0 survivors. **Passes the whole merge rule: keyer-s3.**
+49979880579: two survivors, both then proved equivalent (BUGS 124). **Passes the whole merge rule: keyer-s3.**
 
 ### Run 50211168011, 2026-12-18, commit 9aa4c80 (master = `keyer-s3`: the confirmation run of the merge)
 

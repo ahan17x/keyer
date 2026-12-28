@@ -22,8 +22,9 @@ gives the command or workflow that checks each one):
   the firmware: 45 of 45 wire protocols, the USB HID keyboard, and 59 of 60
   device and upper-layer protocols on top of UART, SPI, I2C and 1-Wire
   (what each group is: [Results](#results)).
-- **111 cocotb tests** run the RTL in lockstep with an independently
-  written golden model, every cycle from reset, on all three cores.
+- **111 cocotb tests** run the RTL. 71 of them compare it with an
+  independently written golden model, every cycle from reset, on all three
+  cores; the other 40 check its pads and registers against stated values.
 - **56.3 billion fuzzed cycles, 0 divergences in the chip:** a separate
   QA session compared the frozen RTL (and, for 674 million of them, its
   gate-level netlist) with the model (as of 2026-12-27). Two reported
@@ -46,7 +47,8 @@ gives the command or workflow that checks each one):
   green on some failures; the gaps are fixed, the runs were repeated with
   the same result, and three planted faults (a floating output, a stuck
   program counter bit, delays twice the layout's) each fail as they must.
-  Of the 109 catalogue protocols, a pre-registered draw of 12 passes with
+  Of the 109 hidden tests (the 105 protocols', the UART reference's and
+  three for the serializer's SPI mode), a pre-registered draw of 12 passes with
   the layout's delays at all three corners; as an extension beyond that
   draw, so do the other 97 ([docs/GL_SDF.md](docs/GL_SDF.md)).
 - **Mutation testing:** of 3,478 single-line faults in the frozen RTL,
@@ -161,8 +163,9 @@ python3 -m pytest tools/ -q          # assembler, golden model, firmware on the 
 cd test && make                      # cocotb: the RTL in lockstep with the golden model (about 40 min)
 ```
 
-Both times are from a clean Ubuntu 24.04 machine in QA's test (40 min 48 s
-and 38 min).
+Both times are from a clean Ubuntu 24.04 machine in QA's test of
+2026-12-24 (40 min 48 s and 38 min). The first now takes longer: 65 min for
+4,284 cases on GitHub's runner on 2026-12-27.
 
 Assemble a program and read its listing and its timing check:
 
@@ -209,7 +212,7 @@ what it prints.
   protocols catch a flipped bit.
 - **Verification.** The golden model and the RTL were written from the
   contract independently. cocotb runs them in lockstep from reset on all
-  three cores (111 tests). Formal proofs cover the FIFO, the pin unit, the
+  three cores (71 of its 111 tests; the rest check stated values). Formal proofs cover the FIFO, the pin unit, the
   core's timer, control rules and thread select, capture and replay, the
   serializer and the crossbar, and prove cores 1 and 2 equal to the core
   they were taken from; the core's datapath, the host interface's
@@ -254,13 +257,15 @@ What has not been done, plainly:
   ran on a Tang Primer 25K board, at 50 MHz, from 2026-12-24 to
   2026-12-27. In a sweep of 60 protocols that Keyer sends, all 60 passed
   on the fourth filmed take; the three filmed takes before it did not
-  pass. In a sweep of 21 rows that it receives, 19 passed on the first run
-  and all 21 on the second. From a 60 MHz build, one computer's Ethernet
-  port linked to Keyer's 10BASE-T transmitter and received 5 of 5 frames,
-  through two resistors: transmit alone, and not a compliant signal in
-  level or shape. Receiving from a real port has not been tried. Every run, practice and fails included, is in
-  [docs/BENCH.md](docs/BENCH.md) section 8, with the methods and
-  tolerances; [docs/bench_1225.md](docs/bench_1225.md) lists those from
+  pass. In a sweep of rows that it receives, 19 of 21 passed on the first run
+  and all 21 on the second; they are the 21 of 51 such rows that the
+  bench's pattern generator can play. From a 60 MHz build, a dock's Ethernet
+  port linked to Keyer's 10BASE-T transmitter and received 5 of 5 frames in
+  a single run, through two resistors: transmit alone, and not a compliant
+  signal in level or shape. Receiving from a real port has not been tried.
+  Every recorded run, practice and fails included, is in
+  [docs/BENCH.md](docs/BENCH.md) section 8, with the methods, the
+  tolerances and the trials outside the record; [docs/bench_1225.md](docs/bench_1225.md) lists those from
   2026-12-25 on.
   Three planned runs were not made. The Alhambra II build is synthesis and
   post-synthesis simulation, and was never run on a board.

@@ -3,7 +3,7 @@
 The text for the Jane Street protocol emulator competition form and for the
 Tiny Tapeout datasheet (`docs/info.md`). Hardening numbers are those of
 the frozen chip's layout run, `gds` run 51012864700 (2026-12-22,
-`docs/AREA.md`). Test counts are those of this tree (2026-12-23), with the
+`docs/AREA.md`). Test counts are those of this tree (2026-12-27), with the
 reproducers in `docs/VERIFICATION.md` and `docs/EVIDENCE.md`. Keep the two texts consistent: the
 datasheet's "How it works" and "Verification" paragraphs are the long form
 of sections 1 to 3 here.
@@ -86,7 +86,7 @@ gives up on a clock stretched beyond its limit and reports the failure to
 the host. The assembler checks the timing statically: for each timed wait
 it bounds the instruction slots that can precede it on every path it can
 follow and compares them with the deadline; every program passes, and the
-77 waits in 38 programs it cannot bound carry a written reason instead.
+74 sites in 39 programs it cannot bound carry a written reason instead.
 
 **A serializer that reaches USB and Ethernet.** One engine per tile does
 the bit level of coded serial lines, so firmware works in bytes: a shift
@@ -135,14 +135,14 @@ side, and the two are run in lockstep from reset in simulation: the model
 steps once per RTL clock and every drive register, program counter, timer,
 capture and replay state, serializer register, executing instruction and
 register-file write is compared every cycle, with all host traffic
-mirrored, for all three tiles. Ten layers of checks sit on top of that
+mirrored, for all three tiles. That is one of the eleven layers of checks
 (`docs/VERIFICATION.md`, besides its lineage sections), each with the command
 that reproduces its numbers; the counts below are those of this tree
-(2026-12-23):
+(2026-12-27):
 
 - Lint and compile with Verilator `-Wall` and Icarus; a single encoding
   table generates the header the RTL decodes with.
-- 3,289 pytest cases pin the golden model, the assembler and the host
+- 4,284 pytest cases pin the golden model, the assembler and the host
   driver to the contract instruction by instruction, and run the firmware
   and its judges.
 - The firmware written before the protocol catalogue runs against models
@@ -151,10 +151,11 @@ that reproduces its numbers; the counts below are those of this tree
   values, a published Ethernet frame and USB packets built by hand. Each
   catalogue protocol has a hidden test (judge); the 104 judged on the
   candidate's RTL all passed there too (`protocols` run 50908695029).
-- 111 cocotb tests in 21 modules run the RTL in lockstep with the model,
+- 111 cocotb tests in 21 modules: 71 run the RTL in lockstep with the model,
   through the pads with the real host driver, and with the protocol models
-  attached; 109 of them also run on the hardened gate-level netlist,
-  comparing every output pad with the model each cycle, and all 109 pass
+  attached; 40 check its pads and registers against stated values. 109 of
+  the 111 also run on the hardened gate-level netlist (the lockstep ones
+  compare every output pad with the model each cycle), and all 109 pass
   (the other two cannot run there, for stated reasons); 13 of them pass
   with the layout's delays at each of the three corners. The hardened
   netlist is also proved equivalent to the RTL as synthesis reads it
@@ -196,7 +197,7 @@ that reproduces its numbers; the counts below are those of this tree
   (operator swaps, removed negations, flipped constants, inverted
   conditions, stuck-at on every condition, enable and strobe), each killed
   by a test failure or a formal counterexample or shown equivalent. The
-  last full campaign, on the single-tile design before the 8x4 merge
+  earlier full campaign, on the single-tile design before the 8x4 merge
   (master 7c6629b): 2,118 mutants, 2,021 killed, 97 equivalent (73 proved
   with Yosys and abc, 47 of them from any state and 26 by a sequential
   miter from reset, 24 argued in writing), none survived. It found two
@@ -206,7 +207,8 @@ that reproduces its numbers; the counts below are those of this tree
   clock edge, a timing the contract had not ruled out. The contract now
   rules it out and the RTL writes the word whole anyway (DECISIONS D-047).
   Since then each merged stage ran mutation on the modules it changed
-  (stage 3s, run 49979880579: 0 survivors, `docs/AREA.md`). The campaign
+  (stage 3s, run 49979880579: two survivors, both then proved equivalent,
+  BUGS 124; `docs/AREA.md`). The campaign
   on the frozen chip: 3,478 mutants, 3,340 killed, 0 survivors, 63 proved
   equivalent by Yosys, 72 judged equivalent on a written reason
   (`tools/mutate_equivalents.md`), 3 that do not compile
@@ -229,8 +231,8 @@ that reproduces its numbers; the counts below are those of this tree
   static timing check (QA's T1, T2) and change no verdict on the shipped
   firmware.
 
-Every bug found by any layer is a row in `docs/BUGS.md` (175 rows, ids 1
-to 189: 10 in the RTL, found by review against the contract,
+Every bug found by any layer is a row in `docs/BUGS.md` (196 rows, ids 1
+to 210: 10 in the RTL, found by review against the contract,
 by a lockstep test, by the model's author questioning the spec, by a
 sequential equivalence proof, by the lineage comparison, by counting flops
 and by the QA red team; the rest in the contract, the firmware, the models,
@@ -240,12 +242,13 @@ rejected. No fabricated chip exists yet. An FPGA build of the frozen
 three-tile chip ran on a Tang Primer 25K at 50 MHz from 2026-12-24 to
 2026-12-27: 60 of 60 protocols that Keyer sends passed on the fourth
 filmed take of that sweep (the three filmed takes before it did not pass),
-and 21 of 21 receive rows on the second run (19 on the first). A build at
-60 MHz sent 5 frames through two resistors into one computer's Ethernet
-port, which linked and received all 5; the signal is not a compliant
-10BASE-T signal, and receiving from a real port has not been tried. Every run,
-practice and fails included, is in `docs/BENCH.md` section 8, with the
-methods and tolerances; `docs/bench_1225.md` lists those from 2026-12-25
+and 21 of 21 receive rows on the second run (19 on the first), the 21 of
+51 that the bench's pattern generator can play. A build at 60 MHz sent 5
+frames through two resistors into a dock's Ethernet port in a single run;
+it linked and received all 5; the signal is not a compliant
+10BASE-T signal, and receiving from a real port has not been tried. Every recorded
+run, practice and fails included, is in `docs/BENCH.md` section 8, with the
+methods, the tolerances and the trials outside the record; `docs/bench_1225.md` lists those from 2026-12-25
 on. Beyond those rows, the protocol claims rest on the
 protocol models.
 
@@ -271,7 +274,7 @@ The design was built with Claude (Anthropic) in two roles. Ahan Shah set the goa
 
 - **A written contract first.** `docs/SEMANTICS.md` defines the chip cycle
   by cycle. When the contract was silent or wrong the session stopped and
-  wrote a numbered entry in `docs/DECISIONS.md` (D-001 to D-108, D-054 a fallback that was not needed; the
+  wrote a numbered entry in `docs/DECISIONS.md` (D-001 to D-117, D-054 a fallback that was not needed; the
   questions the model's author put to the spec are in
   `docs/spec-questions.md`).
 - **Two implementations that could not read each other.** The golden model
