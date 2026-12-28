@@ -6446,3 +6446,83 @@ Read on 2026-12-28 from the copy named below. Page numbers are the standard's ow
 | KR19.30 | EEPROM write time, not played | left out | SKR19.1 3.5, p. 22 | "typical write times of 12.5ms and read times of 110ns" | verified |
 | KR19.31 | Width of the comparator pulses, 1.0 to 1.8 us in the judge. SKR19.2's figure (p. 59) draws about 1.7 to 2.1 us; no source gives a number | inputs | none | (none) | unverified |
 | KR19.32 | The master, repeater and monitor modes, the IRD addressing channel, extended (A/B) addressing, 4I/4O multiplexing, synchronous I/O, Safety Mode and the watchdog exist and are not played | left out | SKR19.1 section 3.3, p. 15 to 18 | "Up to AS-Interface Complete Specification V2.11, it was only possible to send three" | verified |
+
+## Round 2 order 20: `hpil`
+
+"p. 3-4 (PDF 88)" is the book's page number and the page of the scan. Quotes
+were read on the scan's page images where the text layer is damaged (the book
+prints 0 as a slashed zero, which the text layer often gets wrong).
+
+### Sources
+
+| id | document | URL | sha256 prefix | fetched |
+|---|---|---|---|---|
+| SKR20.1 | The HP-IL Interface Specification, Hewlett-Packard 82166-90017, November 1982 (scan, 156 pages) | https://literature.hpcalc.org/community/hp82166-is-en.pdf | c0f73cdf6265c306 | 2026-12-28 (registered copy, sha256 checked again) |
+
+No other source was needed; nothing was fetched into `fetch/`.
+
+### Facts
+
+All rows are from SKR20.1. Status "sourced" means the quote was read in the copy above.
+
+| id | fact | used at | section, page | quote | status |
+|---|---|---|---|---|---|
+| KR20.1 | Devices form a loop; messages go one way round it | TASK role | 1.1, p. 1-1 (PDF 7) | "Digital messages travel from one device to the next around the loop in one direction only" | sourced |
+| KR20.2 | The source of a frame compares it when it returns | TASK talker, judge errors | 2.8, p. 2-27 (PDF 45) | "the originator of a message can compare the returned frame with the original transmitted frame" | sourced |
+| KR20.3 | A frame is eleven bits, C2 C1 C0 D7 ... D0 in that order; C2 is the sync bit | decoder | 2.1.1, p. 2-4 (PDF 22) | "Note that C2 is also the sync bit indicating the start of a frame" | sourced |
+| KR20.4 | One: high pulse then low pulse; zero: low then high | decoder | 1.3, p. 1-8 (PDF 14) | "A logical zero is a low followed by a high" | sourced |
+| KR20.5 | Sync bit: the pair twice, high low high low for one, low high low high for zero | decoder | 1.3, p. 1-8 (PDF 14); figure 3-1, p. 3-2 (PDF 86) | "A logical one sync is a high, low, high, low sequence" | sourced |
+| KR20.6 | Three line levels; idle after every bit; pulses nominally 1 us, idle about 2 us | TASK line, encoder | 1.3, p. 1-8 (PDF 14) | "The nominal pulse width is one microsecond" | sourced |
+| KR20.7 | A nominal frame lasts 46 us | TASK, vectors | 1.3, p. 1-9 (PDF 15) | "takes 46 microseconds assuming no extra delay between bits" | sourced |
+| KR20.8 | The usual loop rate is 3 to 5 kbyte/s, the ceiling about 20 | reply limit of TASK | 1.3, p. 1-9 (PDF 15) | "somewhere between three and five kilobytes per second" | sourced |
+| KR20.9 | Frames have no common clock, bits inside a frame neither | TASK line | 1.3, p. 1-9 (PDF 15) | "even bits within frames are asynchronous" | sourced |
+| KR20.10 | One half of a bit, TW: 950 to 1500 ns | timing | figure 3-3, p. 3-4 (PDF 88) | "TW 950nS 1500nS" | sourced |
+| KR20.11 | Idle between the bits of a frame, TI: 1.9 to 10 us | timing | figure 3-3, p. 3-4 (PDF 88) | "TI 1.9uS 10uS"; "Beginning of next bit (not next frame)" | sourced |
+| KR20.12 | Rise time TR: 30 to 120 ns, 200 ns with 20 m of cable | gap between halves | figure 3-3, p. 3-4 (PDF 88) | "TR 30nS 120nS (200 nS*)" | sourced |
+| KR20.13 | Within a frame a half is within 10 % of the mean half | timing | 3.3.1, p. 3-5 (PDF 89) | "shall not vary from its mean value by more than 10 percent within a single frame" | sourced |
+| KR20.14 | At least 5 us of idle between frames | timing | 3.3.1, p. 3-5 (PDF 89) | "shall remain valid for at least 5 microseconds between frames" | sourced |
+| KR20.15 | The limits hold for every bit, ones, zeros and syncs | timing | figure 3-3, p. 3-4 (PDF 88) | "all logical bits must conform to the same basic specifications" | sourced |
+| KR20.16 | High goes to low with no idle state between the halves of a bit | gap limit | table 3-1 text, p. 3-12 (PDF 96) | "guarantee that the VH to VL transition is not detected as a VI state" | sourced |
+| KR20.17 | One extra pulse after a bit is ignored: high low high is a one, low high low a zero | line, errors | 3.4.4 and figure 3-10, p. 3-14 (PDF 98) | "the input shall ignore extra pulses as shown in figure 3-10" | sourced |
+| KR20.18 | The receiver stays idle until a valid sync bit | stray bits | 2.3 REIS, p. 2-9 (PDF 27) | "does not occur until a valid sync bit has been received from the loop" | sourced |
+| KR20.19 | Control bits: 0 E S data/end, 100 command, 101 ready, 11S identify (E = end, S = service request) | decoder names, oracle | 2.18 control bit codes, p. 2-59 (PDF 77) | "The end bit is C1 and the service request bit is C0" | sourced |
+| KR20.20 | RFC follows every command | session | B.2 RFC, p. B-16 (PDF 140) | "Every command must be immediately followed by the RFC message" | sourced |
+| KR20.21 | Commands: IFC 10010000, AAU 10011010, UNL 00111111, UNT 01011111, LAD 001aaaaa, TAD 010aaaaa, EAR 00011000, LPD 10011011, NOP 00010000 | oracle | message table, p. 2-62 to 2-65 (PDF 80 to 83); C.1, p. C-1 (PDF 145) | "IFC interface clear CMD UCG 100 10010000" | sourced |
+| KR20.22 | Ready: RFC 00000000, ETO 01000000, ETE 01000001, NRD 01000010, SDA 01100000, SST 01100001, SDI 01100010, SAI 01100011, TCT 01100100, AAD 100aaaaa | oracle | message table, p. 2-62 to 2-65 (PDF 80 to 83); C.2, p. C-2 (PDF 146) | "SDA send data RDY ARG 101 01100000" | sourced |
+| KR20.23 | Codes the book does not define are ignored, that is, passed on | pass session | 2.1.1, p. 2-3 (PDF 21); B.2 ARG, p. B-8 (PDF 132) | "Interface functions must ignore any message coding not specifically defined"; "Idle devices must ignore (retransmit)" | sourced |
+| KR20.24 | Commands go on at once and are acted on; identify and data not for the device go on | oracle | 2.3 RITS, p. 2-9 (PDF 27); figure 2-3, p. 2-8 (PDF 26) | "CMD messages are both echoed and held for device and interface interpretation" | sourced |
+| KR20.25 | A device may take the whole frame before it repeats it; starting earlier is recommended | reply rule | 2.5, p. 2-13 (PDF 31); 2.3, p. 2-7 (PDF 25) | "may be implemented such that it receives all eleven bits of the message frame prior" | sourced |
+| KR20.26 | The active talker does not repeat its own returned data; SOT for it is not repeated | oracle | 2.5 ACDS, p. 2-15 (PDF 33); figure 2-5, p. 2-14 (PDF 32) | "SOT messages intended for this device are not retransmitted on the loop" | sourced |
+| KR20.27 | A listener takes each data frame, then repeats it | oracle | figure 2-5, p. 2-14 (PDF 32): repeat = DOE (LACS + ...); 2.5, p. 2-13 (PDF 31) | "the transmission begins after the device indicates that it has finished interpreting the message" | sourced |
+| KR20.28 | The sourced frame may come back while others are sent; SH waits for the return from the moment sending starts | overlap in TASK | 2.6 SDYS, STRS, p. 2-18 (PDF 36) | "begin transmission. When this occurs the function enters STRS" | sourced |
+| KR20.29 | The controller may send an IDY at any time; devices answer it without disturbing the rest | overlap in TASK | 2.7, p. 2-20 (PDF 38); 5.4.2, p. 5-6 (PDF 116) | "respond properly to the IDY and yet still continue correct response to other messages" | sourced |
+| KR20.30 | Data transfer: SDA is replaced by the first byte, each return releases the next, ETO ends it | oracle, vectors | 5.5, p. 5-8 (PDF 118) | "As each byte returns, the talker sends the next data byte of its message" | sourced |
+| KR20.31 | With no data ready the talker answers SDA with ETO | oracle | B.2 SDA, p. B-17 (PDF 141) | "If the talker has no data ready, it sends ETO" | sourced |
+| KR20.32 | A returned data frame that differs: finish the handshake and send ETE | errors | 2.8, p. 2-27 (PDF 45) | "will then complete the current handshake and source the ETE" | sourced |
+| KR20.33 | NRD: the talker repeats it, waits for the held byte, then sends ETO; the next SDA goes on from there | oracle, vectors | 2.8, p. 2-25 (PDF 43); 5.5, p. 5-9 (PDF 119) | "it waits for the held data byte to be returned" | sourced |
+| KR20.34 | SST, SDI, SAI start at the first byte every time; SDA at the current byte | oracle | 2.8, p. 2-25 (PDF 43) | "it must begin with the first byte regardless of any previous operations" | sourced |
+| KR20.35 | Talker state: MTA on; UNT, another talk address, my listen address, IFC off | oracle | figure 2-8, p. 2-28 (PDF 46) | "UNT + OTA + OSA TPAS + MLA AECS" (TADS to TIDS) | sourced |
+| KR20.36 | Listener state: MLA on; UNL, IFC, my talk address off; other listen addresses change nothing | oracle | figure 2-9, p. 2-33 (PDF 51); 1.2, p. 1-6 (PDF 12) | "This command does not cause other listeners to go inactive" | sourced |
+| KR20.37 | IFC in a transmission: the talker stops at once | errors | 2.8 TACS, p. 2-29 (PDF 47) | "If an IFC is received the function immediately aborts back to TIDS" | sourced |
+| KR20.38 | IFC does not change the address | errors | B.2 AAU, p. B-6 (PDF 130) | "IFC (interface clear) does not affect address assignments in any way" | sourced |
+| KR20.39 | A request sets C0 on data, end and identify frames the device sends or repeats | poll | 2.10, p. 2-36 (PDF 54) | "setting the SRQ bit on any DOE or IDY frame that the device sources or retransmits" | sourced |
+| KR20.40 | A status poll ends the request until rsv has been false and true again; the status byte itself goes out in SPAS, after the request ended | poll | 2.10, p. 2-36 (PDF 54); figure 2-10, p. 2-38 (PDF 56) | "unless the local message rsv is set false and then true again" | sourced |
+| KR20.41 | The talker passes on another device's SRQ in its following data frames, at most one without it, and stops when a frame comes back without it | oracle | 2.8, p. 2-26 (PDF 44) | "must not allow more than one DOE frame to be sourced without the SRQ bit set" | sourced |
+| KR20.42 | First status byte: bit 7 system status, bit 6 = rsv; 00000000 is "All OK" | TASK host | 2.8, p. 2-26 (PDF 44); C.5, p. C-9 (PDF 153) | "Bit 6 is always equal to the value of the local message rsv" | sourced |
+| KR20.43 | AAD n (0 to 30) reaches a device without an address: it takes n and sends n + 1 | oracle, vectors | B.2 AADn, p. B-6 (PDF 130) | "accepts the incoming value n as its address, increments this value" | sourced |
+| KR20.44 | With an address it does not answer auto address frames until AAU; address 31 is never taken | oracle | 2.12, p. 2-43 (PDF 61); AACS, p. 2-46 (PDF 64) | "it may not respond to any other address or accept another address assignment" | sourced |
+| KR20.45 | After AAU a preset address counts; at power on the device may use it too | default address 8 | 2.12 AAUS, p. 2-46 (PDF 64) | "the device must respond to either a default or switch selectable address" | sourced |
+| KR20.46 | An addressed device stays addressed through AAU | listen session | 5.3, p. 5-3 (PDF 113) | "it will remain in that state and respond accordingly to messages which follow" | sourced |
+| KR20.47 | Device ID: two letters, one to five digits, one revision letter, CR LF | TASK ID string | 2.8, p. 2-26 (PDF 44) | "two alpha characters representing the company code, a one to five digit model number" | sourced |
+| KR20.48 | Accessory ID 4E (hex): general interface | TASK SAI | C.4, p. C-5 (PDF 149) | "4E general interface" | sourced |
+| KR20.49 | A device that cannot be controller sends TCT on | poll | B.2 TCT, p. B-19 (PDF 143) | "If the device cannot accept control of the loop, it merely retransmits the TCT" | sourced |
+| KR20.50 | Subsets a designer may choose; R, D, AH, SH must be whole, one of AA1-3 and PD0 or PD1 are required | role | appendix A, p. A-1 to A-4 (PDF 121 to 124) | "All devices must have the complete R function implemented" | sourced |
+| KR20.51 | A PD0 device ignores LPD | pass session | 2.13, p. 2-48 (PDF 66) | "PD0 devices simply ignore the LPD command" | sourced |
+| KR20.52 | Only a device with SR2 sends its own IDY after EAR | pass session | 2.10, p. 2-37 (PDF 55) | "SR2 indicates full SR capability including asynchronous service requests" | sourced |
+| KR20.53 | Worked frames: UNL 100 00111111, IFC 100 10010000, SDA 101 01100000 | vectors | 1.3, p. 1-7 (PDF 13); figure 1-2, p. 1-8 (PDF 14); figure 3-2, p. 3-3 (PDF 87) | "The Send Data ready message is 101 01100000" | sourced |
+| KR20.54 | Worked sequences: data transfer, interruption, serial poll, control passing, one byte addresses | vectors | 5.5, p. 5-8 to 5-10 (PDF 118 to 120) | "frame sequences of several typical operations are shown" | sourced |
+| KR20.55 | IFC frames may overtake a talker's data; frames older than the IFC are destroyed by the controller | errors | 5.4.1, p. 5-5 (PDF 115) | "they must be destroyed by the system controller to prevent their endless circulation" | sourced |
+
+Not from the source, the task's own: the reply limit of 100 us, the default
+address 8, the ID string KY130A, the host's record format, what happens to a
+record whose frame came back changed, the 100 us quiet times.

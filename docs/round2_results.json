@@ -312,5 +312,19 @@
   "runs": 65,
   "judge_sha256": "294c1486f3540d7e",
   "fw_sha256": "469e83e8befbf7a4"
+ },
+ {
+  "order": 20,
+  "id": "hpil",
+  "pyid": "hpil",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "237 / 237",
+  "rtl": "pass",
+  "runs": 25,
+  "judge_sha256": "94af72ead55be43f",
+  "fw_sha256": "f07a151513726054"
  }
 ]
