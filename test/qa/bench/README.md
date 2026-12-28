@@ -1,7 +1,7 @@
 # Damaged bench recordings (Q-010)
 
 What the bench checks of branch `fw` (0caa98c) say about recordings that
-are wrong. Findings: docs/QA.md, "Fix before filming" (F12 to F19).
+are wrong. Findings: docs/QA.md, "F12 to F19 and F23 to F25 as first found".
 
 - `dmglib.py`: reads a WaveForms CSV as edges (compared with
   tools/ad3_capture.py's reader on a 100 MS/s and a 1 MS/s file: equal) and

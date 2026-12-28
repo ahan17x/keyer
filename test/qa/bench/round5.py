@@ -62,14 +62,16 @@ def main(a):
         te, s = real("%s/cat_%s.vcd.gz" % (D, pid.replace("-", "_")))
         rate = bm.row_settings(pid, r)[1]; res = {}
         for kind, what, s2, t2 in damages(s, te, used_of(case), random.Random(pid), 1e9 / rate):
-            NOW[0] = (t2, s2); signal.alarm(60)
+            NOW[0] = (t2, s2); signal.alarm(int(os.environ.get("ALARM", "60")))
             try: ne = bm.judge_row(pid, r, "x.vcd.gz", case=case); ok = True
-            except Slow: ok = None
+            except Slow: ok = None; ne = "?"
             except Exception as x: ok = False; ne = str(x)[:100]
             finally: signal.alarm(0)
             res.setdefault(kind, []).append(ok)
             if (kind == "control") != bool(ok) or ok is None:
-                print("%-16s %-13s %s  %s %s" % (pid, kind, "PASSES" if ok else "over 60 s" if ok is None else "CONTROL FAILS", what, ne if kind == "control" else ""), flush=True)
+                print("%-16s %-13s %s  %s %s" % (pid, kind, "PASSES" if ok else "over time" if ok is None else "CONTROL FAILS", what, ne if kind == "control" else ""), flush=True)
             if kind == "control": nm = ne
+            if kind == "control" and ok is None: break          # too long for this ALARM: run the row by itself
         print("ROW %-16s model edges %s, %d damages, %d pass, %.0f s" % (pid, nm, sum(map(len, res.values())) - 1, sum(x is True for k, v in res.items() if k != "control" for x in v), time.time() - t0), flush=True)
-main(sys.argv[1:])
+if __name__ == "__main__":
+    main(sys.argv[1:])

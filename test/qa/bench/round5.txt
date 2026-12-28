@@ -1,0 +1,115 @@
+# round5.py on all 60 recordings of the fourth filmed sweep (2026-12-28): row, model edges, damages, passes; then what passes
+ad5626                 94  35  0
+adf435x               228  27  0
+am230x                 86  10  1
+    line early PASSES DIO 9, all of it by 8 samples
+arm_etmv3              66  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+arm_itm                80  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+arm_tpiu               84  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+aud                  6491  51  0
+avr_pdi              1616  19  0
+caliper                55  19  2
+    clock PASSES all lines, time x0.992
+    clock PASSES all lines, time x1.008
+cec                   104  10  1
+    line early PASSES DIO 9, all of it by 8 samples
+dali                   29  10  1
+    line early PASSES DIO 9, all of it by 8 samples
+dmx512                 66  10  3
+    line early PASSES DIO 6, all of it by 8 samples
+    clock PASSES all lines, time x0.992
+    clock PASSES all lines, time x1.008
+dsi                    44  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+em4100                 98  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+em4305            1100038  10  1
+    edge moved PASSES DIO 6, one edge by 6 samples + 1 %
+enc28j60              348  27  0
+flexray               100  10  0
+graycode               24  19  2
+    clock PASSES all lines, time x0.992
+    clock PASSES all lines, time x1.008
+i2s               1103261  27  1
+    edge moved PASSES DIO 6, one edge by 6 samples + 1 %
+ir_nec               2070  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+ir_rc5                 20  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+ir_rc6                926  19  0
+ir_sirc              1674  19  0
+jtag_ejtag            303  27  0
+jtag_master           135  27  0
+jtag_stm32            347  27  0
+lfast                  53  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+lin                    46  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+ltc242x                64  19  2
+    clock PASSES all lines, time x0.992
+    clock PASSES all lines, time x1.008
+ltc26x7               187  19  1
+    clock PASSES all lines, time x1.008
+max72xx               160  27  2
+    clock PASSES all lines, time x0.992
+    clock PASSES all lines, time x1.008
+midi                   28  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+miller                 78  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+mlx90614              150  19  2
+    clock PASSES all lines, time x0.992
+    clock PASSES all lines, time x1.008
+morse                  44  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+mrf24j40              194  27  0
+ook                    76  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+ook_oregon            368  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+pjdl                   38  10  1
+    line early PASSES DIO 9, all of it by 8 samples
+pjon                   84  10  1
+    line early PASSES DIO 9, all of it by 8 samples
+qi                     86  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+rc_encode             200  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+rgb_led_spi           169  19  0
+sae_j1850_vpw          50  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+sbus_futaba            94  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+sda2506               106  27  0
+sdcard_sd             564  19  0
+sdq                    66  10  1
+    line early PASSES DIO 9, all of it by 8 samples
+seven_segment         150  59  2
+    extra pulse PASSES DIO 9, 0.10 us long in its longest level
+    edge moved PASSES DIO 11, one edge by 6 samples + 1 %
+sipi                   62  10  1
+    line early PASSES DIO 6, all of it by 8 samples
+spi_master             77  19  0
+ssi32                1148  19  0
+st7735                152  19  3
+    edge moved PASSES DIO 6, one edge by 6 samples + 1 %
+    clock PASSES all lines, time x0.992
+    clock PASSES all lines, time x1.008
+stepper_motor          23  10  0
+t55xx             1359465  10  1
+    edge moved PASSES DIO 6, one edge by 6 samples + 1 %
+tdm_audio         1108783  27  0
+tlc5620               146  35  4
+    edge moved PASSES DIO 6, one edge by 6 samples + 1 %
+    edge moved PASSES DIO 8, one edge by 6 samples + 1 %
+    clock PASSES all lines, time x0.992
+    clock PASSES all lines, time x1.008
+uart                   40  10  2
+    line early PASSES DIO 2, all of it by 8 samples
+    clock PASSES all lines, time x1.008
+wiegand                10  10  1
+    line early PASSES DIO 10, all of it by 8 samples
+x2444m                128  27  0

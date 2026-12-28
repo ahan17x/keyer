@@ -1,0 +1,36 @@
+uo_late         s5  NOT CAUGHT    218 s  passes tile_W tile_H tile_G tile_F                           | every edge on uo2 to uo7 leaves the tile one cycle late
+uo_late         s0  NOT CAUGHT     78 s  passes tile_W tile_H tile_G tile_F                           | every edge on uo2 to uo7 leaves the tile one cycle late
+uo_cross        s5  NOT CAUGHT     88 s  passes tile_W tile_H tile_G tile_F                           | uo6 and uo7 crossed on the way out of the tile
+uo_cross        s0  NOT CAUGHT     61 s  passes tile_W tile_H tile_G tile_F                           | uo6 and uo7 crossed on the way out of the tile
+ui_late         s5  NOT CAUGHT     62 s  passes tile_W tile_H tile_G tile_F                           | ui_in reaches the pin unit one cycle late: every wait on pins 8-15 is a cycle late
+ui_late         s0  NOT CAUGHT     68 s  passes tile_W tile_H tile_G tile_F                           | ui_in reaches the pin unit one cycle late: every wait on pins 8-15 is a cycle late
+uio_late        s5  NOT CAUGHT    138 s  passes tile_W tile_H tile_G tile_F                           | uio_in reaches the pin unit one cycle late
+uio_late        s0  NOT CAUGHT     64 s  passes tile_W tile_H tile_G tile_F                           | uio_in reaches the pin unit one cycle late
+uio_cross       s5  NOT CAUGHT     68 s  passes tile_W tile_H tile_G tile_F                           | a wait on pin 0 watches pin 1 and the reverse
+uio_cross       s0  NOT CAUGHT     56 s  passes tile_W tile_H tile_G tile_F                           | a wait on pin 0 watches pin 1 and the reverse
+sertx_lost      s5  NOT CAUGHT     61 s  passes tile_W tile_H tile_G tile_F                           | SERTX completes while a capture runs and sends nothing
+sertx_lost      s0  NOT PLANTED     0 s  bug sertx_lost: the text to replace occurs 0 times in p1b/w2 | SERTX completes while a capture runs and sends nothing
+sercfg_tid      s5  NOT CAUGHT     85 s  passes tile_W tile_H tile_G tile_F                           | SERCFG gives the serializer to the other thread's timer
+sercfg_tid      s0  NOT CAUGHT     69 s  passes tile_W tile_H tile_G tile_F                           | SERCFG gives the serializer to the other thread's timer
+tick_swap       s5  NOT CAUGHT     69 s  passes tile_W tile_H tile_G tile_F                           | the serializer is clocked by the other thread's timer
+tick_swap       s0  NOT CAUGHT     65 s  passes tile_W tile_H tile_G tile_F                           | the serializer is clocked by the other thread's timer
+capc_lost       s5  NOT CAUGHT     81 s  passes tile_W tile_H tile_G tile_F                           | CAPC of thread 1 completes and does nothing
+capc_lost       s0  NOT CAUGHT     74 s  passes tile_W tile_H tile_G tile_F                           | CAPC of thread 1 completes and does nothing
+rxack_lost      s5  NOT CAUGHT     75 s  passes tile_W tile_H tile_G tile_F                           | SERRX completes while a replay runs and leaves the byte: read twice
+rxack_lost      s0  NOT CAUGHT     74 s  passes tile_W tile_H tile_G tile_F                           | SERRX completes while a replay runs and leaves the byte: read twice
+ctl_fetchok     s5  caught          3 s  tile_W: BMC: counterexample in frame 4                       | control: the core executes the engine's word
+ctl_fetchok     s0  caught          2 s  s0tile_W: BMC: counterexample in frame 4                     | control: the core executes the engine's word
+ctl_reppins     s5  caught          2 s  tile_W: BMC: counterexample in frame 4                       | control: a replay write is lost when the core writes a pin
+ctl_reppins     s0  caught          2 s  s0tile_W: BMC: counterexample in frame 4                     | control: a replay write is lost when the core writes a pin
+djnz_two        s5  NOT CAUGHT    176 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | DJNZ branches right and counts by two: half the loops
+djnz_two        s0  NOT CAUGHT    162 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | DJNZ branches right and counts by two: half the loops
+wrc_c           s5  NOT CAUGHT    188 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | RDC reads the pin two cycles late
+wrc_c           s0  NOT CAUGHT    166 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | RDC reads the pin two cycles late
+inr_late        s5  NOT CAUGHT    183 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | INR reads the pin two cycles late
+inr_late        s0  NOT CAUGHT    163 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | INR reads the pin two cycles late
+host_1000       s5  caught         53 s  tile_H: PDR: counterexample in frame 3235                    | byte 200 of a FIFOCLR write clears a FIFO again
+host_1000       s0  caught         48 s  s0tile_H: PDR: counterexample in frame 3235                  | byte 200 of a FIFOCLR write clears a FIFO again
+fifo_push_full  s5  caught         15 s  tile_W: PDR: counterexample in frame 19                      | control: full drops while the FIFO is popped
+fifo_push_full  s0  caught         14 s  s0tile_W: PDR: counterexample in frame 23                    | control: full drops while the FIFO is popped
+rdcyc           s5  NOT CAUGHT    147 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | RDCYC is a slot old
+rdcyc           s0  NOT CAUGHT    126 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | RDCYC is a slot old

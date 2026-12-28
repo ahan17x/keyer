@@ -561,3 +561,12 @@ in place and writing nothing there; no bench hardware, no WaveForms; damage is a
 - 2026-12-26: farm at 34.54e9 cycles on the frozen tree, 0 divergences; its chain runs to
   2027-01-18. It stood still for about two hours today while the clean-machine and lec runs used
   its slot.
+- 2026-12-28 (Ahan's re-check round of 12-27, on master 620cba2 merged as 0e3a44d): the two farm
+  divergences on the frozen tree traced to QA's harness and fixed there; P1b does not hold (18 new
+  bugs, 35 plants, 27 not caught: 19 on tile wiring that no page lists, 8 on values the page
+  excludes); F1 to F25 re-checked with new damage, 22 closed, F10, F15 and F20 open (low); bench
+  records 8.4 and 8.12 to 8.17 against logs and recordings, measurements all right, F26 to F32 on
+  sentences, F33 to F36 found on the way; NUMBERS re-counted, 63 rows, 3 wrong, 7 stale. 8.17 was
+  read at 965e43a (branches fw and fwmerge2), which is not on master. Slip of QA's own: the first
+  sweep run lost time re-running the model on every copy (its cache was never written under a time
+  limit); re-run with the bench's own cache.
