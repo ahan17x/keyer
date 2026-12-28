@@ -143,7 +143,7 @@ ROUNDS = {1: {
     "sync_filter": ("pins", "sync2  <= sync1;", "sync2  <= (sync1 & {ui_in, uio_in}) | (sync1 & sync2) | ({ui_in, uio_in} & sync2);",
                     ["tile_P"], "a filter in the synchroniser swallows one-cycle pulses"),
     "od_reset": ("pins", "uio_out <= 8'd0; uio_oe <= 8'd0; od_mask <= 8'd0; uo_out <= 8'd0;",
-                 "uio_out <= 8'd0; uio_oe <= 8'd0; od_mask <= 8'hFF; uo_out <= 8'd0;", ["tile_P", "pins_P"],
+                 "uio_out <= 8'd0; uio_oe <= 8'd0; od_mask <= 8'hFF; uo_out <= 8'd0;", ["tile_P", "pins_X"],
                  "the pins leave reset in open-drain mode"),
     # the engines
     "crc_last_mark": ("ser", "t_app = tx_app | tx_hold_c;", "t_app = tx_hold_c;", ["ser_X"],

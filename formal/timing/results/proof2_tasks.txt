@@ -1,0 +1,44 @@
+# python3 formal/timing/run.py, all 43 tasks, RTL keyer-s5 (ff7279b), 2026-12-28, in two parallel parts
+TIMING core_old               PASS      1.3 +   12.4 s  1660 latches, 16852 ANDs; PDR: proved for every depth
+TIMING core_C                 PASS      1.2 +   13.8 s  1711 latches, 17104 ANDs; PDR: proved for every depth
+TIMING core_H                 PASS      1.4 +   11.5 s  1681 latches, 16877 ANDs; PDR: proved for every depth
+TIMING core_E                 PASS      1.6 +   16.6 s  1826 latches, 18439 ANDs; PDR: proved for every depth
+TIMING s0core_S               PASS      1.7 +   16.3 s  2003 latches, 17631 ANDs; PDR: proved for every depth
+TIMING s0core_D               PASS      0.6 +   10.9 s  k-induction, k = 6: base case and step pass; proved for every depth
+TIMING s0core_R               PASS      1.6 +    9.0 s  1649 latches, 16435 ANDs; PDR: proved for every depth
+TIMING tile_F                 PASS      2.3 +    0.2 s  1239 latches, 21882 ANDs; PDR: proved for every depth
+TIMING tile_G                 PASS      2.4 +   13.9 s  1304 latches, 23658 ANDs; PDR: proved for every depth
+TIMING tile_W                 PASS      1.7 +   14.3 s  1038 latches, 16863 ANDs; PDR: proved for every depth
+TIMING tile_H                 PASS      0.4 +   13.2 s  164 latches, 1452 ANDs; PDR: proved for every depth
+TIMING tile_P                 PASS      2.7 +    5.4 s  1027 latches, 18393 ANDs; PDR: proved for every depth
+TIMING tile_U                 PASS      2.5 +    7.2 s  985 latches, 15797 ANDs; PDR: proved for every depth
+TIMING tile_R                 PASS      3.4 +    1.5 s  1319 latches, 21309 ANDs; PDR: proved for every depth
+TIMING tile_M                 PASS      0.5 +    1.6 s  189 latches, 3905 ANDs; PDR: proved for every depth
+TIMING chip_T                 PASS      1.1 +    8.8 s  594 latches, 9257 ANDs; PDR: proved for every depth
+TIMING s0core_V               PASS      2.7 +   25.0 s  869 latches, 25205 ANDs; k-induction, k = 2; proved for every depth
+TIMING s0ser_X                PASS      1.2 +    1.0 s  267 latches, 8886 ANDs; PDR: proved for every depth
+TIMING s0cap_X                PASS      0.6 +    1.6 s  409 latches, 5499 ANDs; PDR: proved for every depth
+TIMING s0fifo_X               PASS      0.3 +    0.2 s  160 latches, 7519 ANDs; k-induction, k = 2; proved for every depth
+TIMING s0pins_P               PASS      0.2 +    0.1 s  86 latches, 1634 ANDs; PDR: proved for every depth
+TIMING s0pins_X               PASS      0.3 +    0.2 s  240 latches, 2955 ANDs; PDR: proved for every depth
+TIMING core_S                 PASS      1.4 +   15.5 s  2025 latches, 18063 ANDs; PDR: proved for every depth
+TIMING core_D                 PASS      0.5 +    7.4 s  k-induction, k = 6: base case and step pass; proved for every depth
+TIMING core_R                 PASS      2.2 +   11.0 s  1669 latches, 16862 ANDs; PDR: proved for every depth
+TIMING s0core_old             PASS      1.3 +    8.8 s  1640 latches, 16425 ANDs; PDR: proved for every depth
+TIMING s0core_C               PASS      1.6 +   10.8 s  1687 latches, 16661 ANDs; PDR: proved for every depth
+TIMING s0core_H               PASS      1.7 +    9.1 s  1661 latches, 16450 ANDs; PDR: proved for every depth
+TIMING s0core_E               PASS      1.9 +   17.0 s  1794 latches, 17918 ANDs; PDR: proved for every depth
+TIMING s0tile_F               PASS      2.1 +    0.1 s  1220 latches, 20771 ANDs; PDR: proved for every depth
+TIMING s0tile_G               PASS      2.3 +    4.9 s  1285 latches, 22423 ANDs; PDR: proved for every depth
+TIMING s0tile_W               PASS      1.6 +   11.7 s  1030 latches, 16584 ANDs; PDR: proved for every depth
+TIMING s0tile_H               PASS      0.3 +   15.7 s  161 latches, 1371 ANDs; PDR: proved for every depth
+TIMING s0tile_P               PASS      2.0 +    4.9 s  1022 latches, 18090 ANDs; PDR: proved for every depth
+TIMING s0tile_U               PASS      1.9 +    8.2 s  979 latches, 15437 ANDs; PDR: proved for every depth
+TIMING s0tile_R               PASS      2.4 +    1.0 s  1099 latches, 19155 ANDs; PDR: proved for every depth
+TIMING s0tile_M               PASS      0.7 +    2.1 s  187 latches, 3647 ANDs; PDR: proved for every depth
+TIMING core_V                 PASS      3.3 +   27.1 s  873 latches, 25429 ANDs; k-induction, k = 2; proved for every depth
+TIMING ser_X                  PASS      2.0 +    1.8 s  271 latches, 10783 ANDs; PDR: proved for every depth
+TIMING cap_X                  PASS      0.8 +    1.9 s  427 latches, 6292 ANDs; PDR: proved for every depth
+TIMING fifo_X                 PASS      0.3 +    0.2 s  160 latches, 7519 ANDs; k-induction, k = 2; proved for every depth
+TIMING pins_P                 PASS      0.2 +    0.1 s  86 latches, 1670 ANDs; PDR: proved for every depth
+TIMING pins_X                 PASS      0.4 +    0.3 s  240 latches, 2999 ANDs; PDR: proved for every depth

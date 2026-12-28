@@ -103,8 +103,10 @@ on each. Three things to know about these numbers:
 
 Against branch `proof2`, with bugs of QA's own, at any place between a pad
 of the chip and the logic behind it. `python3 formal/timing/run.py` runs the
-43 tasks, `run.py --list` prints the edits already tried, and `plant.py` of
-the last re-check works with this runner. The places this session would look
+43 tasks and `run.py --list` names the bugs already tried. The re-check's
+`plant.py` plants with this runner, but its lists `CORE` and `TILE` name the
+old tasks only; `attack.py` picks every task whose model holds the edited
+file. A new verdict exists, REFUSED (see the rounds above). The places this session would look
 first: the four assumptions above, the stand-ins (`free_stub`) and the names
 that reach into a unit (`hier()` in `run.py`), `sram_track.v`, and the
 sentences of this section against what the property files assert. P1b's four
@@ -378,7 +380,16 @@ names the same pin in the same cycle (`pins_X`, `tile_W`).
 - **Silicon.** Setup and hold (the layout's timing reports), clock and
   reset quality, metastability at the input synchronisers.
 
-@@RERUN@@
+## Rerun, 2026-12-28 (P1b and the attack rounds)
+
+On this Mac, Yosys 0.71 native, in parallel parts:
+`python3 formal/timing/run.py`: 43 of 43 tasks PASS, every one "proved for
+every depth" (407 s of build and engine time added up; `core_V` is the
+longest at 30 s). `run.py --bugs`: 125 bugs (47, QA's 18, 60 of the rounds),
+255 runs: 251 counterexamples and 4 refusals (`deadline_carry` and
+`cyc_short`, both tile kinds), none passed. Output:
+`formal/timing/results/proof2_tasks.txt` and `proof2_bugs.txt`.
+
 ## Rerun, 2026-12-26 (red team 18's tasks)
 
 On this Mac, the same tools, now four tasks at a time (`JOBS`):
@@ -445,15 +456,15 @@ repo runs it (`scripts/check_all.sh` runs `run_core_pdr.sh`, which names
 | `tile_W`, `s0tile_W` | both tiles: frozen core, pin unit, FIFOs; other units with free outputs | P, H at the tile | the drive registers from the instruction word and the other three writers, exactly; RUN, soft reset, PC write, FIFO clear, `HALT`, `START`, `STOP`, push and pop act on the one they name; FIFO occupancy and flags | QA red team 18 | PDR | proved | 1.5 + 11.5 s, 1.6 + 9.8 s |
 | `tile_H`, `s0tile_H` | both tiles: frozen host interface; other units with free outputs | H at the pads | every write strobe and outbox pop: cycle, thread and value, against a reference SPI receiver | QA red team 18 | PDR | proved | 0.3 + 10.6 s, 0.2 + 7.7 s |
 
-| `tile_P`, `s0tile_P` | both tiles: frozen core, pin unit, FIFOs; other units with free outputs | P, C at the tile's ports | from the program's word to `uio_out`, `uio_oe`, `uo_out` of the tile; from its inputs to every instruction that reads a pin | QA P1b, 2026-12-28 | PDR | proved | @@tile_P@@ |
-| `tile_U`, `s0tile_U` | both tiles: frozen core, pin unit, FIFOs, memory wrapper; other units with free outputs | C, H at the units' ports | every input port of the serializer, capture, core, FIFOs, host interface and memory, in every cycle; one tracked word of memory | QA P1b | PDR | proved | @@tile_U@@ |
-| `tile_R`, `s0tile_R` | both tiles: frozen core, serializer, capture; other units with free outputs | C | what the serializer's and the capture unit's registers do with each strobe; one user of the memory port a cycle | QA P1b | PDR | proved | @@tile_R@@ |
-| `tile_M`, `s0tile_M` | both tiles: frozen host interface; other units with free outputs | host reads, IRQ | every bit of MISO, `IMEM_ADDR`, the memory requests, the eight interrupt conditions and `IRQEN` | QA P1b | PDR | proved | @@tile_M@@ |
-| `chip_T` | the frozen top, front end and crossbar; tiles with free outputs | P at the pads | pads to tile ports and back; `CORESEL`, `OWN`, `PASS`, `LOOP`; the front end's reads | QA P1b | PDR | proved | @@chip_T@@ |
-| `core_V`, `s0core_V` | both cores | values | registers, flags, timers after every instruction, against a reference that computes them from SEMANTICS | QA P1b | k-induction, k = 2 | proved | @@core_V@@ |
-| `ser_X`, `s0ser_X` | both serializers | the serializer | every register, output and pin write against a reference of 15 | attack round 1 | PDR | proved | @@ser_X@@ |
-| `cap_X`, `s0cap_X` | both capture units | capture and replay | the same against 14 | attack round 1 | PDR | proved | @@cap_X@@ |
-| `fifo_X`, `s0fifo_X` | both FIFOs | FIFO data | the count, and one freely chosen byte from the tail to the head | attack round 2 | k-induction, k = 2 | proved | @@fifo_X@@ |
+| `tile_P`, `s0tile_P` | both tiles: frozen core, pin unit, FIFOs; other units with free outputs | P, C at the tile's ports | from the program's word to `uio_out`, `uio_oe`, `uo_out` of the tile; from its inputs to every instruction that reads a pin | QA P1b, 2026-12-28 | PDR | proved | 2.7 + 5.4 s, 2.0 + 4.9 s |
+| `tile_U`, `s0tile_U` | both tiles: frozen core, pin unit, FIFOs, memory wrapper; other units with free outputs | C, H at the units' ports | every input port of the serializer, capture, core, FIFOs, host interface and memory, in every cycle; one tracked word of memory | QA P1b | PDR | proved | 2.5 + 7.2 s, 1.9 + 8.2 s |
+| `tile_R`, `s0tile_R` | both tiles: frozen core, serializer, capture; other units with free outputs | C | what the serializer's and the capture unit's registers do with each strobe; one user of the memory port a cycle | QA P1b | PDR | proved | 3.4 + 1.5 s, 2.4 + 1.0 s |
+| `tile_M`, `s0tile_M` | both tiles: frozen host interface; other units with free outputs | host reads, IRQ | every bit of MISO, `IMEM_ADDR`, the memory requests, the eight interrupt conditions and `IRQEN` | QA P1b | PDR | proved | 0.5 + 1.6 s, 0.7 + 2.1 s |
+| `chip_T` | the frozen top, front end and crossbar; tiles with free outputs | P at the pads | pads to tile ports and back; `CORESEL`, `OWN`, `PASS`, `LOOP`; the front end's reads | QA P1b | PDR | proved | 1.1 + 8.8 s |
+| `core_V`, `s0core_V` | both cores | values | registers, flags, timers after every instruction, against a reference that computes them from SEMANTICS | QA P1b | k-induction, k = 2 | proved | 3.3 + 27.1 s, 2.7 + 25.0 s |
+| `ser_X`, `s0ser_X` | both serializers | the serializer | every register, output and pin write against a reference of 15 | attack round 1 | PDR | proved | 2.0 + 1.8 s, 1.2 + 1.0 s |
+| `cap_X`, `s0cap_X` | both capture units | capture and replay | the same against 14 | attack round 1 | PDR | proved | 0.8 + 1.9 s, 0.6 + 1.6 s |
+| `fifo_X`, `s0fifo_X` | both FIFOs | FIFO data | the count, and one freely chosen byte from the tail to the head | attack round 2 | k-induction, k = 2 | proved | 0.3 + 0.2 s, 0.3 + 0.2 s |
 
 No part needed strengthening beyond the invariants written with it, and no
 part is recorded as bounded. One engine note: the first run of `core_D`

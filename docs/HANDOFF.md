@@ -22,6 +22,9 @@ Move:     not before Ahan's go. Dry run 6 rehearsed with fw 175a365: a, c, d
 Campaign: DONE: 3,478 mutants, 3,340 killed, 0 survived (BUGS 190)
 QA:       chip bugs: none open. QA closed P2, P3, P3b, C1 to C4; P1b fixed
           12-26 (BUGS 202, D-112), QA to re-check. F1-F25: fw session
+P1b again: branch `proof2` (12-28, D-119): 43 timing tasks, QA's 18 bugs all
+          caught. Next: QA's red team against it (PROOFS.md, Status), then
+          the merge, with `qafiles`' narrower sentences read against it
 Firmware: fw merged 12-27 at its last commit d760a1b (D-114, D-115): bench
           done, a real Ethernet port took 5 of 5 frames (BENCH 8.16)
 ```

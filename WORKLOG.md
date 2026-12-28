@@ -1873,3 +1873,18 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   chip's waveforms, wrong since BENCH 8.12 (the Mac took the keyboard):
   corrected. `fwmerge` 06a831c: 12 of its 13 runs green at 16:58, `check`
   52147216886 running.
+
+## 2026-12-28 (proof session, branch `proof2`): P1b closed with proofs (D-119)
+
+- QA's 18 bugs of P1b reproduced on master 620cba2: 14 pass its 26 timing
+  tasks (`formal/timing/results/p1b_before.txt`).
+- 17 new tasks, 43 in all: the tile's own ports, the units' input ports, what
+  the units do with a strobe, the host's reads, the chip's pads, and the
+  core's values, serializer, capture and FIFO data against references. All
+  proved on keyer-s5 for every depth. No discrepancy in the RTL.
+- Attack rounds of 20 bugs: 17, 18 and 20 caught as the suite stood; the five
+  that passed gave `ser_X`, `cap_X` and `fifo_X`.
+- One fault of the proofs' own code: BUGS 214.
+- PROOFS.md has the links, the assumptions, what is not proved and the rounds,
+  and asks QA for a red team against `proof2`. README and EVIDENCE are not
+  touched: branch `qafiles` is changing the same sentences.
