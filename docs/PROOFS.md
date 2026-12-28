@@ -393,6 +393,10 @@ longest at 30 s). `run.py --bugs`: 125 bugs (47, QA's 18, 60 of the rounds),
 `cyc_short`, both tile kinds), none passed. Output:
 `formal/timing/results/proof2_tasks.txt` and `proof2_bugs.txt`.
 
+On GitHub, `timing_proof` run 52242200175 (73d839b, Yosys 0.72+141), the
+same: 43 of 43 tasks proved, 255 bug runs with 251 counterexamples and 4
+refusals, in 11 minutes.
+
 ## Rerun, 2026-12-26 (red team 18's tasks)
 
 On this Mac, the same tools, now four tasks at a time (`JOBS`):
