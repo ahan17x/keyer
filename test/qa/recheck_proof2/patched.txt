@@ -1,0 +1,25 @@
+rst_irq         s0   caught         1 s  s0tile_M BMC: counterexample in frame 1 | IRQ is raised for as long as the chip is in reset
+rst_irq         s5   caught         1 s  tile_M BMC: counterexample in frame 1 | IRQ is raised for as long as the chip is in reset
+rst_pads        chip caught         2 s  chip_T BMC: counterexample in frame 1 | the chip drives all eight bidirectional pads low while it is in reset
+rst_mem         s5   caught         3 s  tile_U BMC: counterexample in frame 1 | a reset writes 0 over the first word of the program (3.1: contents are preserved)
+rst_mem         s0   caught         3 s  s0tile_U BMC: counterexample in frame 1 | a reset writes 0 over the first word of the program (3.1: contents are preserved)
+bist_write      s5   caught         2 s  tile_U BMC: counterexample in frame 2 | the macro is in BIST mode in every write cycle: no program word is ever written
+clk_tile_inv    chip NO VERDICT     1 s  chip_T ERROR  | every tile runs on the falling edge, the crossbar and front end on the rising one
+bist_write      s0   caught         3 s  s0tile_U BMC: counterexample in frame 2 | the macro is in BIST mode in every write cycle: no program word is ever written
+rst_uio_val     chip caught         2 s  chip_T BMC: counterexample in frame 1 | the pads' output values are 1 in reset (the enables stay 0)
+rst_miso        chip caught         2 s  chip_T BMC: counterexample in frame 1 | MISO is high while the chip is in reset
+rst_uo_pads     chip caught         2 s  chip_T BMC: counterexample in frame 1 | uo2 to uo7 are high while the chip is in reset
+rst_tile_miso   s5   caught         1 s  tile_M BMC: counterexample in frame 1 | a tile's MISO is high in reset
+rst_tile_miso   s0   caught         1 s  s0tile_M BMC: counterexample in frame 1 | a tile's MISO is high in reset
+rst_irq_chip    chip caught         2 s  chip_T BMC: counterexample in frame 1 | the chip's IRQ is high while it is in reset
+rst_mem_last    s0   caught         3 s  s0tile_U BMC: counterexample in frame 2 | the first cycle of a reset writes over the word that was being fetched
+rst_mem_last    s5   caught         3 s  tile_U BMC: counterexample in frame 2 | the first cycle of a reset writes over the word that was being fetched
+rst_mem_addr    s5   caught         4 s  tile_U BMC: counterexample in frame 1 | a reset writes over word 0 or the last word, as SCK stands
+rst_mem_addr    s0   caught         3 s  s0tile_U BMC: counterexample in frame 1 | a reset writes over word 0 or the last word, as SCK stands
+bist_upper      s5   caught         3 s  tile_U BMC: counterexample in frame 2 | BIST mode when the address is in an upper half: those words are never written
+bist_upper      s0   caught         3 s  s0tile_U BMC: counterexample in frame 2 | BIST mode when the address is in an upper half: those words are never written
+clk_tile_sel    chip NO VERDICT     1 s  chip_T ERROR  | a tile that CORESEL does not select stands still
+clk_tile_ena    chip NO VERDICT     1 s  chip_T ERROR  | the tiles' clock is gated with ena
+bist_zero       s5   caught         3 s  tile_U BMC: counterexample in frame 2 | a word of 0 (NOP-like) is never written
+bist_zero       s0   caught         3 s  s0tile_U BMC: counterexample in frame 2 | a word of 0 (NOP-like) is never written
+clk_tile1       chip NO VERDICT     1 s  chip_T ERROR  | tile 1 alone runs on the falling edge

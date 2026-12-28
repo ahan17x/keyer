@@ -1,0 +1,77 @@
+--- a/formal/timing/chip_top.sv	2026-12-28 17:42:29
++++ b/formal/timing/chip_top.sv	2026-12-28 18:07:17
+@@ -121,16 +121,16 @@
+     endfunction
+     genvar g;
+     generate for (g = 0; g < 8; g = g + 1) begin : t_pads
+-        always @(*) if (r_ok)
++        always @(*) if (r_pv)
+             assert({uio_oe[g], uio_out[g]} == pad(t_own[g*N +: N], t_pass[g*8 +: 8],
+                 {t_out[16+g], t_out[8+g], t_out[g]}, {t_oe[16+g], t_oe[8+g], t_oe[g]}, t_xs));                  // T1
+-        if (g >= 2) always @(*) if (r_ok)
++        if (g >= 2) always @(*) if (r_pv)
+             assert(uo_out[g] == upad(t_own[(g+6)*N +: N], t_pass[(g+6)*8 +: 8], {t_uo[16+g], t_uo[8+g], t_uo[g]}, t_xs));
+     end endgenerate
+     reg [7:3] t_hi;
+     always @(*) for (i2 = 0; i2 < 5; i2 = i2 + 1)
+         t_hi[3+i2] = t_loop[8*i2+7] ? uo_out[t_loop[8*i2 +: 3]] : ui_in[3+i2];
+-    always @(*) if (r_ok) begin
++    always @(*) if (r_pv) begin
+         assert(uo_out[0] == (f_sh[7] || t_uo[0] || t_uo[8] || t_uo[16]));                                       // T4
+         assert(uo_out[1] == (t_uo[1] || t_uo[9] || t_uo[17]));
+         assert(u_front.sel == t_sel && u_front.own == t_own && u_front.pass == t_pass && u_front.loop == t_loop);  // T3
+--- a/formal/timing/run.py	2026-12-28 17:42:29
++++ b/formal/timing/run.py	2026-12-28 18:07:35
+@@ -371,7 +371,10 @@
+     outs = re.findall(r"\boutput\s+wire\s*(?:\[[^\]]*\]\s*)?(\w+)\s*(?=[,)])", head)
+     if not outs or len(outs) != len(re.findall(r"\boutput\b", head)):
+         sys.exit("free_stub: not every output of %s is read" % head.split()[1])
+-    return "`default_nettype none\n" + head + "\n" + "".join("    assign %s = $anyseq;\n" % o for o in outs) + "endmodule\n"
++    return "`default_nettype none\n" + head + "\n" + "".join("    assign %s = $anyseq;\n" % o for o in outs) + (
++        # a flop on the stand-in's own clock port: a gated or inverted clock is then refused, as in a frozen unit
++        "    reg [1:0] ck = 2'b01;\n    always @(posedge clk) ck <= {ck[0], ck[1]};\n    always @(*) assert(ck[0] != ck[1]);\n"
++        if re.search(r"\bclk\b", head) else "") + "endmodule\n"
+ 
+ 
+ HIER = re.compile(r"\b((?:fifos\[\d\]\.|tile\d\.)?u_\w+(?:\.u_\w+)*)\.(\w+)\b")
+--- a/formal/timing/sram_track.v	2026-12-28 17:42:29
++++ b/formal/timing/sram_track.v	2026-12-28 18:05:21
+@@ -14,7 +14,7 @@
+     input wire A_BIST_WEN, input wire A_BIST_REN,
+     input wire [8:0] A_BIST_ADDR, input wire [15:0] A_BIST_DIN, input wire [15:0] A_BIST_BM);
+     wire [8:0] trk = $anyconst;
+-    timing_sram_word u_w (.clk(A_CLK), .hit(A_MEN && A_ADDR == trk), .we(A_WEN), .re(A_REN && !A_BIST_EN),
++    timing_sram_word u_w (.clk(A_CLK), .hit(A_MEN && A_ADDR == trk), .we(A_WEN && !A_BIST_EN), .re(A_REN && !A_BIST_EN),
+                           .bm(A_BM), .d(A_DIN), .q(A_DOUT));
+ endmodule
+ module RM_IHPSG13_1P_256x16_c2_bm_bist (
+@@ -25,7 +25,7 @@
+     input wire A_BIST_WEN, input wire A_BIST_REN,
+     input wire [7:0] A_BIST_ADDR, input wire [15:0] A_BIST_DIN, input wire [15:0] A_BIST_BM);
+     wire [7:0] trk = $anyconst;
+-    timing_sram_word u_w (.clk(A_CLK), .hit(A_MEN && A_ADDR == trk), .we(A_WEN), .re(A_REN && !A_BIST_EN),
++    timing_sram_word u_w (.clk(A_CLK), .hit(A_MEN && A_ADDR == trk), .we(A_WEN && !A_BIST_EN), .re(A_REN && !A_BIST_EN),
+                           .bm(A_BM), .d(A_DIN), .q(A_DOUT));
+ endmodule
+ module timing_sram_word (
+--- a/formal/timing/tile_reads.sv	2026-12-28 17:42:29
++++ b/formal/timing/tile_reads.sv	2026-12-28 18:05:21
+@@ -102,6 +102,8 @@
+             if (h_dn) m_sh <= m_pend ? m_v : {m_sh[6:0], 1'b0};
+         end
+     always @(*) if (r_ok) begin
++    end
++    always @(*) if (r_pv) begin
+         assert(uo_out[0] == m_sh[7]);                                                        // M1
+         assert(uo_out[1] == ((m_irq & m_en) != 8'd0));                                       // M3
+         assert(u_host.imem_addr == m_adr && u_host.imem_re == m_re && u_host.imem_we == m_we);  // M2
+--- a/formal/timing/tile_units.sv	2026-12-28 17:42:29
++++ b/formal/timing/tile_units.sv	2026-12-28 18:05:45
+@@ -140,6 +140,7 @@
+         assume(!(u_host.imem_we && u_host.imem_re));      // proved in tile_H
+         assume(!(u_h && u_e));                            // proved in tile_R
+     end
++    always @(*) if (r_pv) assert(u_imem.we == (u_host.imem_we || u_cr.mem_we));
+     reg           m_set, m_rd;                            // the tracked word is written; it was read
+     reg [15:0]    m_w;
+     reg [PW-1:0]  m_adr;

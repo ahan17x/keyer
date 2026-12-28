@@ -573,3 +573,10 @@ in place and writing nothing there; no bench hardware, no WaveForms; damage is a
 - 2026-12-28: the hardware session's corrections read at 3f5f9ff (branch qafiles, D-118): README and
   EVIDENCE claim nothing that J or K breaks; four sentences of PROOFS.md do or leave them out (low).
   F20's "32 results" is still there. Reading only: the Mac was left to the final dry run.
+- 2026-12-28 (Ahan's red team of branch proof2, 8e71b75): the 18 P1b bugs planted again with QA's own
+  text, all caught on both tile kinds; round 1, 30 new bugs: 16 caught, 4 refused, 10 pass; round 2,
+  30 around those: 7 caught, 3 refused, 20 pass. Five places: reset cycles, the tiles' clock at the
+  top, the macro's BIST and delay pins, the tile kind, the encodings and `ifdef` text. PROOFS.md read
+  against the tasks (table in "Red team 20"). A 12-line patch tried on a copy: 43 of 43 still pass,
+  17 of the 30 closed; proof2 and master not touched. Which other test sees each bug is by reading,
+  not by running them. Stopped after two rounds, as asked.

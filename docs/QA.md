@@ -5,10 +5,22 @@ candidate). The hardware session reads "Bugs for the hardware session",
 the firmware session "Bugs for the firmware session". Decisions and the
 worklog are in `docs/QA_LOG.md`. Nothing here edits `src/` or `fw/`.
 
-## Red team of the timing proofs on branch `proof2`, 2026-12-28: round 1 of 2 done
+## P1b on branch `proof2` (8e71b75), red team of 2026-12-28
 
-QA's 18 P1b bugs are all caught there. Of 30 new bugs, 10 pass every task (section "Red team 20").
-Round 2 runs. The verdict on P1b follows with it.
+**Verdict: P1b does not hold yet, by a much smaller margin.** The two gaps QA reported are closed:
+all 18 bugs fail a task, on both tile kinds, and 43 of 43 tasks pass on the frozen chip. Every wire
+delay, crossed wire and lost strobe tried inside the running units was caught too. But 30 of 60 new
+bugs pass every task, in five narrow places at the edges, and PROOFS.md claims more than is proved
+there. **Nothing here is a bug in the chip.** Section "Red team 20" has every bug, the reading of
+PROOFS.md, and a patch.
+
+| | Open on `proof2` | Severity | Passes today | Closes when |
+|---|---|---|---|---|
+| P1c | the cycles of a reset: pads, MISO, IRQ, and writes to program memory | medium | a reset that wipes a program word; all eight uio pads driven during reset | `suggested.patch`, or "outside reset" in lines 25, 29 and 33 |
+| P1d | the tiles' clock at the top | medium | every tile on the falling edge, or stopped unless selected | `suggested.patch`, or a line under "Not proved" |
+| P1e | the SRAM macro's BIST enable in a write, and its delay pin | low: a cocotb test checks both pins | no program word is ever written | `suggested.patch` for BIST; a line for the delay pin |
+| P1f | which kind of tile is built (256 or 512 words) | low | tile 0 with 256 words | a check in `chip_T`, or a line |
+| P1g | what the proofs take from the source text: the encodings in `keyer_isa.vh`, and text under `ifdef FORMAL` | low: the frozen tile and top have none, the core only its assertions | SET drives low and CLR high | two lines under "Not proved" |
 
 ## Still open, worst first (re-check round of 2026-12-28, master 620cba2)
 
@@ -18,11 +30,9 @@ the branch `fwmerge2` (BENCH 8.17, 965e43a, not on master yet) has the same
 lines unless noted. NUMBERS rows are in `docs/NUMBERS.md`, "Re-count after
 the fw merge".
 
-**Fixed on branch `qafiles`, 3f5f9ff, not on master yet** (each sentence read again
-there by QA): rows 2 to 8 below, F29 to F32, F34 and F35. Row 1 is down to low
-(four sentences of PROOFS.md, section P1b). **Still open there, all low:** row 1,
-F10, F15, F33, F36, and F20: BENCH's row for 2026-12-25 20:55 still says "the 32
-results" of a file with 33 rows. No medium finding is left on that branch.
+**Fixed on master now** (06d4bc5, read again by QA): rows 2 to 8 below, F20 ("33 results"), F29 to
+F32, F34 and F35. Row 1: master's PROOFS.md now lists both gaps as not proved, so its claim is cut
+back; `proof2` is the table above. **Still open on master, all low:** F10, F15, F33 and F36.
 
 | | Id | Severity | What is open | Closes when |
 |---|---|---|---|---|
@@ -46,9 +56,8 @@ results" of a file with 33 rows. No medium finding is left on that branch.
 ## Status
 
 ```
-Now:       re-check round (Ahan 12-27) done 2026-12-28 on master 620cba2: P1b, F1 to F25, the bench
-           records of 12-26 and 12-27, NUMBERS. Result: top of this page. Next: the farm
-           runs; re-check what master fixes
+Now:       red team 20 (Ahan 12-28) done 2026-12-28 on branch proof2 8e71b75: P1b's two gaps closed,
+           P1c to P1g open (top of this page). Two rounds, stopped as asked. Next: the farm runs
 Candidate: FROZEN: rtl-freeze = keyer-s5 = ff7279b (D-101 3), src 11695fed (the H3 fix), SEMANTICS
            0.14.1, evidence gds 51012864700; master 620cba2 merged into qa 2026-12-27 (0e3a44d)
 Freeze:    2026-12-23 (D-101 3: early, on H3); QA's gate on the frozen tree is one of its conditions
@@ -60,8 +69,8 @@ Mutants:   farm catches 56 of 60 sampled (95 % weighted); the 4 misses: 2 caught
            three generator scenarios were added, 2 equivalent at the pins. The full campaign's 10
            new host survivors (51237699989): farm misses all 10 at 47.2 M cycles each; QA reads
            all 10 as equivalent (reset values only; reasons in "Farm sensitivity")
-Red team:  19 attempts (table below); on the RTL and spec 12 (S2, H2, S3, S4, S5, H3, S6, S7, S8, S10 found; 6, 8, 10, 11 (3a CRC) and
-           12 (the H3 fix) found nothing in the RTL); 13 to 19 on the proofs, the netlist check, the
+Red team:  20 attempts (table below); on the RTL and spec 12 (S2, H2, S3, S4, S5, H3, S6, S7, S8, S10 found; 6, 8, 10, 11 (3a CRC) and
+           12 (the H3 fix) found nothing in the RTL); 13 to 20 on the proofs, the netlist check, the
            gate-level runs and the playground;
            tests rewritten to 0.12.3: 16 of 16 pass; test 2's long read, moved to 0.12.4
            (D-100 put H2a in the spec), passes too
@@ -508,6 +517,60 @@ includes a counter fault 4,099 cycles deep and a CRC residue wrong in one bit. T
 | `rst_irq` | IRQ is high during reset | `uo_out[1:0]` is checked only outside reset |
 | `synth_only` | uo2 to uo7 a cycle late in the chip that is built | the tile and the top are read with `FORMAL` defined; synthesis defines `SYNTHESIS` |
 
+**Round 2: 30 more around those ten, 7 caught, 3 refused, 20 pass every task** (`r2.txt`). The
+gaps are as wide as they looked, and no new kind came up:
+
+- **Reset, the pads:** uo2 to uo7 high, MISO high, IRQ high, the uio output values at 1 (harmless with
+  the enables at 0), all during reset. Caught: a tile's own uo2 to uo7 (`tile_P` does check reset), the
+  pass-through flops not cleared, the tiles reset by `ena`.
+- **Reset, the memory:** a write over the word being fetched, and over word 0 or the last word as SCK
+  stands. The same stray write outside reset is caught in 1 s.
+- **The macro's pins:** words of the upper half never written; a zero word never written. BIST in read
+  cycles, and the macro's enable tied to a data bit, are caught.
+- **The tiles' clock:** gated with `sel` or `ena`, or inverted in tile 1 alone. An inverted front-end or
+  memory clock is refused.
+- **Which tile:** all three with 512 words, or none. A chip with a tile missing is refused.
+- **The header:** START and STOP exchanged, LDI and LDIH exchanged (every task on the 512-word tile;
+  on the 256-word one all but `s0tile_G`, still undecided), the timeout bit moved.
+- **Text under `ifdef FORMAL`:** in the core, the tile and the top. The crossbar is read as synthesis
+  reads it, and there the same trick is caught.
+
+**These are real faults.** `harm.py` simulates a planted bug on the whole chip with the foundry's memory
+model: after `rst_mem`, word 0 reads 0000 where 1234 was written before the reset; with `bist_write`
+no word can be read back; with `tile_kind`, tile 0's ID register says version 3 where the chip says 4; `rst_pads` shows
+all eight enables on during reset.
+
+**Which other test would see them** (by reading, except where a run is named; none of these is a gap in
+the project's evidence as a whole). The farm compares every pad in every cycle of every reset, and
+memory after a reset. `test_program_memory_macro_static_inputs` checks the macro's tied pins by value.
+`check_all.sh` compares the header with `keyer_isa.py`. The gate-level runs use the netlist, so text
+under `FORMAL` does not reach them.
+
+**PROOFS.md on `proof2`, read against the tasks.** Its counts are right: 43 tasks, 125 planted bugs in
+255 runs, 4 of them refused, 14 of QA's 18 passing before. Wider than the proof:
+
+| Where | Says | Proved |
+|---|---|---|
+| line 25 | each link "states what is at its port in every cycle" | in every cycle outside reset for `tile_U`, `tile_M` and `chip_T`; line 345 says so, the table does not |
+| line 29 | "every word executed is the last one written to that address" | the last one the port wrote; writes during reset are not checked, and SEMANTICS 3.1 keeps the memory's contents over a reset |
+| line 33 | "every pad is, in the same cycle, what the ... tables make of the tiles' ports" | outside reset |
+| line 62, D-119 item 3 | the SRAM macro is the only assumption about the chip that no task proves | also: the macro's BIST enable in write cycles and `A_DLY`, the tiles' clock at the top, which kind each tile is, the encodings in `keyer_isa.vh`, and that `FORMAL` and `SYNTHESIS` select the same text |
+| line 69 | "`chip_T` is for three tiles, tile 0 with 512 words" | three tiles; the kind is not checked |
+| line 53 | the host sends byte numbers 0 to 2 only (`cap_X`, `tile_H`) | `cap_X` assumes it in every cycle, `tile_H` proves it in strobe cycles. Harmless here, since capture reads it only with a strobe |
+| line 48 | the assumptions of one task that another proves | the list leaves out one of `ser_X`: no tick while the period is 0. It is proved (`tile_U`, `core_V`) |
+| line 66 | `chip_T` assumes CS_n high during reset | and SCK low |
+
+Everything else in the section says what its task proves. `tile_H` and `tile_R` do assume nothing but
+the first reset.
+
+**A fix QA tried, not applied anywhere:** `suggested.patch`, 12 lines in five files of `formal/timing/`.
+It checks the pads, MISO and IRQ during reset too, asserts that the memory's write enable is the host's
+or the engines', reads the BIST enable on writes, and puts a flop on each stand-in's clock. With it all 43 tasks still
+pass on the frozen chip, and 17 of the 30 bugs that got through are caught or refused
+(`patched.txt`; "NO VERDICT" there is Yosys refusing the gated clock).
+It leaves `dly_low`, the tile kind, the header and `ifdef FORMAL`: for each of these one sentence under
+"Not proved" is enough.
+
 ## Bugs for the firmware session
 
 | # | Found | What | Failing test | Severity | Smallest fix |
@@ -749,6 +812,7 @@ A finding counts only with a test that fails on the current tree.
 | 17 | 2026-12-24 | the playground page against the command line (site/playground, tools/playground.py, tools/quickstart.py): real Pyodide 314.0.8 under Deno and the real page in the app's browser pane | **Ordinary use matches; six differences (F8-F11)**. Identical: all 26 non-UART catalogue programs, flip off and on (52 of 52) against `playground.py run --json`; UART over every bit choice and many texts (27 of 27, Python 3.9 and 3.13); the page's UART report equals `quickstart.py` and `flip`, and a VCD rebuilt from the page's waveforms has the CLI's sha256; the 12 files in `py/` and the 27 programs equal the repository's; 25 of 26 flip positions equal faults.md 6.3. Different: a deeply nested expression kills the page's Python until reload (F8); the no-flip verdict says "unchanged" when the bytes differ (F9); an edited program's outcome is unchecked (F10); max72xx at 60 MHz against faults' 12 MHz, a Python-3.9-only literal, and fw-branch links (F11) (`test/qa/redteam_17/`) |
 | 18 | 2026-12-26 | master's strengthened timing proofs (D-110 P1): 38 new bugs, both tile kinds | **25 not caught, 19 of them inside or beside the claim** (P1b); 12 caught, 1 no verdict; none is in the chip | `test/qa/redteam_18/report.md` |
 | 19 | 2026-12-26 | master's repaired netlist equivalence check (D-110 P2): 33 new designs, 30 wrong | **18 of 30 wrong designs accepted, 14 not disclosed** (P2b); the frozen netlist and RTL hold none of the forms | `test/qa/redteam_19/report.md` |
+| 20 | 2026-12-28 | the 43 timing tasks of branch `proof2` (P1b): QA's 18 old bugs, then 60 new ones | 18 of 18 caught; **30 of 60 new ones pass every task**, in five places (P1c to P1g); the frozen chip has none of them | `test/qa/recheck_proof2/` |
 
 ## Coverage
 

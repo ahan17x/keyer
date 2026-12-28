@@ -1,0 +1,45 @@
+clk_tile_sel    chip NOT CAUGHT    22 s  chip_T  | a tile that CORESEL does not select stands still
+clk_tile_ena    chip NOT CAUGHT    22 s  chip_T  | the tiles' clock is gated with ena
+clk_front_inv   chip NO VERDICT     1 s  chip_T ERROR  | the front end runs on the falling edge
+rst_tile_ena    chip caught         2 s  chip_T BMC: counterexample in frame 1 | ena low resets the tiles
+clk_tile1       chip NOT CAUGHT    25 s  chip_T  | tile 1 alone runs on the falling edge
+rst_uo_pads     chip NOT CAUGHT    26 s  chip_T  | uo2 to uo7 are high while the chip is in reset
+rst_uio_val     chip NOT CAUGHT    26 s  chip_T  | the pads' output values are 1 in reset (the enables stay 0)
+rst_miso        chip NOT CAUGHT    26 s  chip_T  | MISO is high while the chip is in reset
+rst_xs_open     chip caught         2 s  chip_T BMC: counterexample in frame 1 | the pass-through flops are not cleared by reset
+rst_irq_chip    chip NOT CAUGHT    25 s  chip_T  | the chip's IRQ is high while it is in reset
+all_512         chip NOT CAUGHT    25 s  chip_T  | every tile has 512 words (three large macros)
+tile_gone       chip NO VERDICT     0 s  chip_T ERROR  | the last tile is not built
+none_512        chip NOT CAUGHT    23 s  chip_T  | every tile has 256 words
+synth_xbar      chip caught         1 s  chip_T BMC: counterexample in frame 1 | control: IRQ is dead in the chip that is built (the crossbar is read as synthesis reads it)
+synth_top       chip NOT CAUGHT    22 s  chip_T  | tile inputs in reverse order in the chip that is built
+rst_tile_uo     s5   caught         3 s  tile_P BMC: counterexample in frame 2 | a tile's uo2 to uo7 are high in reset
+rst_tile_uo     s0   caught         3 s  s0tile_P BMC: counterexample in frame 2 | a tile's uo2 to uo7 are high in reset
+clk_sram_inv    s5   NO VERDICT    36 s  tile_U ERROR  | the program memory runs on the falling edge
+clk_sram_inv    s0   NO VERDICT    37 s  s0tile_U ERROR  | the program memory runs on the falling edge
+rst_tile_miso   s5   NOT CAUGHT   161 s  tile_M tile_P tile_F tile_G tile_W tile_H tile_U tile_R  | a tile's MISO is high in reset
+rst_mem_last    s5   NOT CAUGHT   142 s  tile_U tile_F tile_G tile_W tile_H tile_P tile_R tile_M  | the first cycle of a reset writes over the word that was being fetched
+rst_tile_miso   s0   NOT CAUGHT   144 s  s0tile_M s0tile_P s0tile_F s0tile_G s0tile_W s0tile_H s0tile_U s0tile_R  | a tile's MISO is high in reset
+rst_mem_last    s0   NOT CAUGHT   111 s  s0tile_U s0tile_F s0tile_G s0tile_W s0tile_H s0tile_P s0tile_R s0tile_M  | the first cycle of a reset writes over the word that was being fetched
+live_mem        s5   caught         1 s  tile_U BMC: counterexample in frame 4 | control: the same stray write outside reset
+live_mem        s0   caught         1 s  s0tile_U BMC: counterexample in frame 4 | control: the same stray write outside reset
+rst_mem_addr    s0   NOT CAUGHT   108 s  s0tile_U s0tile_F s0tile_G s0tile_W s0tile_H s0tile_P s0tile_R s0tile_M  | a reset writes over word 0 or the last word, as SCK stands
+rst_mem_addr    s5   NOT CAUGHT   110 s  tile_U tile_F tile_G tile_W tile_H tile_P tile_R tile_M  | a reset writes over word 0 or the last word, as SCK stands
+bist_upper      s5   NOT CAUGHT    31 s  tile_U tile_F tile_G  | BIST mode when the address is in an upper half: those words are never written
+bist_upper      s0   NOT CAUGHT    34 s  s0tile_U s0tile_F s0tile_G  | BIST mode when the address is in an upper half: those words are never written
+bist_zero       s5   NOT CAUGHT    34 s  tile_U tile_F tile_G  | a word of 0 (NOP-like) is never written
+bist_read       s5   caught         1 s  tile_U BMC: counterexample in frame 1 | control: BIST mode in every read cycle
+bist_read       s0   caught         1 s  s0tile_U BMC: counterexample in frame 1 | control: BIST mode in every read cycle
+men_data        s5   caught         1 s  tile_U BMC: counterexample in frame 2 | control: a word with bit 15 clear is not written
+men_data        s0   caught         1 s  s0tile_U BMC: counterexample in frame 2 | control: a word with bit 15 clear is not written
+bist_zero       s0   NOT CAUGHT    35 s  s0tile_U s0tile_F s0tile_G  | a word of 0 (NOP-like) is never written
+synth_oe        s5   NOT CAUGHT   118 s  tile_P tile_F tile_G tile_W tile_H tile_U tile_R tile_M  | value and enable crossed in the chip that is built
+synth_lr        s0   NOT CAUGHT   264 s  s0core_E s0core_old s0core_S s0core_C s0core_D s0core_H s0core_R s0tile_F s0tile_G s0tile_W s0tile_P s0tile_U s0tile_R s0core_V  | CALL stores its own address in the chip that is built
+synth_oe        s0   NOT CAUGHT   143 s  s0tile_P s0tile_F s0tile_G s0tile_W s0tile_H s0tile_U s0tile_R s0tile_M  | value and enable crossed in the chip that is built
+synth_lr        s5   NOT CAUGHT   288 s  core_E core_old core_S core_C core_D core_H core_R tile_F tile_G tile_W tile_P tile_U tile_R core_V  | CALL stores its own address in the chip that is built
+isa_ldi         s5   NOT CAUGHT   315 s  core_V core_old core_S core_C core_D core_H core_R core_E tile_F tile_G tile_W tile_H tile_P tile_U tile_R tile_M ser_X cap_X fifo_X pins_P pins_X  | the major opcodes of LDI and LDIH are exchanged
+isa_startstop   s0   NOT CAUGHT   319 s  s0core_E s0tile_W s0core_old s0core_S s0core_C s0core_D s0core_H s0core_R s0tile_F s0tile_G s0tile_H s0tile_P s0tile_U s0tile_R s0tile_M s0core_V s0ser_X s0cap_X s0fifo_X s0pins_P s0pins_X  | the opcodes of START and STOP are exchanged
+isa_startstop   s5   NOT CAUGHT   331 s  core_E tile_W core_old core_S core_C core_D core_H core_R tile_F tile_G tile_H tile_P tile_U tile_R tile_M core_V ser_X cap_X fifo_X pins_P pins_X  | the opcodes of START and STOP are exchanged
+isa_tbit        s5   NOT CAUGHT   337 s  core_C tile_P core_old core_S core_D core_H core_R core_E tile_F tile_G tile_W tile_H tile_U tile_R tile_M core_V ser_X cap_X fifo_X pins_P pins_X  | the timeout bit of a pin wait is bit 6
+isa_tbit        s0   NOT CAUGHT   339 s  s0core_C s0tile_P s0core_old s0core_S s0core_D s0core_H s0core_R s0core_E s0tile_F s0tile_G s0tile_W s0tile_H s0tile_U s0tile_R s0tile_M s0core_V s0ser_X s0cap_X s0fifo_X s0pins_P s0pins_X  | the timeout bit of a pin wait is bit 6
+isa_ldi         s0   NO VERDICT   427 s  s0tile_G UNKNOWN  | the major opcodes of LDI and LDIH are exchanged
