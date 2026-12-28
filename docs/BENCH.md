@@ -1806,6 +1806,7 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | 8.14 the OLED at I2C Fast-mode, the rate measured | | | see the dated row below: 2026-12-27 01:18 pass, 378.8 kHz measured for 400 kHz asked; not filmed | no |
 | 8.15 the receive sweep, the AD3 as the sender | | | see the dated rows below: 2026-12-27 01:41 fail, 19 of 21 (both fails the harness's, FB-066), 02:02 pass, 21 of 21; not filmed; `docs/bench_rx.md` | no |
 | 8.16 10BASE-T into a real port: the dock's link, tcpdump on the Mac, both lines on the AD3 | | | see the dated row below: 2026-12-27 15:58 pass, first attempt: the link up on link pulses alone, 5 of 5 frames in tcpdump byte for byte; not filmed | no |
+| 8.17 10BASE-T link pulses: the interval, and the lines between two pulses (no cable, no port) | | | see the dated row below: 2026-12-27 19:15 pass: 16.00023 ms from pulse to pulse by the AD3's clock, nothing else on TX+ or TX- in between; not filmed | no |
 | 8.10 marathon (the protocol sweep) | | | see the dated rows below (sweep; four filmed runs: 2026-12-25 20:55 interrupted, 21:49 and 23:59 fail, 2026-12-26 10:50 pass, 60 of 60) and `docs/bench_marathon.md` | |
 | 8.5-lin fault injection: LIN (video 1, practice) | 2026-12-25 15:14 | keyer-s5-97-g24b0e02 N=3 | fail; not as the model's prediction (or a harness fault): send me the lines; cause: AD3 DIO 5 had come loose (bench lines at 15:37 read it flat; pushed back, all 16 lines passed at 15:45); run again at 15:47; log `captures/bench_1225/8_5-lin_20261225_151457_practice.log` | no |
 | 8.5-midi fault injection: MIDI (video 1, practice) | 2026-12-25 15:16 | keyer-s5-97-g24b0e02 N=3 | fail; not as the model's prediction (or a harness fault): send me the lines; cause: AD3 DIO 5 had come loose (bench lines at 15:37 read it flat; pushed back, all 16 lines passed at 15:45); run again at 15:48; log `captures/bench_1225/8_5-midi_20261225_151646_practice.log` | no |
@@ -1898,6 +1899,7 @@ the buzzer, all at once; then the terminal's `n3 OK`. About 45 s.
 | 8.15 receive sweep, the AD3 as the sender (single run, not filmed) | 2026-12-27 02:02 | keyer-s5-97-g24b0e02 N=3 | pass; 21 of 21 pass, 0 fail; note added after the run: the same 21 rows after FB-066's two fixes (an open-drain line idles released; changes the model makes at different times never share a sample): 21 of 21. Only rtc8564's pattern differs from the first sweep's (9 changes one sample later). Rows and recordings: docs/bench_rx.md, captures/bench_1225/rx/sweep2_0202/; log `captures/bench_1225/8_15_20261227_020200.log` | no |
 | 8.13 60 MHz build: one 10BASE-T frame, recorded on TX+ (single run, not filmed) | 2026-12-27 02:12 | keyer-s5-178-g271035c N=3 MHZ=60 | pass; build loaded for this run: keyer-s5-178-g271035c N=3 MHZ=60 (sha256 f32508ba462a...); the bridge answers with the core at 60 MHz: tiles 3, front end version 2; outbox after the frame: 0F (the firmware reports the block's first byte, 0F); frame: 64 bytes after the SFD (destination to FCS), 576 bits on TX+; bytes as sent: preamble 7 x 55, SFD D5, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88B5, payload 0F "KEYER AT 60 MHZ" and 30 zeros, FCS B1 85 74 1B (CRC-32 recomputed: right); bit time 100.0125 ns over 576 bits (-125 ppm against the AD3's clock): the core clock is 59.9925 MHz; the 50 MHz crystal alone would give 120 ns; largest deviation of a bit's middle edge from the fitted grid: 10.7 ns (10 ns samples); start of idle: TX+ high for 310 ns after its last rise; TShark on eth60.pcap: 1 frame, 64 bytes, type 0x88b5, source 02:4b:45:59:45:52, FCS good; keyer.fs loaded again afterwards: MCID reads tiles 3; note added after the run: not a network card: TX+ alone, recorded by the AD3 at 100 MS/s on J4-5; nothing is between the pins and a twisted pair. The -125 ppm is against the AD3's clock, whose tolerance is not in FACTS; log `captures/bench_1225/8_13_20261227_021246.log` | no |
 | 8.16 10BASE-T into a real port: the dock's link and tcpdump on the Mac (single run, not filmed) | 2026-12-27 15:58 | keyer-s5-178-g271035c N=3 MHZ=60 | pass; build loaded for this run: keyer-s5-178-g271035c N=3 MHZ=60 (sha256 f32508ba462a...); en10 before the run: autoselect (none), no link; the bridge answers with the core at 60 MHz: tiles 3; fw/eth_10bt_tx.s loaded (88 words), nothing staged; link pulse on TX+: high for 70 ns (4 clocks at 60 MHz are 66.7 ns; 10 ns samples), nothing else on TX+ in the 0.33 ms buffer; TX- low throughout: the pulse is positive, TX+ above TX-; en10 reports a link 0 s after Enter: media autoselect (10baseT/UTP <full-duplex>), status active; 5 frames sent, a second apart; outbox 0F 0F 0F 0F 0F (0F for each block sent); AD3, frame 1: frame: 64 bytes after the SFD (destination to FCS), 576 bits on TX+; AD3, frame 1: bytes as sent: preamble 7 x 55, SFD D5, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88B5, payload 0F "KEYER TO PORT 1" and 30 zeros, FCS 69 52 F1 24 (CRC-32 recomputed: right); AD3, frame 1: bit time 100.0000 ns over 576 bits (+0 ppm against the AD3's clock): the core clock is 60.0000 MHz; the 50 MHz crystal alone would give 120 ns; AD3, frame 1: largest deviation of a bit's middle edge from the fitted grid: 0.0 ns (10 ns samples); AD3, frame 1: start of idle: TX+ high for 300 ns after its last rise; AD3, frame 1: TShark on eth60.pcap: 1 frame, 64 bytes, type 0x88b5, source 02:4b:45:59:45:52, FCS good; AD3, frame 1: TX- against TX+ inside the frame (57.5 us): equal for 0 ns beyond 20 ns of an edge; en10 counters over the frames: 5 packets in, 0 input errors, 29 packets out, 0 collisions; link still up (autoselect (10baseT/UTP <full-duplex>)); tcpdump frame 1: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 1" and 30 zeros: every byte as staged (the port delivers no FCS); tcpdump frame 2: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 2" and 30 zeros: every byte as staged (the port delivers no FCS); tcpdump frame 3: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 3" and 30 zeros: every byte as staged (the port delivers no FCS); tcpdump frame 4: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 4" and 30 zeros: every byte as staged (the port delivers no FCS); tcpdump frame 5: 60 bytes, destination ff:ff:ff:ff:ff:ff, source 02:4b:45:59:45:52, EtherType 88b5, payload 0F "KEYER TO PORT 5" and 30 zeros: every byte as staged (the port delivers no FCS); tcpdump on en10: 5 of the 5 frames sent, each byte for byte as staged; en10 after the plug came out: autoselect (none), no link; keyer.fs loaded again afterwards: MCID reads tiles 3; note added after the run: into the Dell dock's Ethernet port (en10, a Realtek RTL8153 by its USB ids), through one 100 ohm resistor in each line and nothing else, and about half a metre of a cut patch cable: TX+ to the cable's pin 3, TX- to pin 6. First attempt. The link was already up when Enter was pressed, 3 min 26 s after the prompt: how long it took to come up was not measured. No frame had been sent by then, so it came up on the link pulses alone. The Mac says full-duplex, where a port that falls back on link pulses is expected to choose half duplex (FACTS_PROTOCOLS BE.9): not explained; Keyer only sends. By tcpdump's times frame 2 left 11.0 s after frame 1 (the AD3's recording is saved in between) and frames 2 to 5 are 1.25 s apart, so the note's 'a second apart' is loose. The port delivers a frame only if its FCS is right and strips the FCS; the FCS bytes are the AD3's. The 29 packets out are the Mac's own, onto the pair that is taped back. The AD3's leads are on the pin side of the resistors: logic levels, not the voltage at the port. The link pulses' spacing was not measured (0.33 ms buffer); log `captures/bench_1225/8_16_20261227_155807.log` | no |
+| 8.17 10BASE-T link pulses: the interval, and the lines between two pulses (single run, not filmed) | 2026-12-27 19:15 | keyer-s5-178-g271035c N=3 MHZ=60 | pass; build loaded for this run: keyer-s5-178-g271035c N=3 MHZ=60 (sha256 f32508ba462a...); en10 before the run: autoselect (none), no link: the plug is out; the bridge answers with the core at 60 MHz: tiles 3; fw/eth_10bt_tx.s loaded (88 words) and running, nothing staged; the pulse 1 interval after the trigger's rises 16.000230 ms after it by the AD3's clock, 70 ns wide; 1 x 960,012 clocks at 60 MHz are 16.000200 ms: +30 ns (+1.87 ppm); the pulse 10 intervals after the trigger's rises 160.002320 ms after it by the AD3's clock, 70 ns wide; 10 x 960,012 clocks at 60 MHz are 160.002000 ms: +320 ns (+2.00 ppm); the pulse 100 intervals after the trigger's rises 1600.023160 ms after it by the AD3's clock, 70 ns wide; 100 x 960,012 clocks at 60 MHz are 1600.020000 ms: +3160 ns (+1.97 ppm); link pulse to link pulse: 16.0002316 ms by the AD3's clock, over 100 intervals (a transmitter's is 16 ms, give or take 8: BE.7); between two pulses: 54 buffers at 100 MS/s, each triggered by a link pulse and moved 300 us later than the one before, cover -0.163830 to 16.063850 ms after it without a hole. TX+ has the trigger's pulse, the next one 16.000230 ms later and no other change; TX- is low in every buffer (the buffers are of 54 different intervals, not of one); keyer.fs loaded again afterwards: MCID reads tiles 3; note added after the run: started from the laptop by the session, with Ahan away from the bench and the bench still wired as for 8.16 (Ahan that evening: 'run everything u need to now'); not filmed. The Ethernet cable's plug was out of the dock: a trial at 19:05 ran the link pulses for 20 s and en10 reported no link. Trials of the same measurement outside the ledger between 19:06 and 19:13 gave +2.28, +2.01 and +1.92 ppm over 100 intervals. The 2 ppm over the model's 960,012 clocks is the same share at 16 ms, 160 ms and 1.6 s, as two clocks that differ by 2 ppm give; the run measures the interval in the AD3's seconds and does not count the board's clocks, so 960,012 is the model's figure, and one clock more or fewer in an interval would read as 1 ppm. Neither clock's accuracy is in FACTS. An awk pass over the 57 raw buffers gives the same three pulse times, high samples on TX+ only in the first and the last buffer of the sweep, none on TX-, and 54 different time stamps. The sweep's buffers are of 54 different intervals; a change shorter than 10 ns, or one that is not in every interval, can be missed; log `captures/bench_1225/8_17_20261227_191528.log` | no |
 
 ### 8.10 Overnight: the bench marathon (F-013 a)
 
@@ -2594,7 +2596,9 @@ in this order, stopping at the first step that fails:
   only sends, so nothing in this run depends on it.
 - **Not measured:** the voltage at the port (the leads are on the pin
   side); the link pulses' spacing (the buffer is 0.33 ms; the model
-  gives 16.0005 ms); how long the link took; how far the bit rate is
+  gives 16.0005 ms to the first pulse; measured that evening without
+  the cable, 8.17: 16.00023 ms from pulse to pulse); how long the link
+  took; how far the bit rate is
   from 10 Mbit/s (the AD3's clock tolerance is not in FACTS, FACTS E1's
   100 ppm is unverified).
 - **Not shown:** receive. `fw/eth_10bt_echo.s` and
@@ -2610,3 +2614,93 @@ in this order, stopping at the first step that fails:
   or follows TX+, another block's frame, pulses half or three times as
   wide, two pulses, and capture files with a wrong byte, a wrong FCS, a
   frame twice or another link type are refused).
+
+### 8.17 Run 13: the link pulses' interval, and the lines between two pulses (F-030)
+
+**Status, 2026-12-27: run once at 19:15, not filmed: pass (8.9).** On
+the 60 MHz build Keyer's link pulses come 16.00023 ms apart by the
+AD3's clock, and between two pulses neither line changes. No cable and
+no port: the Ethernet plug was out of the dock. One command, unattended,
+56 s; it was started from the laptop with Ahan away from the bench:
+
+```sh
+bench 8.17
+```
+
+**Why.** 8.16 recorded one link pulse in a 0.33 ms buffer and left the
+interval unmeasured. A transmitter sends a link pulse 16 ms, give or
+take 8, after the one before (BE.7), and a port counts pulses only if
+they come between 2 to 7 ms and 25 to 150 ms apart (BE.6). The dock
+linking in 8.16 showed that its port accepted the interval; this run
+measures it.
+
+**The wiring** is 8.16's, untouched: AD3 DIO 10 on TX+ (uio0) and DIO 9
+on TX- (uio1), both on the pin side of the resistors. **What must never
+be connected** is as in 8.16, and the plug stays out of the dock for the
+whole run: the command refuses to start if `en10` reports a link,
+because it stops the thread and loads `keyer.fs` at its end.
+
+**How** (`tools/evening.py` `run_8_17`, `tools/bench_ethport.py
+spacing`). `fw/eth_10bt_tx.s` runs on tile 0 with nothing staged. The
+AD3's buffer is 32,768 samples at 100 MS/s, 327.68 us: too short to hold
+two pulses. It is triggered by one link pulse's rise on TX+, and its
+position, the time of its middle after the trigger (WaveForms'
+`Logic.Time.Position`), is moved. Every buffer's own time column must
+place it where it was asked for.
+
+1. **The pulses 1, 10 and 100 intervals after the trigger's**, with the
+   buffer at 16, 160 and 1600 ms:
+
+   | Pulse | Rises after the trigger's, by the AD3's clock | The model: n x 960,012 clocks at 60 MHz | Difference |
+   |---|---|---|---|
+   | 1 interval on | 16.000230 ms | 16.000200 ms | +30 ns (+1.87 ppm) |
+   | 10 intervals on | 160.002320 ms | 160.002000 ms | +320 ns (+2.00 ppm) |
+   | 100 intervals on | 1600.023160 ms | 1600.020000 ms | +3160 ns (+1.97 ppm) |
+
+   Each is 70 ns wide on TX+ (4 clocks are 66.7 ns; 10 ns samples) with
+   TX- low throughout its buffer. **Link pulse to link pulse:
+   16.0002316 ms** by the AD3's clock, over 100 intervals.
+2. **Between two pulses.** 54 buffers, each triggered by a link pulse
+   and moved 300 us later than the one before, so that neighbours
+   overlap by 27 us: together they cover -0.164 to 16.064 ms after the
+   trigger without a hole. TX+ has the trigger's own pulse, the next one
+   16.000230 ms later and no other change; TX- is low in every buffer.
+3. `keyer.fs` loaded again and MCID read: `tiles 3`.
+
+**What this shows, and what it does not.**
+
+- The interval is 16.0002 ms: inside the 8 to 24 ms of a transmitter
+  (BE.7) and inside what a port counts (BE.6). Between pulses both pins
+  stay low, which is zero volts between the two wires.
+- **The board's clocks are not counted.** The run measures the interval
+  in the AD3's seconds. The 2 ppm over the model's count is the same
+  share at 16 ms, 160 ms and 1.6 s, which is what two clocks that
+  differ by 2 ppm give. One clock more or fewer in an interval would
+  read as 1 ppm, and this run cannot tell that from a clock difference:
+  960,012 is the model's figure (`tools/test_bench_ethport.py` holds
+  the model to it). Neither the board's clock accuracy nor the AD3's is
+  in FACTS. The check allows 100 ppm and two samples, this run's own
+  allowance for two crystals, not a figure from a standard.
+- **The sweep's buffers are of 54 different intervals**, not of one: a
+  change that is not in every interval can be missed, and so can one
+  shorter than a 10 ns sample.
+- The leads are on the pin side of the resistors: logic levels, not the
+  voltage at a port. Nothing was connected to a port in this run.
+- Still not measured: how long a port takes to report a link (it needs
+  the plug in, and so a person at the bench), and the level at the port.
+- Trials of the same measurement outside the ledger, 19:06 to 19:13,
+  gave +2.28, +2.01 and +1.92 ppm over 100 intervals; the first of them
+  also ran the pulses for 20 s with `en10` watched, which reported no
+  link: the plug was out.
+- Checked again afterwards: `tools/bench_ethport.py judge-spacing` on
+  the saved files (`bench_results/eth_spacing/`: the three recordings,
+  and the sweep's changes and time stamps in `verdict.json`) gives the
+  same result; an awk pass over the 57 raw buffers gives the same three
+  pulse times, high samples on TX+ only in the first and the last
+  buffer of the sweep and none on TX-.
+- On the model: `tools/test_bench_ethport.py` (the model's interval is
+  960,012 clocks; its pulses pass the spacing check and its idle lines
+  pass the sweep; clocks 200 ppm apart, a missing, second or wide
+  pulse, a TX- that moves, a 30 ms interval, a hole in the sweep, a
+  sweep without its first or last buffer, a buffer saved twice and a
+  buffer from another position are refused).

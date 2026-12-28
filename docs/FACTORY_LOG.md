@@ -854,6 +854,49 @@ whatever happens in BENCH 8.9, with the cause if it fails."
   a first attempt showed it was needed; a receive attempt with a
   resistor divider on an input pin (outside the pin's limits).
 
+### F-030 2026-12-27 Ahan: with the bench still wired, run whatever is still needed; the link pulses' interval is measured (8.17)
+
+Ahan, the evening of 2026-12-27, away from the bench with it still
+connected to the laptop: "youre still plugged into the bench. run
+everything u need to now. i will take it apart later when i go back to
+the room". And, while that ran: "should i plug it in? do you actally
+need it for an important test".
+
+1. **Nothing more was owed for the record, and one gap could be closed
+   without him** (mine). Of what F-029 left unmeasured, the link
+   pulses' interval needs only the AD3, which is still on both pins.
+   The level at the port needs a probe at the port, and the time to
+   link needs the plug in the dock.
+2. **The plug stays out** (mine; my answer to his question). A second
+   8.16 would add repeatability and the time to link, and it needs him
+   at the bench: tcpdump asks for his password, and the plug comes out
+   before the pins stop being driven (F-029 item 3). A trial showed
+   where the plug was: 20 s of link pulses, no link on `en10`.
+3. **The method** (mine): the AD3's 0.33 ms buffer, triggered by one
+   link pulse and moved later by its trigger position, to the pulses 1,
+   10 and 100 intervals on, and in 54 steps of 300 us from one pulse to
+   the next. A longer record at a lower rate was rejected: a 66.7 ns
+   pulse can fall between its samples.
+4. **It is a ledger run, `bench 8.17`, started from the laptop** (mine):
+   Ahan's rule is one command a run and every result in BENCH 8.9.
+   Result: **pass at 19:15**. 16.0002316 ms from pulse to pulse by the
+   AD3's clock over 100 intervals, 2 ppm over the model's 960,012
+   clocks at 60 MHz; between two pulses TX+ and TX- do not change.
+5. **It is committed to `fw` although the hardware session had asked,
+   that afternoon, for no more commits there** (a teammate's
+   information): Ahan's rule that every bench result is recorded with
+   its log decides it. The commit touches `tools/`, `docs/`,
+   `bench_results/` and `captures/` only, and the hardware session is
+   told its hash.
+- **Not done:** the time to link and the level at the port (both need
+  him at the bench); receive on a real port. The run does not count the
+  board's clocks: 960,012 is the model's figure, and the 2 ppm is read
+  as the difference between two clocks whose accuracy is not in FACTS.
+- **Rejected:** asking Ahan back to push the plug in; leaving the
+  measurement as a trial outside the ledger; keeping the sweep's 54
+  raw buffers in the repository (4.4 MB; their changes and time stamps
+  are in `bench_results/eth_spacing/verdict.json`).
+
 ## Bugs
 
 ### FB-001 2026-12-16 tools/proto_judge.py: `decode()` crashed when the decoder found nothing
@@ -2642,6 +2685,7 @@ changes when its kept recording is judged again (the worklog of
 - 2026-12-27 (03:35): the night's work is in ten commits, 35a74a2 to c5ab372 and this one. Checked on the final tree before the push: tools/test_*.py 1,990 passed (c5ab372's message says 2,009 for tools/: that figure counts the 19 of tools/peers twice), tools/judges 1,576 passed, tools/peers 19 passed, no failure; `cd test && make` 111 tests, 107 pass, 0 fail, 4 skipped; the two new RTL modules 2 of 2 and 4 of 4; the nine outside-core pairs that use `fw/i2c_master.s` or `fw/spi_slave.s` pass; the bridge simulation 3 of 3 (60 MHz) and 2 of 2 (50 MHz) at CPB=25. Master's last runs of check, test and docs are green (read 02:35). Not done: a frame into a real Ethernet port (Ahan decides); 8.12's wiring is still on the bench and comes off with him; the heartbeat of the 60 MHz build was not measured. The two judges' task sheets and hand-ins are kept in the factory's work folder as `f028-i2c_master` and `f028-spi_slave`.
 - 2026-12-27 (07:35): `check` on f7a3fef red (run 52083764458) on two tests of that commit that need sigrok-cli, which the job does not have (FB-071): they are skipped there and run in the `protocols` workflow's new step; `bench_rx.py` refuses a survey, a sweep or a judging without sigrok. The other runs of f7a3fef (test, docs, protocols, sigrok, latency) are green; `dayone` on 787df8e is FB-070. With /opt/homebrew/bin off the path, as `check` runs them: tools/test_bench_rx.py 16 passed, 2 skipped; with sigrok and KEYER_REQUIRE_SIGROK=1: 18 passed. The whole of tools/ with sigrok-cli hidden the same way, in five parts: 2,607 passed, 1,130 skipped, no failure (the red run had 2,555 passed, 2 failed, 1,178 skipped: the same 3,735 tests and the two new ones).
 - 2026-12-27 (afternoon, at the bench, not filmed): F-029, 10BASE-T into a real port. FACTS_PROTOCOLS BE.1 to BE.19 written first from fetched documents (UNH-IOL's test suite for the 802.3 figures, TI's application note and PHY datasheet, Gowin's datasheet for the pin). Coupling: 100 ohm in each line, nothing else. `tools/bench_ethport.py` and `bench 8.16` written and tried on the board without the cable (the link pulse and one frame on both lines, outside the ledger). Wiring from 14:47: the parts of 8.12 off, TX+ J4-5 to row 12 to 100 ohm to row 23, TX- J4-6 to row 2 to 100 ohm to row 10, the green pair of a cut T568B patch cable soldered to jumpers (white/green, pin 3, on row 23; green, pin 6, on row 10), the other pairs taped. **The run, 15:58 to 16:06, pass on the first attempt:** `en10` (the Dell dock's port, a Realtek RTL8153) reported `10baseT/UTP <full-duplex>`, active, before any frame was sent; tcpdump on `en10` wrote 5 of 5 frames, 60 bytes each, byte for byte as staged, 0 input errors; the AD3 at 100 MS/s holds frame 1 on TX+ and TX-, 64 bytes, FCS 69 52 F1 24 right, bit time 100.0000 ns, TX- the complement throughout. Not measured: the level at the port, the pulses' spacing, the time to link. The full-duplex report is not explained (BE.9 expects half). No firmware change; nothing in src/. `tools/test_bench_ethport.py`: 23 tests on the model. The bench is left on `keyer.fs`; the plug is out.
+- 2026-12-27 (evening, the bench still wired, Ahan away from it, not filmed): F-030, the link pulses' interval. Ahan: "run everything u need to now". A trial ran the pulses for 20 s with `en10` watched: no link, the plug is out, so no second 8.16. `tools/bench_ethport.py spacing` written (the AD3's buffer triggered by one pulse and moved later by its position; `window`, `judge_spacing`, `judge_quiet`, `script_many`, `judge-spacing` for the saved files), `bench 8.17` in `tools/evening.py`, 10 more tests on the model in `tools/test_bench_ethport.py` (33). Trials outside the ledger 19:06 to 19:13. **The run, 19:15, pass:** the pulses 1, 10 and 100 intervals after the trigger's rise 16.000230, 160.002320 and 1600.023160 ms after it by the AD3's clock (+1.87, +2.00, +1.97 ppm over the model's 960,012 clocks an interval), each 70 ns wide, TX- low; 54 buffers cover -0.164 to 16.064 ms after a pulse without a hole, with that pulse, the next one and no other change on TX+, none on TX-. Checked again by `judge-spacing` on the saved files and by awk on the 57 raw buffers. The clocks of the board are not counted by this run. `keyer.fs` loaded again, MCID tiles 3. BENCH 8.17 and 8.9, `docs/bench_1225.md`, FACTORY, BE.7's status. No firmware change; nothing in src/.
 
 ### 2026-12-26: for the hardware session, what the merge of `fw` needs
 
@@ -2819,3 +2863,12 @@ now says 8 ns on each edge and keeps its own sweep as run.
   through two 100 ohm resistors, not a compliant 10BASE-T signal in level
   or shape; receive on a real port is not shown. The sentence above
   ("No frame has gone into a real Ethernet port") was true until then.
+- **Added 2026-12-27 evening (F-030): the link pulses' interval is
+  measured.** BENCH 8.17, pass at 19:15, no cable and no port: 16.00023
+  ms from pulse to pulse by the AD3's clock on the 60 MHz build, and
+  nothing else on TX+ or TX- between two pulses (54 buffers of 54
+  different intervals). Limits to keep in the wording: the board's
+  clocks are not counted (960,012 an interval is the model's figure);
+  the time to link and the level at the port are still not measured.
+  This is one more commit on `fw` after the request for none: tools,
+  docs and recordings only.
