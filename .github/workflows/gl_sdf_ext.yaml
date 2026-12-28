@@ -29,9 +29,14 @@ on:
         description: "gds run whose netlist and SDF files are used (51012864700: src 11695fe, rtl-freeze = keyer-s5)"
         required: true
         default: "51012864700"
+      judges:
+        description: "the judges: `judges` (the catalogue) or `judges_r2` (round 2, docs/ROUND2.md)"
+        required: true
+        default: "judges"
 
 env:
   GDS_RUN: ${{ github.event.inputs.gds_run }}
+  KEYER_JUDGES: ${{ github.event.inputs.judges }}
 
 jobs:
   plan:
@@ -238,6 +243,8 @@ jobs:
     needs: delays
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      KEYER_JUDGES: judges      # ir_rc5, the catalogue's
     steps:
       - uses: actions/checkout@v6
         with:

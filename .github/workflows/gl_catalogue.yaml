@@ -49,6 +49,13 @@ on:
         description: "number of shards"
         required: true
         default: "16"
+      judges:
+        description: "the judges: `judges` (the catalogue) or `judges_r2` (round 2, docs/ROUND2.md)"
+        required: true
+        default: "judges"
+
+env:
+  KEYER_JUDGES: ${{ github.event.inputs.judges || 'judges' }}
 
 jobs:
   plan:
@@ -165,6 +172,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[gl-catalogue]')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      KEYER_JUDGES: judges      # the mode's own checks use the catalogue's judges
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v7
@@ -209,6 +218,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[gl-catalogue]')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      KEYER_JUDGES: judges      # the mode's own checks use the catalogue's judges
     steps:
       - uses: actions/checkout@v6
         with:

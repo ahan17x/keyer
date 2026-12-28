@@ -38,7 +38,11 @@ import sys
 import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-JUDGES = os.path.join(HERE, "judges")
+# KEYER_JUDGES: `judges`, the catalogue (the default), or `judges_r2`, round 2
+# (docs/ROUND2.md), whose batches for `sdf-ext` are its drawn order in tens.
+JUDGES = os.path.join(HERE, os.environ.get("KEYER_JUDGES") or "judges")
+ROUND2 = os.path.basename(JUDGES) == "judges_r2"
+ROUND2_BATCH = 10
 CONTROLS = ("test_control_wrong_pad", "test_control_forced_pin")
 CONTROL_CYCLES = 2 * 20_000      # the controls stop at their first mismatch, early in a short case
 SHARDS = 16
@@ -93,6 +97,19 @@ def sdf_ext_batches(R, pool=None):
     order = sdf_draw(R, pool, len(pool))
     drawn, rest = order[:SDF_DRAW], order[SDF_DRAW:]
     return [rest[i:i + SDF_EXT_BATCH] for i in range(0, len(rest), SDF_EXT_BATCH)] + [drawn]
+
+
+def round2_batches(pool=None):
+    """Round 2's judges in the drawn order (docs/ROUND2.md), in tens of that
+    order: batch 1 is orders 1 to 10, and so on. An order with no judge that
+    has an rtl_case() (a protocol the chip cannot do) is left out of its ten."""
+    import round2
+    pool = set(judges() if pool is None else pool)
+    ids = [e["pyid"] for e in round2.drawn()]
+    missing = pool - set(ids)
+    if missing:
+        raise ValueError("judges not in the draw: %s" % ", ".join(sorted(missing)))
+    return [[j for j in ids[i:i + ROUND2_BATCH] if j in pool] for i in range(0, len(ids), ROUND2_BATCH)]
 
 
 def sdf_ext_matrix(bins):
@@ -222,7 +239,7 @@ def main(argv=None):
     q.add_argument("--batch", type=int, required=True)
     a = ap.parse_args(argv)
     if a.cmd in ("sdf-ext", "sdf-ext-summary"):
-        batches = sdf_ext_batches(sdf_round_randomness())
+        batches = round2_batches() if ROUND2 else sdf_ext_batches(sdf_round_randomness())
         if a.batch is not None and not 1 <= a.batch <= len(batches):
             ap.error("--batch is 1 to %d" % len(batches))
     if a.cmd == "sdf-ext":

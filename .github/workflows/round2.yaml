@@ -1,0 +1,56 @@
+# Round 2 (docs/ROUND2.md): the hidden judges of tools/judges_r2/ on the
+# golden model, then each judge's rtl_case() on the RTL in lockstep with it
+# (test/test_catalogue.py), as protocols.yaml does for the catalogue. Our own
+# workflow, not one of the template's.
+name: round2
+on:
+  push:
+    branches: [round2]
+  workflow_dispatch:
+env:
+  KEYER_JUDGES: judges_r2
+  KEYER_REQUIRE_SIGROK: 1
+jobs:
+  judges:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install sigrok-cli
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y sigrok-cli
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+      - name: The page, the draw and the timing check
+        run: python -m pytest tools/test_round2.py -q -rs
+      - name: Run the judges
+        run: |
+          ls tools/judges_r2/test_judge_*.py > /dev/null 2>&1 || { echo "no judge yet"; exit 0; }
+          KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" python -m pytest tools/judges_r2 -q -rxs
+  rtl:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install iverilog and sigrok-cli
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f; sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - run: bash scripts/sigrok_decoders.sh "$RUNNER_TEMP/sigrok_decoders"
+      - name: Round 2 on the RTL
+        run: |
+          cd test
+          mkdir -p sim_build/round2
+          status=0
+          for j in ../tools/judges_r2/test_judge_*.py; do
+            [ -e "$j" ] && grep -q "def rtl_case" "$j" || continue
+            id=$(basename "$j" .py); id=${id#test_judge_}
+            echo "::group::$id"
+            KEYER_CATALOGUE=$id KEYER_SIGROK_DECODERS="$RUNNER_TEMP/sigrok_decoders" \
+              make SIM_BUILD=sim_build/round2 COCOTB_RESULTS_FILE=sim_build/round2/results_$id.xml COCOTB_TEST_MODULES=test_catalogue || status=1
+            python -m cocotb_tools.check_results sim_build/round2/results_$id.xml || status=1
+            echo "::endgroup::"
+          done
+          exit $status

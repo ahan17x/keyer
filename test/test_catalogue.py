@@ -21,9 +21,13 @@ import cocotb
 
 from test import GL, lockstep_firmware
 
-JUDGES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "judges")
-if JUDGES not in sys.path:
-    sys.path.insert(0, JUDGES)
+# KEYER_JUDGES names the folder of judges under tools/: `judges`, the
+# catalogue (the default), or `judges_r2`, round 2 (docs/ROUND2.md).
+_TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools")
+JUDGES = os.path.join(_TOOLS, os.environ.get("KEYER_JUDGES") or "judges")
+for _d in (os.path.join(_TOOLS, "judges"), JUDGES):      # the pads mode's controls use ir_rc5's judge
+    if _d not in sys.path:
+        sys.path.insert(0, _d)
 import proto_judge as pj  # noqa: E402
 
 
