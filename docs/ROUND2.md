@@ -364,10 +364,10 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 <!-- counts -->
 | Count | |
 |---|---|
-| Protocols worked | 5 of 40 |
-| Passed on the first try, as it landed | 3 |
-| First hand-in passes once a faulty judge is corrected | 4 |
-| Passed after fixes | 4 |
+| Protocols worked | 7 of 40 |
+| Passed on the first try, as it landed | 5 |
+| First hand-in passes once a faulty judge is corrected | 6 |
+| Passed after fixes | 6 |
 | Not passed, by reason | rate 1 |
 <!-- /counts -->
 
@@ -383,8 +383,8 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 | 3 | 75 | `mfm_floppy` | pass | pass | 1 |  | 243 / 243 | pass |  |  |
 | 4 | 73 | `mavlink` | fail (judge at fault; the same hand-in then: pass) | pass | 1 |  | 253 / 253 | pass |  |  |
 | 5 | 56 | `irig_b` | pass | pass | 1 |  | 254 / 254 | pass |  |  |
-| 6 | 52 | `iebus` |  |  |  |  |  |  |  |  |
-| 7 | 78 | `nmea0183` |  |  |  |  |  |  |  |  |
+| 6 | 52 | `iebus` | pass | pass | 1 |  | 256 / 256 | pass |  |  |
+| 7 | 78 | `nmea0183` | pass | pass | 1 |  | 256 / 256 | pass |  |  |
 | 8 | 61 | `iso7816_t1` |  |  |  |  |  |  |  |  |
 | 9 | 11 | `avsbus` |  |  |  |  |  |  |  |  |
 | 10 | 60 | `iso7816_t0` |  |  |  |  |  |  |  |  |

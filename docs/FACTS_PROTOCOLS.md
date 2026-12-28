@@ -5754,3 +5754,50 @@ server closed the connection).
 | KR7.15 | Printed output sentences whose checksum follows KR7.7: GGA, GLL, GSA, GSV (two), RMC, VTG, ZDA. GSA and RMC hold without the blanks that the PDF's text shows in empty fields; VTG holds with its one blank | test vectors | SKR7.1 PDF p. 10 to 14 | "$GPZDA,181813,14,10,2003,00,00*4F" | confirmed, recomputed |
 | KR7.16 | Printed with a checksum that KR7.7 does not give: 101 (`1C`, rule `2F`), 104 (`07`, `06`), 150 (`3F` and `3E`, exchanged), GPMSS (`57`, `7B`) and GPMSK (`45`, `69`), the last two right without their final comma | not used as vectors | SKR7.1 PDF p. 20, 23, 15, 12, 26 | "$PSRF150,1*3F" | misprints, recomputed; page images looked at for 101, 104, 150 |
 | KR7.17 | A baud-rate tolerance, a turn-around time and a longest pause inside a sentence | the limits | not in SKR7.1 to SKR7.5 as a limit | none | unverified: TASK.md's numbers are the judge's own |
+
+## Round 2 order 6: `iebus`
+
+### Sources
+
+| Id | Document | URL | sha256 | Fetched |
+|---|---|---|---|---|
+| SKR6.1 | NEC, uPD72042B data sheet S13990EJ3V0DS00, 3rd ed., August 2002 (registered source) | https://www.renesas.com/en/document/dst/upd72042b-data-sheet | `535f9ce5be06ff16` | 2026-12-28 (sources/A/iebus.pdf) |
+| SKR6.2 | NEC, V850/SB1, V850/SB2 user's manual, hardware, U13850EJ6V0UD, chapter 19 IEBus controller | https://www.renesas.com/us/en/document/mat/v850sb1tmv850sb2tm-hardware?r=1055511 | `c4741414e81ec565` | 2026-12-28 (fetch/v850sb_u13850ej6.pdf) |
+| SKR6.3 | Renesas, V850ES/SJ3 user's manual, hardware, R01UH0248EJ0500, chapter 18 IEBus controller | https://www.renesas.com/en-us/doc/products/mpumcu/doc/v850/r01uh0249ej0500_v850essg3.pdf (redirects to /en/document/mah/v850essj3-users-manual-hardware) | `91bf8eaf89ca49d9` | 2026-12-28 (fetch/v850es_sj3_r01uh0248.pdf) |
+| SKR6.4 | sigrok wiki, "Protocol decoder:iebus", four annotated scope captures (secondary: a measurement on one bus) | https://sigrok.org/wiki/Protocol_decoder:Iebus and /wimg/1/13, /0/04, /d/d2, /f/f7 | page `9f78451cf184c04b`, start `464b51a6fb5b2d3b`, bit 0 `52bb8d87e00c8cba`, bit 1 `7c60e53da6603a08`, sync `496c0159a51f5b08` | 2026-12-28 (fetch/) |
+| SKR6.5 | J. Flerchinger, An in-depth look at the Toyota audio & video bus, 2006 (secondary: a measurement) | https://elinux.org/images/e/ed/Avc-lan.pdf | `633f06bade550a90` | 2026-12-28 (fetch/elinux_avclan.pdf) |
+| SKR6.6 | eLinux wiki, "AVC-LAN", section Waveform (secondary: a measurement) | https://elinux.org/AVC-LAN | `2e4042401d258b19` | 2026-12-28 (fetch/elinux_avclan.html) |
+
+SKR6.4 to SKR6.6 are not primary. The rows that rest on them are `unverified`.
+From the files fetched here the quotes are table entries and labelled numbers.
+
+### Facts
+
+| Id | Fact | Used at | Source, page | Quote | Status |
+|---|---|---|---|---|---|
+| KR6.1 | The bus is wired-AND: logic 0 wins. Logic 0 is a difference of 120 mV or more between BUS+ and BUS-, logic 1 of 20 mV or less | pin, polarity | SKR6.1 2.3 (2) p. 13; 2.5 p. 21 | "The IEBus is organized by wired AND." | verified |
+| KR6.2 | Half duplex, multi-master, broadcast and ordinary communication; any unit may be a slave | role | SKR6.1 2.2 p. 9 | "Half duplex asynchronous communication" | verified |
+| KR6.3 | Mode 1: at most 32 data bytes a frame, approx. 18 kbps effective at fX = 6.29 MHz, 17 at 6 MHz | rate, slots | SKR6.1 table 2-1 p. 10 | table row, mode "1": "32", "Approx. 17", "Approx. 18" | verified |
+| KR6.4 | fX = 6 or 6.29 MHz, +-1.5%; units of one bus use the same one | rate, tolerance | SKR6.1 p. 6 and p. 10 | "Units must use the same oscillator frequency to be able to communicate." | verified |
+| KR6.5 | Frame: start bit; broadcast bit (0 broadcast, 1 ordinary); master address 12 + P; slave address 12 + P + A; control 4 + P + A; data length 8 + P + A; data fields 8 + P + A. All most significant bit first | framing | SKR6.1 fig. 2-1 p. 12, 2.3 p. 13 to 15 | "If the broadcast bit is 0, broadcast is indicated." | verified |
+| KR6.6 | Even parity over each field's bits | parity | SKR6.1 2.3 (7) p. 16 | "Even parity is used." | verified |
+| KR6.7 | A = 0 is acknowledged, A = 1 is not | acknowledge | SKR6.1 2.3 (8) p. 16 | "0: Indicates that transmission data has been recognized. (ACK)" | verified |
+| KR6.8 | In a broadcast no slave acknowledges and the master goes on | broadcast | SKR6.1 2.2.4 p. 11, 2.3 (3) p. 13 | "For broadcast, an acknowledge signal is not output by any slave unit." (p. 15) | verified |
+| KR6.9 | Broadcast to FFFH reaches all units, any other slave address the group in its high 4 bits | broadcast | SKR6.1 2.3 (3) p. 13 | "When the slave address is FFFH : General broadcast" | verified |
+| KR6.10 | Slave address acknowledged only if it matches and both address parities are even; otherwise the frame ends | errors | SKR6.1 2.3 (3) p. 13, (8) 1 p. 16 | "The parity of the master address bits or slave address bits is incorrect." | verified |
+| KR6.11 | Control acknowledged only for even parity and a request the unit can do; undefined values (1, 2, 8, 9, C, D) never; 3H, 7H not when the transmission buffer is empty; 4H, 5H not when unlocked; 3, 6, 7, A, B, E, F of another master not when locked | control field | SKR6.1 2.3 (8) 2 p. 16, tables 2-3, 2-4 p. 18; the whole table for 0 to 7 and A to F, 5H unlocked included: SKR6.2 table 19-5 p. 549 | "An undefined control bit setting has been made."; SKR6.2 table 19-5 (b), Lock 0: "4H ×", "5H ×" | verified |
+| KR6.12 | Length 01H to FFH is 1 to 255 bytes, 00H is 256; later frames of a message give the bytes that remain; odd parity: no acknowledge, frame ends | length | SKR6.1 2.3 (5) p. 14, 15 | "the data-length bits indicate the remaining communication data length, in bytes." | verified |
+| KR6.13 | Data with odd parity is dropped and not acknowledged; the sender repeats the byte until acknowledged or the frame's 32 are used; repeats count | data field | SKR6.1 2.3 (6) p. 15, (8) 4 p. 17 | "the master unit transmits the same data again." | verified |
+| KR6.14 | In a master reception the master gives the synchronization of each bit, the slave puts data and parity on it, the master acknowledges | read direction | SKR6.1 2.3 (6) 2 p. 15 | "the master unit outputs a synchronization signal for each bit as it is read" | verified |
+| KR6.15 | In a broadcast, a data byte with odd parity ends the reception | errors | SKR6.2 table 19-10 p. 587, Parity Error, Broadcasting communication, Reception; also p. 552, 554 | "Reception stops." | verified |
+| KR6.16 | Slave status: b0 transmission buffer not empty, b1 reception buffer not empty, b2 locked, b3 0, b4 slave transmission enabled, b5 0, b7:6 01 = mode 1 | status byte | SKR6.1 table 2-5 p. 19; bits 7:6 = 01 of a mode 1 unit: SKR6.2 p. 555 note 4 | "The slave transmission buffer is not empty."; SKR6.2 p. 555: "0 1 Mode 1" | verified |
+| KR6.17 | Lock: control 3, A, B, length acknowledged, frame ends before all bytes: locked to that master. (SKR6.2 also locks after a 6 frame that is never acknowledged; SKR6.1 does not name 6 there. Not judged.) All bytes of a 3, 6, A, B frame passed: unlocked. Not by broadcasts. Lock address read: 4H low 8 bits, 5H high 4 bits, the rest undefined | lock | SKR6.1 2.4 (3), (4) p. 20; conditions table: SKR6.2 p. 557 | "For broadcast, locking or unlocking is not performed."; SKR6.2 table, 3H, 6H, AH, BH, Frame End: "Lock set" | verified |
+| KR6.18 | A locked unit does not take broadcasts of other units | lock | SKR6.2 19.1.7 (4) p. 556 | "does not receive broadcasting communication" | verified |
+| KR6.19 | Host side of the NEC part: buffer record = master address high 8, low 4 with control, length, data; return codes 0100/0110/0111 slave reception started/done/aborted, 1000/1010/1011 the same for broadcast, 0000/0010/0011 slave data transmission | outbox format | SKR6.1 tables 4-6 to 4-8 p. 50 to 52, RBF p. 57, 58 | "Meaning: Slave reception was terminated normally." | verified |
+| KR6.20 | One mode 1 bit at 6.29 MHz is 39 us: 390 us a data field of 10 bits. The registered source's 410 us a byte at 6 MHz gives 39.1 us at 6.29 | bit time | SKR6.3 18.5 p. 720; SKR6.1 fig. 2-1 p. 12 | "Approx. 390 µs (mode 1, at 6.29 MHz)" (SKR6.3); "Approx. 410 × N µs" (SKR6.1) | verified (computed) |
+| KR6.21 | The start bit is a long logic 0; a unit detects it about 160 us after its beginning | start bit | SKR6.1 2.3 (1) p. 12; the time: SKR6.3 18.3 p. 685 | "(approx. 160 us (mode 1, at 6.29 MHz) after output)" (SKR6.3) | verified |
+| KR6.22 | A bit is a high preparation period, a low synchronization period, a data period (low = 0, high = 1); the last two are almost equal | bit shape | SKR6.1 2.5, fig. 2-4 p. 21 | "The synchronization and data periods are almost equal in duration." | verified |
+| KR6.23 | In numbers: a 1 is low for about 20 us (measured 20, 21), a 0 for about 33 us (measured 33, 35), the preparation about 7 us; the whole bit measured 39 us | bit shape | SKR6.4 captures bit 1, bit 0, sync; SKR6.6 Waveform; SKR6.5 p. 3 | "ΔX = 21.00us", "ΔX = 35.00us", "ΔX = 39.00us"; "Prep 7uS Sync 20uS Data 13uS" | **unverified** (no primary source prints the split) |
+| KR6.24 | Start bit low for 169 to 174 us, then high about 16 to 21 us to the first bit | start bit | SKR6.4 start and bit 0 captures (cursors) | "ΔX = -174.0us", "X1 = 169.0us"; "X1 = 190.0us" | **unverified** |
+| KR6.25 | A unit that finds a period of the wrong length ends the communication and waits for a start bit | broken frames | SKR6.2 table 19-10 p. 586, Timing Error; also 19.1.8 p. 557 | "To start bit waiting status" | verified |
+| KR6.26 | Limits per edge (18 to 22, 31 to 35, 30 to 36, 166 to 176, 17 to 21 us; 100 us between frames; 100 us to report) | TASK.md, judge | none: the judge's choice around KR6.23 and KR6.24. The +-1.5% of the period is KR6.4 | - | **unverified** |
