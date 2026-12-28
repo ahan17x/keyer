@@ -453,6 +453,13 @@ core).
 - A reader who holds the 11 ns binding should count `lpc` as `cannot`, for
   rate, and take one off the counts if it passes.
 
+Notes on two roles, written when their judges were sealed. `e1_hdb3`, order
+21: G.704's optional CRC-4 in bit 1 is not part of the task; a line without
+it is complete. `iso14443a`, order 22: the pool names the reader-to-card
+("PCD to PICC") baseband. Keyer is the card: it receives that signal and
+answers it, with the card's states, anticollision, parity, CRC and answer
+time. The catalogue's `miller` already sends the same line code.
+
 ## 8. What the failures say about the chip
 
 Written as the results come in.
