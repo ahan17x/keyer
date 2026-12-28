@@ -38,5 +38,19 @@
   "runs": 116,
   "judge_sha256": "8f90fdaca5b08390",
   "fw_sha256": "e85060b947d987bf"
+ },
+ {
+  "order": 4,
+  "id": "mavlink",
+  "pyid": "mavlink",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "253 / 253",
+  "rtl": "pass",
+  "runs": 20,
+  "judge_sha256": "fcc21a77fdb12998",
+  "fw_sha256": "c372f99fcd9855cd"
  }
 ]

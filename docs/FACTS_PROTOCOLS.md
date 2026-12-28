@@ -5601,3 +5601,79 @@ bitsavers.org itself answered 403 to curl; the archive's unmodified copy was use
 | KR3.32 | Track 00, side 0 of format 1 is two-frequency, 128 bytes: not used here | case | SKR3.1 6.1.1, 7.4 | "The mode of recording shall be Two-Frequency" | verified |
 | KR3.33 | Half-cell words 4489, 44A9, AAAA, 9254, 5554, 5545 | TASK.md | computed from KR3.5, 6, 8, 9 | none | derived |
 | KR3.34 | The EDC examples of TASK.md; the source prints none | TASK.md | computed from KR3.12 to 14; Python's binascii.crc_hqx agrees | none | derived |
+
+## Round 2 order 4: `mavlink`
+
+Every copy is in `judge/fetch/` except SKR4.1, which is
+`/Users/ahanshah/keyer-round2-work/sources/A/mavlink.html`. The GitHub files
+were taken from each repository's `master` on 2026-12-28: mavlink `99248c8b`,
+c_library_v2 `17d42c31`, rust-mavlink `d2d6bbf3`, c_uart_interface_example
+`dfd417c8`.
+
+### Sources
+
+| Id | Document | URL | sha256 (first 16) | Fetched |
+|---|---|---|---|---|
+| SKR4.1 | MAVLink Guide: Packet Serialization (the registered source) | https://mavlink.io/en/guide/serialization.html | `4f6de481cb32c31a` | 2026-12-28 |
+| SKR4.2 | MAVLink Guide: Message Signing | https://mavlink.io/en/guide/message_signing.html | `9f5d7084e555bc6c` | 2026-12-28 |
+| SKR4.3 | MAVLink Guide: MAVLink 2 | https://mavlink.io/en/guide/mavlink_2.html | `98064d0403405c0a` | 2026-12-28 |
+| SKR4.4 | MAVLink Guide: MAVLink Versions | https://mavlink.io/en/guide/mavlink_version.html | `045e363fff6c4bf8` | 2026-12-28 |
+| SKR4.5 | MAVLink Guide: Routing | https://mavlink.io/en/guide/routing.html | `b7e9626c8482b224` | 2026-12-28 |
+| SKR4.6 | MAVLink Guide: Packet Loss Calculation | https://mavlink.io/en/guide/packet_loss.html | `5f17f8c92f5266b8` | 2026-12-28 |
+| SKR4.7 | MAVLink Guide: Command Protocol | https://mavlink.io/en/services/command.html | `3a3d46a0b27955b7` | 2026-12-28 |
+| SKR4.8 | mavlink `common.xml` | https://raw.githubusercontent.com/mavlink/mavlink/master/message_definitions/v1.0/common.xml | `28d957c45b9a4759` | 2026-12-28 |
+| SKR4.9 | mavlink `minimal.xml` | https://raw.githubusercontent.com/mavlink/mavlink/master/message_definitions/v1.0/minimal.xml | `7b1e79a1cadedb61` | 2026-12-28 |
+| SKR4.10 | c_library_v2 `checksum.h` | https://raw.githubusercontent.com/mavlink/c_library_v2/master/checksum.h | `8d6cac8dee37e6d6` | 2026-12-28 |
+| SKR4.11 | c_library_v2 `mavlink_helpers.h` | https://raw.githubusercontent.com/mavlink/c_library_v2/master/mavlink_helpers.h | `d0400e7cd9b8e413` | 2026-12-28 |
+| SKR4.12 | c_library_v2 `mavlink_types.h` | https://raw.githubusercontent.com/mavlink/c_library_v2/master/mavlink_types.h | `4ed80d00c174ea2b` | 2026-12-28 |
+| SKR4.13 | c_library_v2 `common/common.h` | https://raw.githubusercontent.com/mavlink/c_library_v2/master/common/common.h | `98c9195889971d15` | 2026-12-28 |
+| SKR4.14 | c_library_v2 `common/mavlink_msg_command_long.h` | https://raw.githubusercontent.com/mavlink/c_library_v2/master/common/mavlink_msg_command_long.h | `da154b6d7d22d2d0` | 2026-12-28 |
+| SKR4.15 | c_library_v2 `common/mavlink_msg_command_ack.h` | https://raw.githubusercontent.com/mavlink/c_library_v2/master/common/mavlink_msg_command_ack.h | `7621c6eb1147065c` | 2026-12-28 |
+| SKR4.16 | Catalogue of parametrised CRC algorithms, 16 bits | https://reveng.sourceforge.io/crc-catalogue/16.htm | `90016e02a1b605b3` | 2026-12-28 |
+| SKR4.17 | c_uart_interface_example `mavlink_control.cpp` | https://raw.githubusercontent.com/mavlink/c_uart_interface_example/master/mavlink_control.cpp | `8d894591cd9e8ef0` | 2026-12-28 |
+| SKR4.18 | c_uart_interface_example `README.md` (`serial_port.cpp`, `47698db8ae227a76`, says the same) | https://raw.githubusercontent.com/mavlink/c_uart_interface_example/master/README.md | `c80107ac61e28832` | 2026-12-28 |
+| SKR4.19 | TI SPRUGP1, KeyStone UART User Guide, November 2010 | https://www.ti.com/lit/ug/sprugp1/sprugp1.pdf | `263c16b488911a35` | 2026-12-28 |
+| SKR4.20 | rust-mavlink `mavlink/tests/test_shared/mod.rs` | https://raw.githubusercontent.com/mavlink/rust-mavlink/master/mavlink/tests/test_shared/mod.rs | `7746b4a3e60aff5a` | 2026-12-28 |
+| SKR4.21 | rust-mavlink `mavlink/tests/v2_encode_decode_tests.rs` | https://raw.githubusercontent.com/mavlink/rust-mavlink/master/mavlink/tests/v2_encode_decode_tests.rs | `d15a138c845f77ed` | 2026-12-28 |
+| SKR4.22 | rust-mavlink `mavlink/tests/signing.rs` | https://raw.githubusercontent.com/mavlink/rust-mavlink/master/mavlink/tests/signing.rs | `6b4f5124741dd48f` | 2026-12-28 |
+| SKR4.23 | rust-mavlink `mavlink/tests/parity/real_mavlink_stream.bin` (its README: `3895e1c54ad6d1bd`) | https://raw.githubusercontent.com/mavlink/rust-mavlink/master/mavlink/tests/parity/real_mavlink_stream.bin | `72b6996da725d3e3` | 2026-12-28 |
+
+### Facts
+
+| Id | Fact | Used at | Source, place | Quote | Status |
+|---|---|---|---|---|---|
+| KR4.1 | A MAVLink 2 packet: 0xFD, len, incompat_flags, compat_flags, seq, sysid, compid, msgid (3 bytes, low first), payload of len bytes (0 to 255), checksum (low byte first), optional signature. 12 to 280 bytes | TASK 3; `packet`, `Deframer` | SKR4.1, MAVLink 2 Packet Format | "Below is the over-the-wire format for a MAVLink 2 packet" | verified |
+| KR4.2 | A MAVLink 1 packet: 0xFE, len, seq, sysid, compid, msgid (1 byte), payload, checksum (low byte first). 8 to 263 bytes | TASK 3; `packet`, `Deframer` | SKR4.1, MAVLink 1 Packet Format | "Below is the over-the-wire format for a MAVLink 1 packet" | verified |
+| KR4.3 | A receiver drops a packet that has any incompatibility flag it does not understand | TASK 4; `heard`, errors | SKR4.1, Incompatibility Flags | "must discard a packet if it does not understand any flag" | verified |
+| KR4.4 | Compatibility flags may be ignored; the packet is handled as usual | TASK 4; errors | SKR4.1, Compatibility Flags | "can safely ignore flags it doesn't understand in the compat_flags field" | verified |
+| KR4.5 | Fields of more than one byte go low byte first | TASK 3 | SKR4.1, Packet Format | "multi-byte fields are serialized in little-endian format" | verified |
+| KR4.6 | MAVLink 2 cuts zero bytes off the end of the payload before sending, but never its first byte; MAVLink 1 sends them all | TASK 3, 4, 5; `truncate` | SKR4.1, Empty-Byte Payload Truncation | "The first byte of the payload is never truncated" | verified |
+| KR4.7 | The checksum covers the packet without start marker and signature, then the CRC_EXTRA byte | TASK 3; `packet` | SKR4.1, Checksum; CRC_EXTRA Calculation | "The CRC covers the whole message, excluding magic byte and the signature" | verified |
+| KR4.8 | Flag 0x01 means 13 signature bytes follow the checksum. A receiver without signing drops such a packet | TASK 4; errors | SKR4.2, Frame Format | "a MAVLink library that does not support signing must drop signed packets" | verified |
+| KR4.9 | CRC-16/MCRF4XX: start 0xFFFF; per byte t = byte XOR low half; t ^= t<<4 (8 bits); crc = crc>>8 ^ t<<8 ^ t<<3 ^ t>>4 | TASK 3; `crc16` | SKR4.10, `crc_accumulate`, X25_INIT_CRC | "Accumulate the CRC16_MCRF4XX checksum by adding one char at a time" | verified |
+| KR4.10 | The same CRC: polynomial 0x1021 reflected, no final XOR; "123456789" gives 0x6F91 | TASK 3; vectors | SKR4.16, CRC-16/MCRF4XX | "init=0xffff refin=true refout=true xorout=0x0000 check=0x6f91" | verified |
+| KR4.11 | A MAVLink 2 packet whose trailing zeros were sent is still valid | TASK 4; lengths | SKR4.1, Empty-Byte Payload Truncation | "must still support decoding of the message (if it is otherwise valid)" | verified |
+| KR4.12 | A sender with another definition of a message has another CRC_EXTRA, so its checksum does not match; a library should report the bad CRC | TASK 4; errors | SKR4.1, Payload Format | "should notify a bad CRC during decoding" | verified |
+| KR4.13 | CRC_EXTRA: HEARTBEAT (0) 50, COMMAND_LONG (76) 152, COMMAND_ACK (77) 143, ENCAPSULATED_DATA (131) 223, TUNNEL (385) 147 | TASK 3; `EXTRA` | SKR4.13, MAVLINK_MESSAGE_CRCS | "{76, 152, 33, 33, 3, 30, 31}, {77, 143, 3, 10, 3, 8, 9}" | verified |
+| KR4.14 | The sequence number goes up by one for each message a component sends on a channel and wraps after 255 | TASK 5; `check_packets` | SKR4.6; SKR4.1 | "an 8 bit field that is incremented each time a message is emitted" | verified |
+| KR4.15 | COMMAND_LONG on the wire: param1 to param7 (floats, bytes 0 to 27), command (28, 29), target_system (30), target_component (31), confirmation (32): 33 bytes | TASK 4; `command_long` | SKR4.14, packing (offsets); SKR4.1, Field Reordering | "_mav_put_uint16_t(buf, 28, command);" | verified |
+| KR4.16 | COMMAND_ACK on the wire: command (0, 1), result (2), progress (3), result_param2 (4 to 7), target_system (8), target_component (9). The targets name the sender of the command | TASK 5; `command_ack` | SKR4.15, packing; SKR4.8, message 77 | "This is the ID of the system that sent the command" | verified |
+| KR4.17 | progress and all after it are extension fields; a MAVLink 1 COMMAND_ACK is the 3 bytes before them | TASK 5; `command_ack` | SKR4.15, lengths; SKR4.11, `mavlink1?min_length`; SKR4.8, `<extensions/>` | "#define MAVLINK_MSG_ID_77_MIN_LEN 3" | verified |
+| KR4.18 | A component handles a message when target_system is 0, or is its own and target_component is 0 or its own | TASK 4; `heard` | SKR4.5, Routing Detail | "The target_system matches its system ID and the target_component field is omitted" | verified |
+| KR4.19 | Each command is answered with a COMMAND_ACK; without one the sender repeats the command with confirmation raised by one | TASK 4, 6; errors | SKR4.7, introduction and COMMAND_LONG sequence; SKR4.8, message 76 | "If no acknowledgement is received the command must be automatically re-sent" | verified |
+| KR4.20 | HEARTBEAT frames, versions 2 and 1 (seq 239, sender 1/2), whole | TASK 7; vectors | SKR4.20, HEARTBEAT_V2, HEARTBEAT_V1 | (bytes) | verified |
+| KR4.21 | A MAVLink 2 COMMAND_LONG cut to 30 payload bytes, whole | TASK 7; vectors | SKR4.21, COMMAND_LONG_TRUNCATED_V2 | "A COMMAND_LONG message with a truncated payload (allowed for empty fields)" | verified |
+| KR4.22 | A signed HEARTBEAT, whole | vectors | SKR4.22, HEARTBEAT_SIGNED | (bytes) | verified |
+| KR4.23 | A serial capture of a Pixhawk 4 Mini: 878 packets. This judge's CRC and the table of KR4.13's source fit every one, with no byte left over | vectors (four of them) | SKR4.23 | "a raw serial capture from a Holybro Pixhawk 4 Mini" | verified |
+| KR4.24 | The MAVLink project's own UART example runs at 57,600 baud, 8 data bits, no parity, 1 stop bit unless told otherwise. The serialization page gives no rate | TASK 2; `BAUD` | SKR4.17, `int baudrate = 57600;`; SKR4.18 | "with 57600 baud, 8 data bits, no parity, 1 stop bit (8N1)" | verified |
+| KR4.25 | A UART character: a start bit, the data bits with D0 first, the stop bit | TASK 2; `chars` | SKR4.19, 2.4.3 and Figure 2-3 | "1 START bit + data bits (5, 6, 7, 8) + 1 PARITY bit (optional)" | verified |
+| KR4.26 | MAV_RESULT: 0 ACCEPTED, 3 UNSUPPORTED | TASK 5 | SKR4.8, enum MAV_RESULT | "Command is not supported (unknown)." | verified |
+| KR4.27 | Command 2500 is MAV_CMD_VIDEO_START_CAPTURE; component id 100 is MAV_COMP_ID_CAMERA; ids of senders are 1 to 255 | TASK 1 | SKR4.8; SKR4.9; SKR4.1 | "MAV_CMD_VIDEO_START_CAPTURE" | verified |
+| KR4.28 | The MAVLink project's C parser treats a message id outside its table as a bad CRC, after taking the whole packet in | TASK 4; errors | SKR4.11, `mavlink_frame_char_buffer` | "Message not found in CRC_EXTRA table." | verified |
+| KR4.29 | A receiver that does not know a version skips its packets, so a version 1 sender could not read a version 2 answer | TASK 5 | SKR4.1, magic; SKR4.4 | "Any system that does not understand protocol version will skip the packet." | verified |
+| KR4.30 | The current C library also defines flags 0x02 (32-bit system id) and 0x04 (32-bit target). The serialization page lists 0x01 only, "at time of writing"; a component without them must drop the packet (KR4.3) | TASK 4 | SKR4.12, incompat_flags bits | "source system ID in this message's header is 32 bit" | verified |
+| KR4.31 | On an unknown incompatibility flag the C parser lets go at that byte and looks for the next start marker, inside the same packet too | TASK 4 | SKR4.11, GOT_LENGTH | "message includes an incompatible feature flag" | verified |
+
+The limits in TASK.md marked "this sheet's" (edge tolerance, idle times,
+answer and report times, TX high after reset) are not MAVLink's: the sources
+give none.

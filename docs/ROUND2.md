@@ -364,10 +364,10 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 <!-- counts -->
 | Count | |
 |---|---|
-| Protocols worked | 3 of 40 |
-| Passed on the first try, as it landed | 2 |
-| First hand-in passes once a faulty judge is corrected | 2 |
-| Passed after fixes | 2 |
+| Protocols worked | 4 of 40 |
+| Passed on the first try, as it landed | 3 |
+| First hand-in passes once a faulty judge is corrected | 3 |
+| Passed after fixes | 3 |
 | Not passed, by reason | rate 1 |
 <!-- /counts -->
 
@@ -381,7 +381,7 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 | 1 | 82 | `ppp_async` | pass | pass | 1 |  | 179 / 179 | pass |  |  |
 | 2 | 90 | `sdi_video` | cannot | cannot | 0 | rate |  |  |  |  |
 | 3 | 75 | `mfm_floppy` | pass | pass | 1 |  | 243 / 243 | pass |  |  |
-| 4 | 73 | `mavlink` |  |  |  |  |  |  |  |  |
+| 4 | 73 | `mavlink` | pass | pass | 1 |  | 253 / 253 | pass |  |  |
 | 5 | 56 | `irig_b` |  |  |  |  |  |  |  |  |
 | 6 | 52 | `iebus` |  |  |  |  |  |  |  |  |
 | 7 | 78 | `nmea0183` |  |  |  |  |  |  |  |  |
