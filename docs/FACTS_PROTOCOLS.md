@@ -6137,3 +6137,53 @@ clause in it) and `nttss00057.pdf`.
 | KR13.29 | A listener needs EOI only for the END note to its device and for parallel poll. The source handshake, talker and listener diagrams do not take it as an input; the acceptor diagram uses it only for an optional hold off (hdfe) | why EOI is not received | SKR13.1 PDF p.25-30, fig 3-2 to 3-5 | "enable RFD holdoff after END messages received" | read, a conclusion from the figures |
 | KR13.30 | Device addresses are 0 to 30; 31 is untalk and unlisten. Address 25 is listen `9` and talk `Y` | address, vector | SKR13.3 PDF p.20-21 (16, 17) | "31 is not an address but \"untalk\" or \"unlisten.\"" | read |
 | KR13.31 | "BUS" is three bytes on the lines, and the handshake runs t-1 (NRFD false), t0 (DAV true), t1 (NRFD true), t2 (NDAC false), t3 (DAV false), t4 (NDAC true) | vector | SKR13.3 PDF p.14, 16 (10, 12) | "NDAC goes high with slowest acceptor to indicate all have accepted the data" | read |
+
+## Round 2 order 14: `jvs`
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKR14.1 | JAMMA VIDEO standard (JVS), third edition, 31 May 2000, in Japanese, with the command format REV 1.3; 32 PDF pages, cited by printed page | http://superusr.free.fr/arcade/JVS/JVST_VER3.pdf | `e1d4128b21a896c7` | 2026-12-28 (registered copy `sources/B/jvs.pdf`) |
+| SKR14.2 | JAMMA Video Standard, translated and edited by Alex Marshall, 3 March 2021, 25 pages | not recorded in `sources/all.tsv` (`sources/B/jvs_en.pdf`; `jvs_en.pdf` beside SKR14.1 answered 404) | `76bf75a66add2a86` | 2026-12-28 (registered copy) |
+
+SKR14.1 is the reference and was read in Japanese, the figures of p. 12 to 15 as pictures. SKR14.2 is a
+secondary source, used to check the reading and for one rule (KR14.7).
+
+### Facts
+
+| id | fact | used at | source | quote | status |
+|---|---|---|---|---|---|
+| KR14.1 | 115.2 kbit/s asynchronous, 8 data bits, 1 start bit, 1 stop bit, no parity | TASK Wire | SKR14.1 p. 13 (1) | "115.2Kbps の調歩同期、8bit データ、１スタートビット、１ストップビット" | verified |
+| KR14.2 | the start bit is low, D0 comes first, D7 last, the stop bit is high | TASK Wire | SKR14.1 p. 13 figure | "START", "D0", "D7", "STOP" (drawn low, first, last, high) | verified |
+| KR14.3 | half-duplex serial bus to EIA-RS485; D and R of the transceiver each have an enable | TASK Pins | SKR14.1 p. 4, 6.1.1; p. 12 figure | "EIA‑RS485 規格に準拠したシリアル・バス形式で接続される（半二重通信）" | verified |
+| KR14.4 | one master, at most 31 slaves; the master is node 0; slaves get their numbers at start-up | TASK Address | SKR14.1 p. 13 (2), (3) | "１つのマスターと複数（最大 31)のスレーブ" | verified |
+| KR14.5 | a packet: SYNC, node, byte count, status (answers only), data, SUM; an answer goes to node 0 | TASK Packets | SKR14.1 p. 13 (6); p. 19 fig. 2.1 | "No.（０）" | verified |
+| KR14.6 | the byte count is the number of bytes after it, SUM included; at most 255; both sides must be able to take 255 | TASK Packets | SKR14.1 p. 13 (9) | "データの最大数は SUM を含めて 255 バイトである" | verified |
+| KR14.7 | SUM is the binary sum from the node to the byte before SUM; its low 8 bits | TASK Packets | SKR14.1 p. 13 (9); SKR14.2 3.1.4 | "２進数加算したもの"; "added together, modulo 256" | verified (the modulus only in SKR14.2; one byte leaves no other) |
+| KR14.8 | SYNC is E0, the marker D0; E0 and D0 in the data become D0 and the byte less one | TASK Packets | SKR14.1 p. 14 | "SYNC コードを E0 とする。マーカーコードを D0 とする" | verified |
+| KR14.9 | count and SUM are worked out before the marker code and are not changed by it | TASK Packets | SKR14.1 p. 14 | "Byte 数や、SUM には関係しない" | verified |
+| KR14.10 | example: 10 08 C9 00 E0 12 F3 A9 D0 FF 91 is sent as E0 10 08 C9 00 D0 DF 12 F3 A9 D0 CF FF 91 | TASK Packets, `_selfcheck_vectors` | SKR14.1 p. 14 figure | "10 08 C9 00 D0 DF 12 F3 A9 D0 CF FF 91" | verified |
+| KR14.11 | every node finds the start of a packet by watching for SYNC | TASK Packets | SKR14.1 p. 13 (12) | "SYNC コードを監視することで、パケットの先頭を認識する" | verified |
+| KR14.12 | a slave reacts only to its own address; otherwise it waits for the next SYNC | TASK Address | SKR14.1 p. 13 (7) | "アドレスが一致した場合のみ通信に反応し" | verified |
+| KR14.13 | FF is the broadcast address | TASK Address | SKR14.1 p. 20 | "すべてのスレーブに対しての同報通信用の特殊 address" | verified |
+| KR14.14 | status 01 normal, 02 unknown command, 03 SUM error, 04 answer too long; report 01 normal | TASK Answers | SKR14.1 p. 19 table 3.1 | "０３ SUM エラー" | verified |
+| KR14.15 | a slave that has taken its address puts 0 V on the sense line within 1 ms | TASK Address | SKR14.1 p. 14 table | "1mS 以内に、sense 線に 0V を出力する" | verified |
+| KR14.16 | the master leaves more than 1 ms after an address command | bus model | SKR14.1 p. 14 table | "アドレス設定コマンドを発行して 1mS の間隔をあけ" | verified |
+| KR14.17 | the transceiver is turned round within 100 us of the end of sending or receiving | TASK Answers | SKR14.1 p. 14 table | "トライシーバの方向切り替え...は１００μＳ以内に処理する" | verified |
+| KR14.18 | at least 100 us between a request and an answer, either way | TASK Answers | SKR14.1 p. 14 table | "パケット間は１００μＳ以上空けて通信する" | verified |
+| KR14.19 | the slave starts its answer within 1 ms of the request's last data | TASK Answers | SKR14.1 p. 14 table | "1mS 以内にアクノリッジパケットを送信しだす" | verified |
+| KR14.20 | recommended: an answer of N bytes lasts at most N x 200 us | TASK Answers | SKR14.1 p. 14 table | "バイト数（Ｎ）×200 μ S 以内を推奨する" | verified; N read as all bytes of the packet, see report.md |
+| KR14.21 | recommended: at most 500 us between the bytes of an answer | TASK Answers | SKR14.1 p. 14 table | "バイト間は 500 μ S 以内を推奨する" | verified |
+| KR14.22 | recommended: the slave is ready 1 s after power-up, the master starts after 2 s | TASK Runs (shortened) | SKR14.1 p. 14 table | "電源投入から１Ｓ以内に通信の準備を終了する" | verified |
+| KR14.23 | reset is F0 D9 to all; no answer; sent twice | TASK Address | SKR14.1 p. 20 | "確実に実行するため、２度リクエストを行う" | verified |
+| KR14.24 | set address is F1, address; the answer carries report 01; a slave that finds an error returns the error | TASK Address | SKR14.1 p. 20 | "スレーブ側でエラーを検出した場合は、所定のエラーリポートを返す" | verified; which code is a reading, see report.md |
+| KR14.25 | F2, method: change of method, to all, no answer | TASK Address | SKR14.1 p. 20 | "これも同報通信" | verified |
+| KR14.26 | sense levels: 5 V no board further out, 2.5 V that board has no address, 0 V it has one | TASK Address | SKR14.1 p. 12 | "2.5V は先の I/O 基板がアドレス設定以前の状態を示し" | verified |
+| KR14.27 | a board without an address takes the command when its sense input is 5 V or 0 V | TASK Address | SKR14.1 p. 15 (2) and figure | "sense が 5V または 0V の I/O" | verified |
+| KR14.28 | the sense level used is the one during the request; the output falls while the board drives its answer, both ends included | TASK Address | SKR14.1 p. 15 (5) | "リクエストパケット受信中にサンプリングしたものを使い" | verified |
+| KR14.29 | after power-up or reset the sense output is 2.5 V | TASK Address | SKR14.1 p. 15 | "初期状態（電源投入時、またはリセット時）では sense 出力は 2.5V" | verified |
+| KR14.30 | revisions: command format 13, JVS 30, communication 10; the commands, function codes and data of the judge's board | judge's host | SKR14.1 p. 17 to 28 | "現在は REV1.3 なので、13 を返す" | verified |
+| KR14.31 | 2F asks for the last answer again, whole, and comes alone | TASK Host | SKR14.1 p. 27 | "アクノリッジパケット全部を送り返す" | verified |
+| KR14.32 | errors are found by SUM only and are not corrected | TASK Answers | SKR14.1 p. 13 (10) | "SUM でのエラー検出のみで､エラー訂正は行わない" | verified |
+| KR14.33 | the tolerance of the bit rate | TASK Wire | none: SKR14.1 gives no number | (none) | unverified; the judge's own limits |

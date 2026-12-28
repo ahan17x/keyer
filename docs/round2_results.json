@@ -201,5 +201,19 @@
   "fw_sha256": "ee06e2798fe63829",
   "note": "landed fail: a broken copy of the judge was not broken for a T1 of 2.47 us (FB-075); the same hand-in passes the corrected judge",
   "first_corrected": "pass"
+ },
+ {
+  "order": 14,
+  "id": "jvs",
+  "pyid": "jvs",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "149 / 149",
+  "rtl": "pass",
+  "runs": 29,
+  "judge_sha256": "84d1afa2f0f6f7cd",
+  "fw_sha256": "ab84b2944a31448a"
  }
 ]
