@@ -233,5 +233,19 @@
   "runs": 29,
   "judge_sha256": "84d1afa2f0f6f7cd",
   "fw_sha256": "ab84b2944a31448a"
+ },
+ {
+  "order": 15,
+  "id": "x10_plc",
+  "pyid": "x10_plc",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "176 / 176",
+  "rtl": "pass",
+  "runs": 24,
+  "judge_sha256": "ad3d418861985ca8",
+  "fw_sha256": "ce38410914d2e914"
  }
 ]

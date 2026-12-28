@@ -6187,3 +6187,59 @@ secondary source, used to check the reading and for one rule (KR14.7).
 | KR14.31 | 2F asks for the last answer again, whole, and comes alone | TASK Host | SKR14.1 p. 27 | "アクノリッジパケット全部を送り返す" | verified |
 | KR14.32 | errors are found by SUM only and are not corrected | TASK Answers | SKR14.1 p. 13 (10) | "SUM でのエラー検出のみで､エラー訂正は行わない" | verified |
 | KR14.33 | the tolerance of the bit rate | TASK Wire | none: SKR14.1 gives no number | (none) | unverified; the judge's own limits |
+
+## Round 2 order 15: `x10_plc`
+
+Quotes marked (figure) or (table) are labels and numbers read from the scan.
+Micro signs that the 2003 PDF's text layer loses are read from the scan.
+
+### Sources
+
+| Id | Document | URL | sha256 | Fetched |
+|---|---|---|---|---|
+| SKR15.1 | X-10 (USA), Technical Note, The X-10 POWERHOUSE Power Line Interface Model # PL513 and Two-Way Power Line Interface Model # TW523, Revision 2.4, Dave Rye (scan, 12 pages) | https://jvde.us/info/x10_protocol.pdf | `644fd18eeccc4779` | 2026-12-28 |
+| SKR15.2 | X-10, "X-10 Technology Transmission Theory", web page of 1999-05-08 | http://web.archive.org/web/19990508155127id_/http://www.x10.com:80/support/technology1.htm | `c45f7cf79e128474` | 2026-12-28 |
+| SKR15.3 | X-10 PRO, Tech Note, X-10 Communications Protocol and Power Line Interface PSC04 & PSC05, Rev 2.4 (the same interfaces under their later names; copy of 2003-06-11) | http://web.archive.org/web/20030611143953id_/http://x10pro.com:80/pro/pdf/technote.pdf | `c228cab43ead0c6d` | 2026-12-28 |
+
+SKR15.2 and SKR15.3 repeat SKR15.1 almost word for word; no number differs.
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| KR15.1 | The interface gives the controller a 60 Hz square wave ZC timed to the zero crossings | ZC pin | SKR15.1 p. 2 | "opto-coupled 60Hz. square wave, synchronized to the zero crossing point of the AC line" | sourced |
+| KR15.2 | Each ZC edge, rising or falling, is up to 100 us later than the zero crossing | ZC in the line model | SKR15.1 p. 9, AC characteristics | "zero crossing detect output (either transition). 100 µsec." | sourced |
+| KR15.3 | An envelope starts within 50 us of the ZC edge | TX start limit | SKR15.1 p. 5 | "should be within 50 µs of this zero crossing detect" | sourced |
+| KR15.4 | An envelope is 1 ms wide, -50 +100 us | TX width limit | SKR15.1 p. 5 | "The signal envelope should be 1 ms (-50µs +100µs)" | sourced |
+| KR15.5 | A binary 1 is a 1 ms burst at the zero crossing, a binary 0 no burst; the interface makes the 120 kHz | TX | SKR15.1 p. 4 | "only the 1 ms \"envelope\" need be applied to their inputs" | sourced |
+| KR15.6 | The envelope input is high for a 1 and low for a 0 | TX polarity | SKR15.1 p. 6 | "High for 1 ms. coincident with zero crossing represents a binary \"1\"" | sourced |
+| KR15.7 | Each burst is sent three times, for the three phases | three envelopes a half cycle | SKR15.1 p. 4 | "should actually be transmitted three times to coincide with the zero crossing points" | sourced |
+| KR15.8 | The three bursts begin at 0, 2.778 and 5.556 ms after the zero crossing; a half cycle is 8.333 ms | envelope places | SKR15.1 p. 4 fig. 1 | "1 ms 2.778 ms 5.556 ms 8.333 ms" (figure) | sourced |
+| KR15.9 | The tolerance of the second and third envelope: the sheet takes the 50 us of KR15.3 for them too | TX start limit | none | - | unverified |
+| KR15.10 | A block is 11 line cycles: 2 start code, 4 house code, 5 number or function code | block | SKR15.1 p. 4 | "A complete code transmission encompasses eleven cycles of the power line" | sourced |
+| KR15.11 | The start code is 1110, one bit a half cycle | block, RX | SKR15.1 p. 5 | "the only code which does not follow the true-complement relationship on alternate half cycles" | sourced |
+| KR15.12 | Every code bit is sent true, then complemented in the next half cycle | block, RX check | SKR15.1 p. 4 | "transmitted in true and complement form on alternate half cycles" | sourced |
+| KR15.13 | Order: H1 H2 H4 H8, then D1 D2 D4 D8 D16 | block | SKR15.1 p. 4 fig. 4 | "Start Code H1 H1 H2 H2 H4 H4 H8 H8 D1 D1" (figure) | sourced |
+| KR15.14 | Worked example: house code A, key number 2, half cycle by half cycle | vector | SKR15.1 p. 4 fig. 4 | "1 1 1 0 0 1 1 0 1 0 0 1" (figure, first 12 of 22) | sourced |
+| KR15.15 | House codes, as printed H1 H2 H4 H8: A 0110, B 1110, C 0010, D 1010, E 0001, F 1001, G 0101, H 1101, I 0111, J 1111, K 0011, L 1011, M 0000, N 1000, O 0100, P 1100 | naming | SKR15.1 p. 5 fig. 5 | "A 0 1 1 0" (table) | sourced |
+| KR15.16 | Key codes 1 to 16 are the same four bits as A to P, with D16 = 0 | naming | SKR15.1 p. 5 fig. 5 | "2 1 1 1 0 0" (table) | sourced |
+| KR15.17 | Function codes D1..D16: All Units Off 00001, All Lights On 00011, On 00101, Off 00111, Dim 01001, Bright 01011, All Lights Off 01101, Extended Code 01111, Hail Request 10001, Hail Acknowledge 10011, Pre-Set Dim 101X1, Extended Data 11001, Status = on 11011, Status = off 11101, Status Request 11111 | naming, Dim and Bright | SKR15.1 p. 5 fig. 5 | "Dim 0 1 0 0 1 Bright 0 1 0 1 1" (table) | sourced |
+| KR15.18 | A block is sent in groups of two without a gap; 3 line cycles between groups | blocks, silence | SKR15.1 p. 4 | "transmitted in groups of 2 with 3 power line cycles between each group" | sourced |
+| KR15.19 | The silence is at least 3 cycles | silence | SKR15.1 p. 5 note 1 | "a \"silence\" of at least 3 power line cycles between each pair" | sourced |
+| KR15.20 | Dim and Bright are sent without gaps, at least twice | blocks | SKR15.1 p. 4 | "transmitted continuously (at least twice) with NO gaps between codes" | sourced |
+| KR15.21 | A gap of 3 cycles also stands between a Dim or Bright run and any other code | silence | SKR15.1 p. 5 note 1 | "A 3 cycle gap is necessary between different codes" | sourced |
+| KR15.22 | The TW523 hands on only valid codes, in step with the second block | RX | SKR15.1 p. 3 | "This output is coincident with the second X-10 transmission" | sourced |
+| KR15.23 | A 1 on RX is a low pulse, 1.1 ms from about 100 us after the crossing | RX polarity | SKR15.1 p. 3 | "negative going pulse 1.1 ms long, beginning approximately 100 µs after zero crossing" | sourced |
+| KR15.24 | RX is low at the latest 200 us after the crossing and at least until 1 ms | RX in the model | SKR15.1 p. 7 fig. 9 | "Zero Crossing point 200 µs Max. 1 ms Min." (figure) | sourced |
+| KR15.25 | The controller samples RX 500 to 700 us after the zero crossing | RX sample | SKR15.1 p. 3 | "should sample this data between 500 and 700 µs after zero crossing" | sourced |
+| KR15.26 | RX carries only the first of the three bursts | RX | SKR15.1 p. 6 | "Only the envelope corresponding to the first burst of each group of 3" | sourced |
+| KR15.27 | Of a Dim or Bright run the output is the first code, then every third | RX of long runs | SKR15.1 p. 5 note 3 | "first dim or bright code received, followed by every third code received" | sourced |
+| KR15.28 | Which blocks of the run that output falls in (2nd, 5th, 8th) follows from KR15.22 and KR15.27; it is not printed | RX of long runs | none | - | unverified |
+| KR15.29 | The TW523 receives what it transmits; a difference means a collision or noise | the comparison | SKR15.1 p. 3 | "If the code received differs from the code transmitted, the code can be assumed" | sourced |
+| KR15.30 | The controller can make sure the line is free before it sends | free-line rule | SKR15.1 p. 3 | "ensure that the power line is free from X-10 signals before starting a transmission" | sourced |
+| KR15.31 | How long the line must be quiet before a start: the sheet takes the 3 cycles of KR15.19 | free-line rule | none | - | unverified |
+| KR15.32 | A two-way module answers a poll with its status | RR501 in the model | SKR15.1 p. 2 | "The RR501 responds by transmitting a specific code to indicate its status" | sourced |
+| KR15.33 | The TW523 cannot receive Extended Code or Extended Data; bytes follow them without a gap | left out | SKR15.1 p. 5 note 2 | "cannot receive Extended Code or Extended Data because these codes have no gaps" | sourced |
+| KR15.34 | RX and ZC are open-collector outputs with a pull-up: 1 at rest | RX at rest | SKR15.1 p. 9 | "An output pullup resistor is required to generate a logic level" | sourced |
+| KR15.35 | Worked example: address A 1 sent twice, with its bursts and the TW523's output drawn | vector | SKR15.1 p. 7 fig. 8 | "First Transmission Address A 1" (figure) | sourced |
+| KR15.36 | Whether a block begins at a rising or a falling zero crossing is not stated in words; figures 4 and 8 draw it at the start of a positive half wave | either edge allowed | none | - | unverified |
