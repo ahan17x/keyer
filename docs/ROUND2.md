@@ -381,7 +381,7 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 | 1 | 82 | `ppp_async` | pass | pass | 1 |  | 179 / 179 | pass |  |  |
 | 2 | 90 | `sdi_video` | cannot | cannot | 0 | rate |  |  |  |  |
 | 3 | 75 | `mfm_floppy` | pass | pass | 1 |  | 243 / 243 | pass |  |  |
-| 4 | 73 | `mavlink` | pass | pass | 1 |  | 253 / 253 | pass |  |  |
+| 4 | 73 | `mavlink` | pass | pass | 1 |  | 253 / 253 | FAIL, being looked into |  |  |
 | 5 | 56 | `irig_b` |  |  |  |  |  |  |  |  |
 | 6 | 52 | `iebus` |  |  |  |  |  |  |  |  |
 | 7 | 78 | `nmea0183` |  |  |  |  |  |  |  |  |
