@@ -1,0 +1,68 @@
+# QA's 18 bugs for P1b (origin/qa, test/qa/recheck_110/p1b/plant.py) against the 26 tasks of
+# master 620cba2, RTL keyer-s5, 2026-12-28. Run with QA's script, unchanged but for its path to
+# formal/timing. First the 26 tasks on the unchanged RTL, then the bugs.
+RTL at keyer-s5 (ff7279b); work directory /var/folders/px/y5mtqjvj37jgskysvcm87rr40000gn/T/keyer_timing_tow62lo5
+TIMING core_old               PASS      1.7 +   12.0 s  1660 latches, 16852 ANDs; PDR: proved for every depth
+TIMING core_S                 PASS      1.8 +   15.6 s  2025 latches, 18063 ANDs; PDR: proved for every depth
+TIMING core_C                 PASS      1.4 +   12.6 s  1711 latches, 17104 ANDs; PDR: proved for every depth
+TIMING core_D                 PASS      0.5 +    6.9 s  k-induction, k = 6: base case and step pass; proved for every depth
+TIMING core_H                 PASS      1.4 +   10.8 s  1681 latches, 16877 ANDs; PDR: proved for every depth
+TIMING core_R                 PASS      1.4 +   10.7 s  1669 latches, 16862 ANDs; PDR: proved for every depth
+TIMING core_E                 PASS      1.7 +   16.0 s  1826 latches, 18439 ANDs; PDR: proved for every depth
+TIMING s0core_old             PASS      1.4 +    8.8 s  1640 latches, 16425 ANDs; PDR: proved for every depth
+TIMING s0core_S               PASS      1.5 +   14.3 s  2003 latches, 17631 ANDs; PDR: proved for every depth
+TIMING s0core_C               PASS      1.6 +    9.5 s  1687 latches, 16661 ANDs; PDR: proved for every depth
+TIMING s0core_D               PASS      0.5 +    8.7 s  k-induction, k = 6: base case and step pass; proved for every depth
+TIMING s0core_H               PASS      1.3 +    8.6 s  1661 latches, 16450 ANDs; PDR: proved for every depth
+TIMING s0core_R               PASS      1.5 +    8.6 s  1649 latches, 16435 ANDs; PDR: proved for every depth
+TIMING s0core_E               PASS      1.9 +   16.0 s  1794 latches, 17918 ANDs; PDR: proved for every depth
+TIMING tile_F                 PASS      2.1 +    0.1 s  1239 latches, 21882 ANDs; PDR: proved for every depth
+TIMING s0tile_F               PASS      1.9 +    0.1 s  1220 latches, 20771 ANDs; PDR: proved for every depth
+TIMING tile_G                 PASS      2.6 +   12.5 s  1304 latches, 23658 ANDs; PDR: proved for every depth
+TIMING s0tile_G               PASS      1.9 +    4.4 s  1285 latches, 22423 ANDs; PDR: proved for every depth
+TIMING tile_W                 PASS      1.5 +   14.0 s  1038 latches, 16863 ANDs; PDR: proved for every depth
+TIMING s0tile_W               PASS      1.6 +   12.4 s  1030 latches, 16584 ANDs; PDR: proved for every depth
+TIMING tile_H                 PASS      0.3 +   14.2 s  163 latches, 1436 ANDs; PDR: proved for every depth
+TIMING s0tile_H               PASS      0.3 +   10.4 s  160 latches, 1355 ANDs; PDR: proved for every depth
+TIMING pins_P                 PASS      0.2 +    0.1 s  86 latches, 1670 ANDs; PDR: proved for every depth
+TIMING s0pins_P               PASS      0.2 +    0.1 s  86 latches, 1634 ANDs; PDR: proved for every depth
+TIMING pins_X                 PASS      0.4 +    0.2 s  240 latches, 2999 ANDs; PDR: proved for every depth
+TIMING s0pins_X               PASS      0.4 +    0.2 s  240 latches, 2955 ANDs; PDR: proved for every depth
+tasks: 26: every one passes
+
+uo_late         s5  NOT CAUGHT    174 s  passes tile_W tile_H tile_G tile_F                           | every edge on uo2 to uo7 leaves the tile one cycle late
+uo_late         s0  NOT CAUGHT     63 s  passes tile_W tile_H tile_G tile_F                           | every edge on uo2 to uo7 leaves the tile one cycle late
+uo_cross        s5  NOT CAUGHT     68 s  passes tile_W tile_H tile_G tile_F                           | uo6 and uo7 crossed on the way out of the tile
+uo_cross        s0  NOT CAUGHT     66 s  passes tile_W tile_H tile_G tile_F                           | uo6 and uo7 crossed on the way out of the tile
+ui_late         s5  NOT CAUGHT     69 s  passes tile_W tile_H tile_G tile_F                           | ui_in reaches the pin unit one cycle late: every wait on pins 8-15 is a cycle late
+ui_late         s0  NOT CAUGHT     77 s  passes tile_W tile_H tile_G tile_F                           | ui_in reaches the pin unit one cycle late: every wait on pins 8-15 is a cycle late
+uio_late        s5  NOT CAUGHT    182 s  passes tile_W tile_H tile_G tile_F                           | uio_in reaches the pin unit one cycle late
+uio_late        s0  NOT CAUGHT     85 s  passes tile_W tile_H tile_G tile_F                           | uio_in reaches the pin unit one cycle late
+uio_cross       s5  NOT CAUGHT     87 s  passes tile_W tile_H tile_G tile_F                           | a wait on pin 0 watches pin 1 and the reverse
+uio_cross       s0  NOT CAUGHT     68 s  passes tile_W tile_H tile_G tile_F                           | a wait on pin 0 watches pin 1 and the reverse
+sertx_lost      s5  NOT CAUGHT     70 s  passes tile_W tile_H tile_G tile_F                           | SERTX completes while a capture runs and sends nothing
+sertx_lost      s0  NOT PLANTED     1 s  bug sertx_lost: the text to replace occurs 0 times in  | SERTX completes while a capture runs and sends nothing
+sercfg_tid      s5  NOT CAUGHT     84 s  passes tile_W tile_H tile_G tile_F                           | SERCFG gives the serializer to the other thread's timer
+sercfg_tid      s0  NOT CAUGHT     69 s  passes tile_W tile_H tile_G tile_F                           | SERCFG gives the serializer to the other thread's timer
+tick_swap       s5  NOT CAUGHT     74 s  passes tile_W tile_H tile_G tile_F                           | the serializer is clocked by the other thread's timer
+tick_swap       s0  NOT CAUGHT     72 s  passes tile_W tile_H tile_G tile_F                           | the serializer is clocked by the other thread's timer
+capc_lost       s5  NOT CAUGHT     70 s  passes tile_W tile_H tile_G tile_F                           | CAPC of thread 1 completes and does nothing
+capc_lost       s0  NOT CAUGHT     67 s  passes tile_W tile_H tile_G tile_F                           | CAPC of thread 1 completes and does nothing
+rxack_lost      s5  NOT CAUGHT     68 s  passes tile_W tile_H tile_G tile_F                           | SERRX completes while a replay runs and leaves the byte: read twice
+rxack_lost      s0  NOT CAUGHT     67 s  passes tile_W tile_H tile_G tile_F                           | SERRX completes while a replay runs and leaves the byte: read twice
+ctl_fetchok     s5  caught          2 s  tile_W: BMC: counterexample in frame 4                       | control: the core executes the engine's word
+ctl_fetchok     s0  caught          2 s  s0tile_W: BMC: counterexample in frame 4                     | control: the core executes the engine's word
+ctl_reppins     s5  caught          2 s  tile_W: BMC: counterexample in frame 4                       | control: a replay write is lost when the core writes a pin
+ctl_reppins     s0  caught          2 s  s0tile_W: BMC: counterexample in frame 4                     | control: a replay write is lost when the core writes a pin
+djnz_two        s5  NOT CAUGHT    185 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | DJNZ branches right and counts by two: half the loops
+djnz_two        s0  NOT CAUGHT    171 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | DJNZ branches right and counts by two: half the loops
+wrc_c           s5  NOT CAUGHT    274 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | RDC reads the pin two cycles late
+wrc_c           s0  NOT CAUGHT    245 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | RDC reads the pin two cycles late
+inr_late        s5  NOT CAUGHT    219 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | INR reads the pin two cycles late
+inr_late        s0  NOT CAUGHT    191 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | INR reads the pin two cycles late
+rdcyc           s5  NOT CAUGHT    207 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | RDCYC is a slot old
+rdcyc           s0  NOT CAUGHT    176 s  passes core_E core_C core_S core_H core_R core_old core_D tile_G tile_W tile_F | RDCYC is a slot old
+host_1000       s5  caught         54 s  tile_H: PDR: counterexample in frame 3235                    | byte 200 of a FIFOCLR write clears a FIFO again
+host_1000       s0  caught         45 s  s0tile_H: PDR: counterexample in frame 3235                  | byte 200 of a FIFOCLR write clears a FIFO again
+fifo_push_full  s5  caught         12 s  tile_W: PDR: counterexample in frame 19                      | control: full drops while the FIFO is popped
+fifo_push_full  s0  caught         13 s  s0tile_W: PDR: counterexample in frame 23                    | control: full drops while the FIFO is popped
