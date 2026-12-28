@@ -6082,3 +6082,58 @@ C routine on 1000 random messages, so the C routine is used.
 | KR12.21 | a selective call is sent inverted, 3B/4Y; stations not called go to stand-by | loss test with a selective call | SKR12.1, 4.5.2 and 4.5.5 | "in a 3B/4Y ratio, i.e. inverted with respect to the information signals" | verified |
 | KR12.22 | Figure 10: MESSAGE, break, MESSAGE with four DX and three RX signals lost prints one error symbol | worked example | SKR12.1, Figure 10 (page 26, image read) | "Collective B-mode operation" | verified |
 | KR12.23 | NAVTEX is the collective B-mode | choice of the mode | SKR12.2, Annex II, 2 | "should be in conformity with the collective B-mode" | verified |
+
+## Round 2 order 13: `gpib`
+
+IEEE 488.1 itself is a paid standard and was not fetched. Its state diagrams,
+command codes and time values are taken from the makers' manuals below, which
+restate them. Page numbers are the PDF's, then the printed ones.
+
+### Sources
+
+| Id | Document | URL | sha256 | Fetched |
+|---|---|---|---|---|
+| SKR13.1 | TMS9914A General Purpose Interface Bus (GPIB) Controller Data Manual, December 1982 (scan), Texas Instruments: the source registered for this protocol | <https://ftp.mirrorservice.org/sites/www.bitsavers.org/components/ti/TMS9900/TMS9914A_General_Purpose_Interface_Bus_Controller_Data_Manual_Dec82.pdf> | `e920bcf213cbac60` | 2026-12-28 |
+| SKR13.2 | MC68488 General Purpose Interface Adapter, 1981 Motorola data book pages (scan) | <https://w140.com/tekwiki/images/0/09/MC68488_in_1981_Motorola_data_book.pdf> | `2837caec8d35f835` | 2026-12-28 |
+| SKR13.3 | Tutorial Description of the Hewlett-Packard Interface Bus (scan; the text cites documents of 1982), Hewlett-Packard | <https://www.hpmemoryproject.org/an/pdf/hp-ib_tutorial_1980.pdf> | `61e0f744e5c0beda` | 2026-12-28 |
+| SKR13.4 | 8291A GPIB Talker/Listener data sheet (scan), Intel | <https://cdn.hackaday.io/files/1949378340184608/Intel_P8291A_datasheet.pdf> | `a8c714616a0dc791` | 2026-12-28 |
+
+Copies of SKR13.2 to SKR13.4: `fetch/`. Two more files there were fetched and
+not used: `iec60488_sample.pdf` (the standard's free preview, no protocol
+clause in it) and `nttss00057.pdf`.
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| KR13.1 | Eight data lines DIO1..8 and eight others: DAV, NRFD, NDAC; ATN, IFC, SRQ, REN, EOI | role, pins | SKR13.3 PDF p.11 (7) | "Sixteen active total; 8 data lines and 8 lines for interface" | read |
+| KR13.2 | A line is true when low, false when high (released) | polarity | SKR13.1 PDF p.18 (2-11) | "The FALSE state (0) is represented by a high voltage" | read |
+| KR13.3 | DIO8 is the most significant bit, DIO1 the least; the byte 0110 1001 stands on DIO8..DIO1 as high low low high low high high low | bit order, vector | SKR13.1 PDF p.19 (2-12), the drawing | "DIO8(MSB) ... DIO1(LSB)" | read |
+| KR13.4 | Interface chips reach the bus through transceivers whose direction an output of the chip sets | TE pin | SKR13.1 PDF p.6 (1-2) | "The direction of data flow is controlled by the TE" | read |
+| KR13.5 | With TE high: DIO, DAV (and EOI while ATN is false) go out and NRFD, NDAC come in; with TE low the reverse | TE pin, bus model | SKR13.4 PDF p.4 (3-4), pin T/R1; EOI: SKR13.1 PDF p.21 (2-14) | "output data/signals on the DIO1-DIO8 and DAV lines" | read |
+| KR13.6 | TE is true when the device is an active talker or answers a serial poll, and not otherwise (no controller, no parallel poll here) | TE rule | SKR13.1 PDF p.21 (2-14) | "when the device is in TACS, CACS, SPAS, or PPAS" | read |
+| KR13.7 | NRFD, NDAC and SRQ are open collector; DAV, EOI and DIO may be | T1, wired-AND bus | SKR13.3 PDF p.31 (27) | "Open Collector Only ... SRQ, NRFD, NDAC" | read |
+| KR13.8 | Acceptor: idle releases NRFD and NDAC; not ready holds both; ready releases NRFD only; accepting holds both; accepted releases NDAC only, until DAV goes false; then not ready again. Commands are accepted while ATN is true, data while it is false and the device listens | acceptor order | SKR13.1 PDF p.25-26, fig 3-2, table 3-3 | "AIDS (T) (T); ANRS F F; ACRS (T) F; ACDS1 F F; AWNS F (T)" | read |
+| KR13.9 | Source: DAV goes true after the settling time with NRFD false and NDAC true; with both false there is no acceptor and DAV stays false; DAV goes false when NDAC does | source order, `nolisten` | SKR13.1 PDF p.26-27, fig 3-3 | "finds both the NRFD and NDAC lines false at the same time" | read |
+| KR13.10 | Talker: my talk address makes it addressed; another talk address, my listen address or IFC ends that; with ATN false it sends data, or its status byte in serial poll mode | addressing | SKR13.1 PDF p.30 (3-8), fig 3-5 | "LAF + OTA.ACDS1" (leaves TADS) | read |
+| KR13.11 | Listener: my listen address makes it addressed; UNL, my talk address or IFC ends that | addressing | SKR13.1 PDF p.29 (3-7), fig 3-4 | "TAF + UNL.ACDS1" (leaves LADS) | read |
+| KR13.12 | Commands use DIO7..DIO1; DIO8 is ignored | DIO8 random | SKR13.1 PDF p.41 (3-19), table 3-15 | "x don't care (received message)" | read |
+| KR13.13 | MLA is X01AAAAA, MTA X10AAAAA, UNL X0111111, UNT X1011111 | codes | SKR13.1 PDF p.41, table 3-15 | "MY LISTEN ADDRESS MLA X01AAAAA" | read |
+| KR13.14 | SPE X0011000, SPD X0011001, DCL X0010100, LLO X0010001, PPU X0010101 | codes | SKR13.1 PDF p.41, table 3-15 | "SERIAL POLL ENABLE SPE X0011000" | read |
+| KR13.15 | SDC X0000100, GET X0001000, GTL X0000001, PPC X0000101, TCT X0001001. These addressed commands are for a listener only | codes, events | SKR13.1 PDF p.41, table 3-15 and note 2 | "only cause their corresponding interrupt if the device is in LADS" | read |
+| KR13.16 | Secondary commands X11XXXXX are not primary commands: a device without secondary addressing takes no notice of them | ignored codes | SKR13.1 PDF p.41, table 3-15 | "PCG: ACG+UCG+LAG+TAG" | read |
+| KR13.17 | SRQ goes true with the request and false when the device becomes active in a serial poll | SRQ | SKR13.1 PDF p.17 (2-10) | "SRQ is set false, and the status byte is sent with the RQS message true" | read |
+| KR13.18 | RQS is DIO7 of the status byte; the request (rsv2) ends when that byte has been sent, so a second poll reads it with DIO7 = 0; the controller reads one byte a poll | status byte | SKR13.1 PDF p.16-17 (2-9, 2-10), p.33 | "rsv2 is cleared when the serial poll status byte is sent" | read |
+| KR13.19 | T1, data settled before DAV, is at least 2 us; shorter values are for three-state drivers only | T1 | SKR13.2 PDF p.5 (4-840), table 1; the same in SKR13.4 PDF p.31 | "Settling Time for Multiple Message SH T1 >= 2 us" | read |
+| KR13.20 | Response to ATN: 200 ns at most, for the source, acceptor, talker and listener functions | ATN limit | SKR13.2 PDF p.5, table 1; SKR13.4 PDF p.31 (t2); SKR13.3 PDF p.19: all devices, at all times. SKR13.1's own figure is 195 ns (PDF p.44, td14) | "Response to ATN SH, AH, T, L <= 200 ns" | read |
+| KR13.21 | Response to IFC: less than 100 us; IFC lasts longer than 100 us | IFC limit | SKR13.2 PDF p.5, table 1; T8 in SKR13.4 PDF p.31 | "Response to IFC or REN False T, TE, L, LE < 100 us" | read |
+| KR13.22 | T7: the controller waits 500 ns or more after ATN goes true | controller model | SKR13.4 PDF p.31, table B-1 | "Controller Delay to Allow Current Talker to see ATN Message" | read |
+| KR13.23 | IFC unaddresses talker and listener and ends serial poll mode | `ifc` | SKR13.3 PDF p.28 (24); SKR13.1 fig 3-5 (IFCIN to SPIS) | "unaddress all talkers and listeners and disable Serial Poll" | read |
+| KR13.24 | An active talker marks the last byte of a message with EOI true, set with the data | END | SKR13.3 PDF p.30 (26); SKR13.1 PDF p.28 (3-6) | "used by an active talker to indicate the last byte" | read |
+| KR13.25 | EOI is false with a status byte | END | SKR13.1 PDF p.32 (3-10), table 3-7 | "SPAS NPRS.SRQS F F SERIAL POLL REG" | read |
+| KR13.26 | An interrupted talker keeps the byte it has not sent and sends it when it is active again | `talk`, `poll`, `ifc` | SKR13.1 PDF p.26 (3-4) | "interrupted for a serial poll without risk of a byte being lost" | read |
+| KR13.27 | Which interface functions a device has is the designer's choice; codes T6 (talker, serial poll, unaddressed by MLA), L4 (listener, unaddressed by MTA), RL0, PP0, C0 are standard subsets | role | SKR13.3 PDF p.13 (9), p.95 (91) | "The designer is free to choose which are implemented in a device" | read |
+| KR13.28 | A listener may hold off the next byte (NRFD true) as long as it needs; there is no upper limit | `slow` | SKR13.1 PDF p.6 (1-2) | "the data rate is suited to the slowest active listener" | read |
+| KR13.29 | A listener needs EOI only for the END note to its device and for parallel poll. The source handshake, talker and listener diagrams do not take it as an input; the acceptor diagram uses it only for an optional hold off (hdfe) | why EOI is not received | SKR13.1 PDF p.25-30, fig 3-2 to 3-5 | "enable RFD holdoff after END messages received" | read, a conclusion from the figures |
+| KR13.30 | Device addresses are 0 to 30; 31 is untalk and unlisten. Address 25 is listen `9` and talk `Y` | address, vector | SKR13.3 PDF p.20-21 (16, 17) | "31 is not an address but \"untalk\" or \"unlisten.\"" | read |
+| KR13.31 | "BUS" is three bytes on the lines, and the handshake runs t-1 (NRFD false), t0 (DAV true), t1 (NRFD true), t2 (NDAC false), t3 (DAV false), t4 (NDAC true) | vector | SKR13.3 PDF p.14, 16 (10, 12) | "NDAC goes high with slowest acceptor to indicate all have accepted the data" | read |

@@ -2391,6 +2391,23 @@ changes when its kept recording is judged again (the worklog of
 - **Now covered by:** those cases, on every gate-level run. The two landed
   gate-level failures were the harness's; both protocols are run again.
 
+### FB-075 2026-12-28 round 2, `gpib`'s judge: a broken copy that is only broken if the device settles for hardly more than T1
+
+- **Symptom:** the first hand-in passed 79 of 80 tests; `test_gpib_broken`
+  said "DAV 0.3 us early: no fault seen".
+- **Root cause:** the judge. That copy moves the device's DAV edge 0.3 us
+  back from where it was and wants a T1 fault. TASK.md asks for a T1 of 2 us
+  or more. The firmware's DAV comes 148 cycles (2.47 us) after the data at
+  60 MHz, so the edited edge is at 130 cycles (2.17 us): legal, and the judge
+  is right to see no fault in it. Its self-checks ran the broken copies only
+  on its own device, which sits at 2 us.
+- **Found by:** the first hand-in; the numbers from the writer's report and
+  the judge's edit.
+- **Fix:** by the judge's author, who has not seen the firmware: the edit is
+  placed from the recording's own last change of the data, not from its DAV.
+  The judge is sealed again. The landed first try stays a fail
+  (docs/ROUND2.md 4.3).
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory

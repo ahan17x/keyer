@@ -185,5 +185,20 @@
   "runs": 71,
   "judge_sha256": "be34f251ffae2a07",
   "fw_sha256": "f4f389d5b7572db7"
+ },
+ {
+  "order": 13,
+  "id": "gpib",
+  "pyid": "gpib",
+  "first": "fail",
+  "status": "fail",
+  "reason": "judge",
+  "handins": 1,
+  "words": "188 / 188",
+  "rtl": "",
+  "runs": 49,
+  "judge_sha256": "848d9293d80f57af",
+  "fw_sha256": "ee06e2798fe63829",
+  "note": "landed fail: a broken copy of the judge was not broken for a T1 of 2.47 us (FB-075)"
  }
 ]

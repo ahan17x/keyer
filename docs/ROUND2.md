@@ -364,11 +364,11 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 <!-- counts -->
 | Count | |
 |---|---|
-| Protocols worked | 12 of 40 |
+| Protocols worked | 13 of 40 |
 | Passed on the first try, as it landed | 10 |
 | First hand-in passes once a faulty judge is corrected | 11 |
 | Passed after fixes | 11 |
-| Not passed, by reason | rate 1 |
+| Not passed, by reason | rate 1, judge 1 |
 <!-- /counts -->
 
 ## 7. The table
@@ -392,7 +392,7 @@ in the notes under the table.
 | 10 | 60 | `iso7816_t0` | pass | pass | 1 |  | 135 / 135 | pass | pass |  |
 | 11 | 103 | `tmc_uart` | pass | pass | 1 |  | 212 / 212 | pass |  |  |
 | 12 | 95 | `sitor_b` | pass | pass | 1 |  | 240 / 240 | pass |  |  |
-| 13 | 40 | `gpib` |  |  |  |  |  |  |  |  |
+| 13 | 40 | `gpib` | fail | fail | 1 | judge | 188 / 188 |  |  |  |
 | 14 | 62 | `jvs` |  |  |  |  |  |  |  |  |
 | 15 | 109 | `x10_plc` |  |  |  |  |  |  |  |  |
 | 16 | 108 | `visca` |  |  |  |  |  |  |  |  |
