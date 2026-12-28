@@ -5709,3 +5709,48 @@ No other source was needed.
 | KR5.13 | Worked frame: figure 5-2 draws the frame of day 173, 21 h 18 min 42 s, year 03, control bits 0, and names that time. The drawn SBS bits give 76722 = 21 x 3600 + 18 x 60 + 42 | `_selfcheck_vectors`, TASK.md | SKR5.1 figure 5-2 (p. 5-6) | "173 Days, 21 Hours, 18 Minutes, 42.750 Seconds" | verified; widths measured on the page rendered at 600 dpi |
 | KR5.14 | A pulse is the high level | polarity | SKR5.1 figures 4-2 (p. 4-6) and 5-2 (p. 5-6), drawn | "ON-TIME 1 PPS" (figure 4-2, over B000's rising edge) | verified (drawing) |
 | KR5.15 | The source gives no checksum, no answer to a frame, no receiver tolerance and no tolerance for the pulse widths | TASK.md marks these as its own rules | SKR5.1, whole text | (none: an absence) | verified by reading all chapters |
+
+## Round 2 order 7: `nmea0183`
+
+"PDF p." is the page of the file; the printed page number follows where there is one. SiRF's manual is the
+registered source; it covers SiRF's subset of NMEA 0183 and refers to the NMEA standard, which is sold and was not
+fetched. Prose quotes are from SKR7.1, but for one in KR7.3; from the other sources the rows give table entries and
+numbers as printed, and restate the rest with the place to check.
+
+### Sources
+
+| Id | Document | URL | sha256 prefix | Fetched |
+|---|---|---|---|---|
+| SKR7.1 | NMEA Reference Manual, Rev 2.1, December 2007, part 1050-0042, SiRF Technology (copy hosted by SparkFun) | <https://www.sparkfun.com/datasheets/GPS/NMEA%20Reference%20Manual-Rev2.1-Dec07.pdf> | `e3faf9a38c9ee4ce` | 2026-12-28 (the round's registered copy) |
+| SKR7.2 | GPS 18x Technical Specifications, Garmin | <https://static.garmin.com/pumac/GPS_18x_Tech_Specs.pdf> | `697e5f529f95d7b8` | 2026-12-28 |
+| SKR7.3 | u-blox 8 / u-blox M8 Receiver description, UBX-13003221 R28, u-blox | <https://content.u-blox.com/sites/default/files/products/documents/u-blox8-M8_ReceiverDescrProtSpec_UBX-13003221.pdf> | `241b6bce16f27fa7` | 2026-12-28 |
+| SKR7.4 | TL16C550C data sheet, SLLS177I, Texas Instruments | <https://www.ti.com/lit/ds/symlink/tl16c550c.pdf> | `3ef2d68733a8599c` | 2026-12-28 |
+| SKR7.5 | NMEA 0183 page of the National Marine Electronics Association | <https://www.nmea.org/nmea-0183.html> | `8513c7a1f911e250` | 2026-12-28 |
+
+Not fetched: the NMEA 0183 standard itself (sold by NMEA); an Analog Devices note on UART clock accuracy (the
+server closed the connection).
+
+### Facts
+
+| Id | Fact | Used at | Source and place | Quote or table entry | Status |
+|---|---|---|---|---|---|
+| KR7.1 | The port runs at 1200, 2400, 4800, 9600, 19200, 38400, 57600 or 115200 baud; the examples use 9600 | the rate | SKR7.1 PDF p. 20 (2-3), Table 2-4 | "1200, 2400, 4800, 9600, 19200, 38400, 57600, and 115200" | confirmed |
+| KR7.1a | The NMEA standard itself is a 4800 baud bus (38400 for 0183-HS); 9600 is what SKR7.1's examples and u-blox's port table list | the choice of 9600 | SKR7.5; SKR7.2 PDF p. 16, Table 3; SKR7.3 PDF p. 51 | SKR7.5: "4800-baud", "38.4K-baud"; SKR7.2 Table 3: "9600 960"; SKR7.3 table: "9600 8 none 1" | confirmed |
+| KR7.2 | 8 data bits, no parity, 1 stop bit | the character | SKR7.1 PDF p. 20, example of message 100; SKR7.3 PDF p. 51, UART table | "Switch to SiRF binary protocol at 9600,8,N,1" | confirmed |
+| KR7.3 | On an asynchronous line the least significant bit goes first and the line rests at mark, logic high at a UART's pin; a character is start bit, 8 data bits, stop bit | the character | SKR7.4 PDF p. 23, register table, note 1; p. 5, SOUT; p. 1, description | SKR7.4 p. 23, of bit 0: "It is the first bit serially transmitted or received"; idle level and character form restated from p. 5 and p. 1 | confirmed for a UART; SKR7.1 leaves it to the reader |
+| KR7.4 | At 9600 baud 960 characters go in a second, so a character takes 10 bits | the character | SKR7.2 PDF p. 16, Table 3 | Table 3, Baud and Characters per Second: "9600 960" | confirmed |
+| KR7.5 | An input message is `$PSRF` + three-digit message id, the data, `*` + checksum, CR LF; ids begin at 100 | framing | SKR7.1 PDF p. 18 (2-1), Table 2-1 and note 1 | "Input messages begin at MID 100" | confirmed |
+| KR7.6 | CR LF ends every message, and it is what makes the receiver process the message | when a message counts | SKR7.1 PDF p. 18, note 4 | "must be sent to terminate the message and cause the receiver to process" | confirmed |
+| KR7.7 | The checksum is the exclusive OR of the lower 7 bits of each character after `$` and before `*`, as two hexadecimal characters | checksum, both ways | SKR7.1 PDF p. 18, note 3 | "binary exclusive OR the lower 7 bits of each character" | confirmed |
+| KR7.7a | The hexadecimal letters are capitals | checksum | SKR7.2 PDF p. 13, 4.1; every example of SKR7.1 | SKR7.1 PDF p. 20: "$PSRF100,0,9600,8,1,0*0C"; the rule itself restated from SKR7.2 | confirmed |
+| KR7.8 | An input message must carry a checksum | a message without one is refused | SKR7.1 PDF p. 18, note 3 | "Use of checksums is required on all input messages" | confirmed |
+| KR7.9 | A sentence is at most 82 characters, `$` and CR LF counted | lengths | SKR7.2 PDF p. 16, under Table 3 | Table 2, Maximum Characters: "GPGGA 82"; that 82 is the limit for any sentence, and what it counts, restated from under Table 3 | confirmed |
+| KR7.10 | A command is refused for a wrong checksum or a parameter out of range | the error response | SKR7.1 PDF p. 23 (2-6), message 105 | "invalid checksum or parameter out of specified range" | confirmed |
+| KR7.10a | A refused command gets no reply on the wire | the error response | SKR7.1 PDF p. 23: the only output it names is debug information that message 105 turns on, in no stated format | "Invalid commands generate debug information" | a reading |
+| KR7.11 | Message 103 polls a standard sentence once (Mode 1) or sets its rate (Mode 0); fields Msg, Mode, Rate (0 to 255 s), CksumEnable (0 or 1) | the query | SKR7.1 PDF p. 22 (2-5), Table 2-9 | "Query the GGA message with checksum enabled" | confirmed |
+| KR7.12 | Msg: 0 GGA, 1 GLL, 2 GSA, 3 GSV, 4 RMC, 5 VTG, 6 MSS (only with an internal beacon receiver), 8 ZDA (only with 1PPS); 7 and 9 not defined | the query | SKR7.1 PDF p. 22, Table 2-10 | "MSS (If internal beacon is supported)" | confirmed |
+| KR7.13 | With the checksum disabled the sentence ends in CR LF with neither `*` nor digits | the reply | SKR7.1 PDF p. 22, Table 2-9: the field can be disabled; tables 1-3 to 1-13 list the field with its `*` | "0=Disable Checksum, 1=Enable Checksum" | a reading: the manual shows no such sentence |
+| KR7.14 | Printed input messages whose checksum follows KR7.7: 100, 102, 103, 105 (two), 106, 112 | test vectors | SKR7.1 PDF p. 20 to 24, 26 | "$PSRF103,00,01,00,01*25" | confirmed, recomputed |
+| KR7.15 | Printed output sentences whose checksum follows KR7.7: GGA, GLL, GSA, GSV (two), RMC, VTG, ZDA. GSA and RMC hold without the blanks that the PDF's text shows in empty fields; VTG holds with its one blank | test vectors | SKR7.1 PDF p. 10 to 14 | "$GPZDA,181813,14,10,2003,00,00*4F" | confirmed, recomputed |
+| KR7.16 | Printed with a checksum that KR7.7 does not give: 101 (`1C`, rule `2F`), 104 (`07`, `06`), 150 (`3F` and `3E`, exchanged), GPMSS (`57`, `7B`) and GPMSK (`45`, `69`), the last two right without their final comma | not used as vectors | SKR7.1 PDF p. 20, 23, 15, 12, 26 | "$PSRF150,1*3F" | misprints, recomputed; page images looked at for 101, 104, 150 |
+| KR7.17 | A baud-rate tolerance, a turn-around time and a longest pause inside a sentence | the limits | not in SKR7.1 to SKR7.5 as a limit | none | unverified: TASK.md's numbers are the judge's own |
