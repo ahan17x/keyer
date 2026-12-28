@@ -6576,3 +6576,61 @@ page of the file, not the printed number.
 | KR21.26 | Before the first alignment A is 1 | `check_alarm` | SKR21.3 Figure B-1 note 1, PDF p. 15 | "the A (RAI) bit should be set to one" | sourced |
 | KR21.27 | The receiver takes jitter of 1.5 UI from 20 Hz to 2.4 kHz and 0.2 UI from 18 to 100 kHz | jitter runs | SKR21.4 Table 16, PDF p. 26 (G.703 11.3 refers to it) | "18 k < f ≤ 100 k (Note 1) 0.2 UI" | sourced |
 | KR21.28 | The first bit of a block is the most significant one | bit order of the CRC only; the order of a host byte in a slot is this judge's convention | SKR21.2 2.3.3.5.1 note 1, PDF p. 18 | "should be taken as being the most significant bit" | sourced |
+
+## Round 2 order 22: `iso14443a`
+
+All files were fetched or read on 2026-12-28. The FCD texts are the committee
+drafts as the Internet Archive serves them; the 2001 first edition of part 3
+is a third party's copy of the published standard, not ISO's own download.
+Page numbers are the printed ones.
+
+### Sources
+
+| id | document | URL | sha256 (prefix) | fetched |
+|---|---|---|---|---|
+| SKR22.1 | ISO/IEC FCD 14443-2, Radio frequency power and signal interface, 1999-03-26 (the registered source) | https://web.archive.org/web/2012id_/http://www.waazaa.org/download/fcd-14443-2.pdf | 39d03577f4aa717e | 2026-12-28 (`sources/B/iso14443a.pdf`) |
+| SKR22.2 | ISO/IEC FCD 14443-3, Initialization and anticollision, 1999-06-11 (JTC1/SC17 N 1531) | https://web.archive.org/web/20130612031108id_/http://www.waazaa.org/download/fcd-14443-3.pdf | 61434c1c529d8d2c | 2026-12-28 |
+| SKR22.3 | ISO/IEC 14443-3:2001(E), first edition, 2001-02-01 (third party copy) | http://www.emutag.com/iso/14443-3.pdf | e946e3c444eb68df | 2026-12-28 |
+| SKR22.4 | ISO/IEC FCD 14443-3 (revision), 2008-11-20 (JTC1/SC17 N 3613) | https://web.archive.org/web/2010id_/http://wg8.de/wg8n1496_17n3613_Ballot_FCD14443-3.pdf | a80aa0415a1c41e3 | 2026-12-28 |
+| SKR22.5 | Draft ISO/IEC FCD 14443-4, Transmission protocol, 2000-03-10 (JTC1/SC17 N 1689) | https://web.archive.org/web/20120616224344id_/http://www.waazaa.org/download/fcd-14443-4.pdf | a462e5aa96a257dc | 2026-12-28 |
+| SKR22.6 | ISO/IEC 14443-2:2001(E), first edition (third party copy; read to compare with SKR22.1, no difference found in clause 8) | http://www.emutag.com/iso/14443-2.pdf | 875036cc423bb8d1 | 2026-12-28 |
+| SKR22.7 | NFC Forum, Digital Protocol Technical Specification 1.0 (read to compare the frame delay rule) | https://web.archive.org/web/2016id_/http://www.cardsys.dk/download/NFC_Docs/NFC%20Digital%20Protocol%20Technical%20Specification.pdf | 356dec2be8ec1a35 | 2026-12-28 |
+
+### Facts
+
+| id | fact | used at | source, place | quote (at most 15 words) | status |
+|---|---|---|---|---|---|
+| KR22.1 | Carrier fc = 13.56 MHz +- 7 kHz | TASK R3, wire; judge `FC`, `FC_TOL` | SKR22.1 6.1, p. 7 | "The frequency (fc) of the RF operating field shall be 13,56 MHz ± 7 kHz." | verified |
+| KR22.2 | Bit rate fc/128 in both directions; one bit (etu) = 128/fc | TASK wire; judge decoders | SKR22.1 8.1.1 p. 9, 8.2.1 p. 11 | "during initialization and anticollision shall be fc/128 (~ 106 kbit/s)" | verified |
+| KR22.3 | A pause (100% ASK) is t1 = 2.0 to 3.0 us long | TASK wire; judge `Pcd`, `decode_pcd` | SKR22.1 figure 2, p. 9 | "t1 2,0 us 3,0 us" | verified |
+| KR22.4 | Sequences: X pause after 64/fc, Y no pause, Z pause at the start of the bit | TASK wire; judge `pause_slots`, `decode_pcd` | SKR22.1 8.1.3, p. 11 | "sequence X after a time of 64/fc a “pause” shall occur" | verified |
+| KR22.5 | 1 = X; 0 = Y, but Z for a 0 after a 0 and for 0s right after the start; start = Z; end = 0 then Y | as KR22.4 | SKR22.1 8.1.3, p. 11 | "End of communication logic “0” followed by sequence Y" | verified |
+| KR22.6 | Subcarrier fs = fc/16, 8 periods a bit; a bit starts with the loaded state | TASK wire, R3; judge `decode_picc` | SKR22.1 8.2.3, 8.2.4, p. 11 | "The bit period starts with the loaded state of the subcarrier." | verified |
+| KR22.7 | D: subcarrier in the first half of the bit; E: in the second; F: none. 1 = D, 0 = E, start = D, end = F | as KR22.6 | SKR22.1 8.2.5, p. 12 | "logical “1” sequence D logical “0” sequence E" | verified |
+| KR22.8 | FDT, reader to card, from the end of the last pause to the first modulation edge: (n * 128 + 84)/fc after a last bit 1, (n * 128 + 20)/fc after a 0; n = 9 for REQA, WUPA, ANTICOLLISION, SELECT; any integer n >= 9 for all others, on that grid | TASK R2; judge `check_fdt` | SKR22.2 6.1.3, figure 6.1, table 6.1, p. 4-5 | "between the end of the last pause transmitted by the PCD and the first modulation" | verified |
+| KR22.9 | The FDT may be 0 to +0.4 us over the value | TASK R2; judge `FDT_TOL_NS` | SKR22.4 6.2.1.1, p. 8 | "and the value given in Table 2 + 0,4 µs" | verified (SKR22.2 and SKR22.3 give no figure; SKR22.1's t4, the time to detect the end of a pause, is also 0 to 0.4 us) |
+| KR22.10 | Card to reader delay at least 1172/fc after the last modulation; at least 7000/fc between the starts of two requests | TASK reader; judge `Pcd` | SKR22.2 6.1.4, 6.1.5, p. 5-6 | "shall be at least 1172 / fc" | verified |
+| KR22.11 | Short frame: start, 7 data bits LSB first, end, no parity. Standard frame: start, n * (8 bits LSB first + odd parity), end | TASK frames; judge `short`, `std` | SKR22.2 6.1.7, 6.1.8, p. 6 | "Each data byte is followed by an odd parity bit." | verified |
+| KR22.12 | ANTICOLLISION: a 7-byte frame split after 16 to 55 bits; split in a byte: no parity after part 1, and the first parity bit of part 2 is ignored by the reader | TASK frames; judge `anticoll`, `anticoll_answer` | SKR22.2 6.1.9, figures 6.4, 6.5, p. 6-8 | "the first parity bit of part 2 shall be ignored by the PCD" | verified |
+| KR22.13 | CRC_A: x^16 + x^12 + x^5 + 1, initial 6363, not inverted, over the data bytes without parity; low byte first | TASK frames; judge `crc_a` | SKR22.2 6.1.10 p. 9, annex B p. 35 | "x16 + x12 + x5 + 1. The initial value shall be ‘6363’" | verified |
+| KR22.14 | States IDLE, READY, ACTIVE, HALT, READY*, ACTIVE* and every transition between them | TASK states; judge `Card` | SKR22.3 figure 6, p. 10 (read as a picture) | "REQA, WUPA, nAC, nSELECT, HLTA, Error" (READY to IDLE) | verified |
+| KR22.15 | No answer to a frame with a transmission error | TASK states; judge `Card` | SKR22.3 6.2, p. 9 | "No response is sent when transmission errors are detected." | verified (SKR22.4, 2008, exempts ACTIVE; TASK keeps the 2001 rule) |
+| KR22.16 | '26' REQA, '52' WUPA; SEL '93' for cascade level 1; NVB = whole bytes with SEL and NVB in the high half, bits left over in the low half; '70' = SELECT, with CRC_A | TASK frames; judge `nvb`, `Card` | SKR22.2 tables 6.2, 6.6, 6.7, p. 11, 16 | "‘93’: Select cascade level 1" | verified |
+| KR22.17 | Single size UID: 4 bytes and BCC, the exclusive-or of the four; uid0 '08' or 'x0' to 'x7' | TASK host; judge `cl1`, `uid_of` | SKR22.3 6.4.4, table 10, p. 19; SKR22.2 p. 17 | "calculated as exclusive-or over the 4 previous bytes" | verified |
+| KR22.18 | HLTA is '50' '00' CRC_A; the card halts and stays silent (any modulation within 1 ms is a refusal) | TASK states; judge `HALT_NS` | SKR22.3 6.3.3, p. 13 | "during a period of 1 ms after the end of the frame" | verified |
+| KR22.19 | The largest frame the protocol's parts allow is 256 bytes (part 3 gives no upper limit) | TASK R4; judge script `long` | SKR22.5 5.1, table 1 | "FSD 16 24 32 40 48 64 96 128 256" | verified |
+| KR22.20 | ATQA: b8 b7 = 00 for a single size UID, exactly one of b1 to b5 set; first byte sent is b8..b1 | TASK frames; judge `ATQA` | SKR22.2 6.4.2, tables 6.3 to 6.5, annex A p. 33 | "(10000000 00000000)b" (ATQA of PICC #1, first bit first) | verified |
+| KR22.21 | SAK: b3 = 0 UID complete, b6 = 0 not an ISO 14443-4 card; sent as a standard frame with CRC_A | TASK frames; judge `SAK` | SKR22.2 table 6.8, p. 16-17 | "UID complete, PICC not compliant with ISO/IEC 14443-4" | verified |
+| KR22.22 | Worked frames: '00 00' gives CRC_A '1EA0', '12 34' gives 'CF26'; UID '32 10 AB CD' has BCC '44' | TASK examples; judge `_selfcheck_vectors` | SKR22.2 annex B p. 35, figure 6.4 p. 8 | "Calculated CRC_A = ‘CF26’" | verified |
+| KR22.23 | A card must accept a request within 5 ms of an unmodulated field | TASK reader (the judge's reader waits only 0.1 ms) | SKR22.2 clause 5, p. 3 | "it shall be able to accept a request within 5 ms" | verified |
+| KR22.24 | In ACTIVE the card listens to higher layer messages, which part 3 does not define | TASK host | SKR22.3 6.2.4, p. 11 | "In the ACTIVE State, the PICC listens to any higher layer message." | verified |
+
+### Figures that are this judge's, not a source's
+
+- Edge place +-2/fc (TASK R3): the standard gives fc/16 and fc/128 exactly and
+  no edge tolerance. A card takes its clock from the carrier; Keyer has only its
+  own clock, so the rate is allowed the carrier's own +-7 kHz (KR22.1).
+- n at most 16 (TASK R2): the standard sets no upper end in part 3.
+- 50% load duty in a subcarrier period: read from SKR22.2 figure 6.1 (a drawing);
+  the standard states only that the period starts loaded.
+- The reader's waits after silence, and its 0.1 ms after the field comes on.

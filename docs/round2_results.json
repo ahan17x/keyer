@@ -353,5 +353,20 @@
   "judge_sha256": "0742f82950ff6ca9",
   "fw_sha256": "dbd9df17ce979c1b",
   "note": "tile 0 only; CRC-4 not part of the task"
+ },
+ {
+  "order": 22,
+  "id": "iso14443a",
+  "pyid": "iso14443a",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "256 / 256",
+  "rtl": "pass",
+  "runs": 53,
+  "judge_sha256": "045b9ac55f0bf45d",
+  "fw_sha256": "ac1bd93add16b5af",
+  "note": "the card (PICC) side"
  }
 ]
