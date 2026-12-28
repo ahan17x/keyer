@@ -13,6 +13,12 @@ the branch `fwmerge2` (BENCH 8.17, 965e43a, not on master yet) has the same
 lines unless noted. NUMBERS rows are in `docs/NUMBERS.md`, "Re-count after
 the fw merge".
 
+**Fixed on branch `qafiles`, 3f5f9ff, not on master yet** (each sentence read again
+there by QA): rows 2 to 8 below, F29 to F32, F34 and F35. Row 1 is down to low
+(four sentences of PROOFS.md, section P1b). **Still open there, all low:** row 1,
+F10, F15, F33, F36, and F20: BENCH's row for 2026-12-25 20:55 still says "the 32
+results" of a file with 33 rows. No medium finding is left on that branch.
+
 | | Id | Severity | What is open | Closes when |
 |---|---|---|---|---|
 | 1 | **P1b** | medium | **Does not hold.** The 26 timing tasks pass with the tile's own output pins a cycle late or crossed, its input pins a cycle late, and strobes lost between the core and the serializer or capture. README:217 and EVIDENCE's theorem paragraph claim that wiring, and PROOFS.md does not list it as unproved | assertions at the tile's ports and units' strobes, or the claims cut back (section "Re-check of D-110", P1b) |
@@ -421,6 +427,28 @@ clears a FIFO again, counterexample at depth 3235) are caught on both kinds.
 Four wrong *values* pass (`DJNZ` counting by two, `INR` and `RDC` reading the pin two
 cycles late, `RDCYC` a slot old), as PROOFS.md's "Values" says they would. In
 all 18 bugs, 35 plants: 27 not caught, of which 19 are J and K, and 8 caught.
+
+**P1b, the claim read again at 3f5f9ff (branch `qafiles`, 2026-12-28; not on
+master yet).** The hardware session cut the claim back (D-118) and lists J and
+K. **README and EVIDENCE claim nothing that J or K breaks, so P1b goes from
+medium to low there**; the proofs themselves are unchanged. Left, all in
+PROOFS.md, by reading:
+
+- "The theorem in plain words" says a thread's pin changes at the end of its
+  slot and "you know the cycle of every pin change the program makes (within
+  the limits in Status above: the memory path is not proved, and the step ...
+  is an argument, not a proof)". The bracket names two limits and leaves out J,
+  the one that breaks this sentence.
+- Default 1 ("the crossbar and front end between tile pins and pads have their own
+  proofs") and "What is not covered" ("The path from tile pins to pads")
+  start at the tile's pins, so the stretch from the pin unit to them reads as
+  covered. Neither J nor K is in the "What is not covered" list.
+- "When the serializer is ready follows from its bit clock
+  (`formal/ser.sby`)": which thread's timer drives that clock is K.
+- A sibling of K, not listed: the host's CAP_CFG, CAP_BUF, REP_CFG, REP_BUF
+  and CR_CTRL strobes. `tile_H` proves that the host sends them; no assertion
+  looks at their arrival at the capture unit (`keyer_tile.v` 228 to 232).
+  Read from the property files, not planted.
 
 **P2b (closed; low for the frozen chip, medium for the claim; red team 19, 2026-12-26).**
 The plain shorts and undriven nets of red team 14 are refused now. The same

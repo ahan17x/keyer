@@ -1897,7 +1897,9 @@ Ahan's D-110: QA's red teams found holes in the evidence, not the chip.
   its source, corrected (BUGS 211).
 - **QA's verdict:** P1b "does not hold": the proofs stop at the pin unit, and
   two kinds of tile wiring were neither proved nor listed. The claims are cut
-  back and both gaps listed; no new proof (BUGS 212, D-118).
+  back and both gaps listed; no new proof (BUGS 212, D-118). QA read the
+  corrected pages: README and EVIDENCE hold; its four spots in PROOFS.md and
+  F20's last "32" are corrected too.
 - **Move rehearsals** (local, `make_move.sh`): the first failed gate (d), 11
   old hashes and run ids in QA.md's status block, which the rewriter skipped;
   I first read that run as a pass, because the wrapper hid its exit code. The

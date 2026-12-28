@@ -16,7 +16,7 @@ Move:     READY FOR HIS REVIEW: local branch `repomove` (history + cleaned
           Gates and their results: MOVE_REVIEW.md section 4
 D-110:    DONE, green on gds 51012864700: lec 51929305443, gl_full
           52209135515 (new i2c words: 109, 3 x 13), gl_catalogue 51659529779
-QA:       chip bugs: none open. Verdict 3d18bb4 (12-28): P1b's claim cut back
+QA:       chip bugs: none open. Verdict b5a431f (12-28): P1b's claim cut back
           and its two gaps listed (BUGS 212, D-118); F1 to F9, F11 to F14,
           F16 to F19, F21 to F25 closed; F20, F26 to F32, F34, F35, N-a to
           N-d corrected (BUGS 209, 210, 212); F10, F15, F33, F36 low, open

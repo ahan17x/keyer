@@ -3362,7 +3362,7 @@ decides. Choices taken by this session, the safer one each time:
    too. The instrument's serial number and the dock's hardware address go
    with it, as before (D-113, D-115).
 3. **QA's `docs/QA.md`, `docs/NUMBERS.md`, `tools/qa/` and `test/qa/` come
-   to master as QA wrote them** (qa 44c200d, 200d947, then 3d18bb4; the last hash
+   to master as QA wrote them** (qa 44c200d, 200d947, 3d18bb4, then b5a431f; the last hash
    before the final dry run replaces it); its log `docs/QA_LOG.md` does not. Pages
    that said "on branch `qa`" name the file alone, and the site reads QA's
    figures from the tree instead of from one commit of `qa`.

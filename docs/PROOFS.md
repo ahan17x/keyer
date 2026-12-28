@@ -87,9 +87,11 @@ Still not proved, and claimed no further:
   nothing ties the pin unit's inputs to `ui_in` and `uio_in`. A tile whose
   every edge left a cycle late there, or with two pins crossed, would pass
   (QA, 2026-12-28, gap J).
-- The strobes and ticks between the core and the serializer and capture.
-  `core_E` proves what the core sends; that it arrives, at the right unit
-  and for the right thread, is in no task (QA, 2026-12-28, gap K).
+- The strobes and ticks from the core or the host to the serializer,
+  capture and replay. `core_E` proves what the core sends and `tile_H` what
+  the host interface sends (`CAP_CFG`, `CAP_BUF`, `REP_CFG`, `REP_BUF`,
+  `CR_CTRL`); that it arrives, at the right unit and for the right thread, is
+  in no task (QA, 2026-12-28, gap K).
 - For both of these the frozen lines are read as right (`keyer_tile.v`), and
   the lockstep tests and QA's fuzz farm compare every pad in every cycle.
 - The step from the parts to the theorem, including the one across
@@ -113,7 +115,9 @@ per-program trial of the last section (`formal/timing/prog.py`,
 Defaults taken (the task was run hands-off; each is a choice made without
 asking):
 
-1. The theorem is stated for one tile, at the tile's own pin registers.
+1. The theorem is stated for one tile, at the tile's own pin registers
+   (in the pin unit; the wires from there to the tile's pins are read, not
+   proved, see Status).
    The chip has three tiles (one `keyer_tile`, two `keyer_s0_tile`); the
    crossbar and front end between tile pins and pads have their own proofs
    (`formal/xbar.sby`, `enoff.sby`, `lineage.sby`) and are not proved again.
@@ -172,7 +176,8 @@ Take one tile, any program, any behaviour of the pins and of the host.
 
 So if you know the program and the cycle in which each waited-for thing
 happens, you know the cycle of every pin change the program makes (within
-the limits in Status above: the memory path is not proved, and the step
+the limits in Status above: the memory path and the last wires to the
+tile's pins are not proved, and the step
 from the parts to this sentence is an argument, not a proof). There
 is no hidden state (no cache, no pipeline, no arbitration between the
 threads) that could move it.
@@ -291,11 +296,15 @@ names the same pin in the same cycle (`pins_X`, `tile_W`).
   changes is up to the outside world (plus the two-cycle synchroniser,
   `pins_X`); when a FIFO has room is up to the host (occupancy and the two
   flags are proved in `tile_W`, order in `formal/fifo.sby`); when the serializer is ready follows from its
-  bit clock (`formal/ser.sby`). The theorem says the thread reacts in the
+  bit clock (`formal/ser.sby`; that the right thread's timer drives it is
+  gap K in Status above). The theorem says the thread reacts in the
   first slot after, not when that is.
 - **Pin changes not made by a thread.** The serializer and the replay
   engine write pins on their own timing. P proves only that nothing else
   does; their timing is in `formal/ser.sby` and `formal/capture.sby`.
+- **The wires from the pin unit to the tile's pins**, both ways, and the
+  strobes and ticks from the core or the host to the serializer, capture
+  and replay (gaps J and K in Status above).
 - **The path from tile pins to pads**: crossbar and front end
   (`formal/xbar.sby`, `enoff.sby`, `lineage.sby`), and the top level's
   wiring of the three tiles.
