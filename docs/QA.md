@@ -530,8 +530,8 @@ gaps are as wide as they looked, and no new kind came up:
 - **The tiles' clock:** gated with `sel` or `ena`, or inverted in tile 1 alone. An inverted front-end or
   memory clock is refused.
 - **Which tile:** all three with 512 words, or none. A chip with a tile missing is refused.
-- **The header:** START and STOP exchanged, LDI and LDIH exchanged (every task on the 512-word tile;
-  on the 256-word one all but `s0tile_G`, still undecided), the timeout bit moved.
+- **The header:** START and STOP exchanged, LDI and LDIH exchanged (`s0tile_G` needs over 5 minutes
+  for this one, inside the suite's limit of 30), the timeout bit moved.
 - **Text under `ifdef FORMAL`:** in the core, the tile and the top. The crossbar is read as synthesis
   reads it, and there the same trick is caught.
 
