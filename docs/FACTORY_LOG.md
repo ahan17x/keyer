@@ -2370,6 +2370,27 @@ changes when its kept recording is judged again (the worklog of
   firmware and judge now in the repo (by SHA-256).
 - **Now covered by:** that check. Orders 1, 3 and 5 were run again under it.
 
+### FB-074 2026-12-28 test/test_catalogue_pads.py: the pads comparison compared a byte the spec leaves unspecified
+
+- **Symptom:** the first gate-level run on round 2's judges (gl_catalogue
+  52275063692) failed `mavlink` ("cycle 76691: pads differ from the model at
+  uo0 (pin 16, MISO)") and `nmea0183` (cycle 102143, the same pin): the two
+  cases of that run whose host empties the outbox (FB-072's `drain`).
+- **Root cause:** the harness. After the last byte of an outbox the host
+  interface fetches one more; SEMANTICS 8 and 10.4 leave its value open
+  (D-096, BUGS 133), and the model and the RTL choose differently.
+  `keyer_tb.PadLockstep` leaves such cycles out; this file's own
+  `PadLockstep` did not, and no case had read an outbox before its end.
+- **Found by:** that run. The RTL at the pads (NCORES=3, MEM512=1) fails at
+  the same two cycles in the same way, so netlist and RTL agree.
+- **Fix:** the same rule here, for MISO and only while such a byte is shifted
+  out, in the zero-delay and the SDF path; the log line counts the cycles.
+  After it, on the RTL at the pads: `mavlink` passes with 100 of 194,547
+  cycles left out, `nmea0183` with 4 of 183,280, the catalogue's `ir_rc5`
+  with 0.
+- **Now covered by:** those cases, on every gate-level run. The two landed
+  gate-level failures were the harness's; both protocols are run again.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory

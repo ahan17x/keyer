@@ -60,6 +60,7 @@ import os
 import cocotb
 from cocotb.triggers import ReadOnly, RisingEdge
 
+import keyer_tb
 import keyersim_n
 import test_catalogue as tc
 from keyer_tb import Pads, SpiMaster, drain_while, ival, reset, R_INBOX0, R_OUTBOX0
@@ -153,9 +154,20 @@ class PadLockstep:
         self.cycle = 0
         self.compared = 0
         self.undefined = 0                  # cycles MISO (uo[0]) was X or Z in the design
+        self.unspecified = 0                # cycles MISO shifted out a byte the spec leaves open
         self.force_ui = None
         self.tamper = None
-        self.pending = None                 # SDF: (cycle, expected pads, ui_in, uio_ext) not yet compared
+        self.pending = None                 # SDF: (cycle, expected pads, ui_in, uio_ext, unspec) not yet compared
+        for h in self.chip.hosts:           # marks reads of an empty outbox (SEMANTICS 8, D-096)
+            keyer_tb.PadLockstep._hook_host(h)
+
+    def _unspec(self):
+        """Is MISO shifting out a byte whose value the spec leaves open in
+        this cycle? keyer_tb.PadLockstep's rule: an outbox read past its last
+        byte, or IMEM_DATA read while a thread runs. The host interface
+        fetches the next byte as one ends, so each drain ends in such cycles
+        although the host never samples them (FB-074)."""
+        return any(h.pl_unspec or h.pl_txn_unspec for h in self.chip.hosts)
 
     @staticmethod
     def _bits(sig):
@@ -164,7 +176,7 @@ class PadLockstep:
 
     def _check(self, sampled=None):
         """Compare the design's pads with the model's. With `sampled` (the
-        SDF build: (cycle, expected, ui_in, uio_ext) of the cycle that just
+        SDF build: (cycle, expected, ui_in, uio_ext, unspec) of the cycle that just
         ended) the design's pads are tb.v's copies from that rising edge."""
         if sampled is None:
             cycle = self.cycle
@@ -172,9 +184,9 @@ class PadLockstep:
             if self.tamper is not None:
                 exp = self.tamper(self.cycle, exp)
             sigs = {n: getattr(self.dut, n) for n in ("uo_out", "uio_out", "uio_oe")}
-            ui, uio = self.dut.ui_in.value, self.dut.uio_ext.value
+            ui, uio, unspec = self.dut.ui_in.value, self.dut.uio_ext.value, self._unspec()
         else:
-            cycle, exp, ui, uio = sampled
+            cycle, exp, ui, uio, unspec = sampled
             sigs = {"uo_out": self.dut.sdf_uo, "uio_out": self.dut.sdf_uio_out,
                     "uio_oe": self.dut.sdf_uio_oe}
         diffs, got = [], {}
@@ -186,6 +198,9 @@ class PadLockstep:
                 v = bits[b]
                 if name == "uo_out" and b == 0 and v not in "01":
                     self.undefined += 1                     # MISO: compared where defined
+                    continue
+                if name == "uo_out" and b == 0 and unspec:
+                    self.unspecified += 1
                     continue
                 if v != str(e >> b & 1):
                     bad |= 1 << b
@@ -246,7 +261,7 @@ class PadLockstep:
             exp = chip.pads()
             if self.tamper is not None:
                 exp = self.tamper(self.cycle, exp)
-            self.pending = (self.cycle, exp, dut.ui_in.value, dut.uio_ext.value)
+            self.pending = (self.cycle, exp, dut.ui_in.value, dut.uio_ext.value, self._unspec())
             chip.step()
             await RisingEdge(dut.clk)
             self.cycle += 1
@@ -357,8 +372,8 @@ async def run_pads_case(dut, modname, clock=True, control=None, log=None, notes=
     assert still or got == want, "outboxes read over SPI %s, the model's %s" % (got, want)
     if log is not None:
         log.info("%s: %d cycles compared at the pads with readback (t0 %d, %d pad changes recorded "
-                 "for the check; MISO undefined in %d cycles); outbox bytes read back %s",
-                 modname, ls.compared, rec.t0, recorded, ls.undefined,
+                 "for the check; MISO undefined in %d cycles, unspecified by the spec in %d); outbox bytes read back %s",
+                 modname, ls.compared, rec.t0, recorded, ls.undefined, ls.unspecified,
                  [len(g) for g in got])
     return rec, ls
 

@@ -5924,3 +5924,72 @@ ISO/IEC 7816-3 itself is sold, not free; it was not fetched. EMV Book 1 is behin
 | KR8.32 | T=1 starts after the answer to reset or a PPS exchange | T | SKR8.1 7, p. 37 | "starts after either the answer to reset or a successful PPS exchange" | verified |
 | KR8.33 | A block's chain on the wire: PCB 20, then R 90, then 40 | J self-check | SKR8.6 9.2.4, p. 33 | "NAD 20 LEN A1 A2", "NAD 90 00 EDC", "NAD 40 LEN" | verified |
 | KR8.34 | TS '3B' in direct convention is the line pattern LHHLHHHLLH | J self-check | SKR8.5 27.5.13, p. 733 | "(H) LHHL HHH LLH sets up the direct convention" | verified |
+
+## Round 2 order 10: `iso7816_t0`
+
+ISO/IEC 7816-3 itself is sold, not published. The registered primary source
+(SKR10.1) restates the parts used here for the UICC, and four more free
+ETSI and USB-IF documents fill in what it leaves to ISO. SKR10.7 is an
+unofficial transcription of the 1989 edition on a third party's site: it is
+used only as a second witness, never as the only source of something the judge
+checks. All files were fetched on 2026-12-28.
+
+### Sources
+
+| id | document | URL | sha256 prefix | fetched |
+|---|---|---|---|---|
+| SKR10.1 | ETSI TS 102 221 V15.0.0 (2018-07), UICC-Terminal interface; Physical and logical characteristics | https://www.etsi.org/deliver/etsi_ts/102200_102299/102221/15.00.00_60/ts_102221v150000p.pdf | bb69a3a259aae3f4 | 2026-12-28 (given) |
+| SKR10.2 | ETSI TS 102 230-1 V15.0.0 (2023-08), UICC-Terminal interface; Test specification; Part 1: Terminal features | https://www.etsi.org/deliver/etsi_ts/102200_102299/10223001/15.00.00_60/ts_10223001v150000p.pdf | c9d0c605843cc8d4 | 2026-12-28 |
+| SKR10.3 | ETSI TS 102 230-2 V15.0.0 (2023-04), the same, Part 2: UICC features | https://www.etsi.org/deliver/etsi_ts/102200_102299/10223002/15.00.00_60/ts_10223002v150000p.pdf | 15e3c38b50a31d23 | 2026-12-28 |
+| SKR10.4 | ETSI TS 100 977 V8.14.0 (2007-06), 3GPP TS 11.11, SIM-ME interface | https://www.etsi.org/deliver/etsi_ts/100900_100999/100977/08.14.00_60/ts_100977v081400p.pdf | 90fd52f8390eeb3d | 2026-12-28 |
+| SKR10.5 | ETSI TS 151 011 V4.15.0, 3GPP TS 51.011, SIM-ME interface | https://www.etsi.org/deliver/etsi_ts/151000_151099/151011/04.15.00_60/ts_151011v041500p.pdf | 41d0d9d6213b539b | 2026-12-28 |
+| SKR10.6 | USB-IF, Device Class: Smart Card CCID, Revision 1.1 | https://www.usb.org/sites/default/files/DWG_Smart-Card_CCID_Rev110.pdf | bdea660bd0fa36c0 | 2026-12-28 |
+| SKR10.7 | Transcription of ISO 7816-3 (1989 text), cardwerk.com, Internet Archive's unmodified copy of 2016-12-06; secondary | https://web.archive.org/web/20161206191940id_/http://www.cardwerk.com/smartcards/smartcard_standard_ISO7816-3.aspx | 90f7a867e7c96ddc | 2026-12-28 |
+
+### Facts
+
+| id | fact | used at | source, place | quote | status |
+|---|---|---|---|---|---|
+| KR10.1 | The terminal supplies CLK, 1 to 5 MHz, high 40 to 60 % of the period | TASK rate; Terminal | SKR10.1 5.1.4 | "The terminal shall support 1 MHz to 5 MHz. The terminal shall supply the clock." | sourced |
+| KR10.2 | Without other parameters F = 372 and D = 1: an etu is 372 CLK cycles | TASK rate; F | SKR10.1 7.2.2.1 | "the default values 372 and 1 respectively are used" | sourced |
+| KR10.3 | The ATR runs at CLK / 372, and so does what follows at the default F and D | TASK rate; F | SKR10.4 5.7 | "The initial baudrate (during ATR) shall be: (clock frequency)/372" | sourced |
+| KR10.4 | A character is a low start bit, 8 data bits, an even parity bit; the line is high before it | encode, decode_char | SKR10.1 7.2.1.0 | "A character consists of 10 consecutive bits" | sourced |
+| KR10.5 | Direct convention: least significant bit first, high is 1. Inverse: most significant first, low is 1 | encode, decode_char | SKR10.6 definitions, Convention; levels also SKR10.1 7.2.1.0 | "In inverse convention, characters are sent most significant bit first" | sourced |
+| KR10.5a | The parity bit makes the number of ones even, counted in the convention's logic | encode | SKR10.1 7.2.1.0 | "even number of bits set to '1' including the parity bit" | sourced |
+| KR10.6 | Each bit ends n +- 0.2 etu after the start edge | EDGE; Terminal's jitter | SKR10.1 7.2.1.0 | "to the trailing edge of the nth bit is (n ± 0,2) etu" | sourced |
+| KR10.6a | The receiver samples bit n at n + 0.5 +- 0.2 etu | TASK receive | SKR10.1 7.2.1.0 | "received at intervals of (n + 0,5 ± 0,2) etu" | sourced |
+| KR10.7 | Start edges are at least 12 etu apart | GAP_MIN; Terminal | SKR10.1 7.2.2.1 | "two consecutive characters shall be at least 12 etu" | sourced |
+| KR10.7a | Both sides are ready to receive, and may send, 12 etu after the last start edge | TASK turn-round; Terminal's gap | SKR10.5 5.3 | "ready to receive data no more than 12 etus after the leading edge" | sourced |
+| KR10.8 | Work waiting time: at most 960 x WI x Fi / f between characters, WI 10 by default (9600 etu) | TASK, why shorter limits are the judge's own | SKR10.1 7.2.2.1 | "If no TC2 is available, default value of WI is 10." | sourced |
+| KR10.9 | A receiver that finds wrong parity pulls I/O low at 10.5 +- 0.2 etu for 1 to 2 etu | ERR_LO, ERR_HI, ERR_LEN | SKR10.1 7.2.2.4 | "state L for a maximum of 2 etu and a minimum of 1 etu" | sourced |
+| KR10.10 | The sender looks at 11 +- 0.2 etu and, if low, sends the character again at least 2 etu later | REP_MIN | SKR10.1 7.2.2.4 | "the character shall be sent again after a minimum delay of 2 etu" | sourced |
+| KR10.11 | TS is '3B' (direct) or '3F' (inverse); on the wire LHHLHHHLLH or LHHLLLLLLH | convention | SKR10.1 annex D; levels follow from KR10.4, KR10.5 and agree with SKR10.7 "Structure of TS" | "'3B' or '3F' Indicates direct or inverse convention" | sourced (levels computed) |
+| KR10.12 | RST is low for at least 400 CLK cycles after CLK starts, also in a warm reset | Terminal | SKR10.2 5.1.2.1.2 and 5.1.4.2 | "RST at state L for at least 400 clock cycles" | sourced |
+| KR10.12a | The card's ATR starts 400 to 40 000 CLK cycles after RST rises | ATR_CLK lower limit | SKR10.2 5.1.4.4.2 b-1 (and b-2: 39 990) | "400 clock cycles after RST is set to state H" | sourced |
+| KR10.13 | An ATR is at most 33 characters: TS, T0, interface bytes, historical bytes, TCK | AtrReader; random_atr | SKR10.4 5.8.1 | "The answer to reset consists of at most 33 characters." | sourced |
+| KR10.13a | TCK is absent if only T = 0 is indicated and present in all other cases, T = 15 included | AtrReader; random_atr | SKR10.4 table 5, row 13 | "not sent if only T=0 is indicated in the ATR" | sourced |
+| KR10.13b | TCK is the exclusive or: T0 to TCK give 0 | xor; AtrReader | SKR10.4 table 5, row 13; range by the values of KR10.22 and KR10.23 | "check byte (exclusive -ORing)" | sourced (range computed) |
+| KR10.13c | T0 and TDi: bits 8 to 5 announce TD, TC, TB, TA; T0's low four bits count the historical bytes, TDi's name the protocol | AtrReader | SKR10.1 annex D examples 1 and 2 ('97', '80', 'B1', '1F'); TC's bit is the one left | "TA3, TB3 and TD3 are present Protocol T = 1 supported by UICC" | sourced (table read from examples) |
+| KR10.14 | The terminal starts every command with CLA INS P1 P2 P3 and waits | transport | SKR10.1 7.2.2.2 | "The command header comprises five consecutive bytes, CLA, INS, P1, P2, and P3." | sourced |
+| KR10.15 | Procedure byte INS: all remaining data; INS complemented: the next data byte; '60': nothing, wait on | transport; card_core | SKR10.1 table 7.1 | "Equal to INS byte All remaining data bytes shall be transferred" | sourced |
+| KR10.15a | '6X' or '9X' except '60', '61', '6C' is SW1; SW2 follows; '9000' is normal | transport | SKR10.1 tables 7.1, 7.2 | "The terminal shall wait for a further status word (SW2)." | sourced |
+| KR10.16 | '61 XX': the terminal sends GET RESPONSE ('C0') for XX bytes | transport | SKR10.1 table 7.1 | "wait for a second procedure byte then send a GET RESPONSE command header" | sourced |
+| KR10.16a | '6C XX': the terminal repeats the header with P3 = XX | transport | SKR10.1 table 7.1 | "repeat the previous command header to the UICC using a length of 'XX'" | sourced |
+| KR10.17 | P3 is 00 for a command without data | transport | SKR10.1 7.3.1.1.1 | "assigning the value '00' to the body part (P3 = '00')" | sourced |
+| KR10.17a | P3 = 00 for data out means 256 bytes; Lc is 1 to 255 | card_core; decode_wire | SKR10.1 10.1.6; 7.3.1.1.3 | "at most the maximum number of bytes, i.e. 256" | sourced |
+| KR10.17b | Case 4 with a warning ('62', '63', '9X' not '9000'): GET RESPONSE with P3 = 00 | transport | SKR10.1 7.3.1.1.4, 4 b | "shall send a GET RESPONSE command with Le = '00'" | sourced |
+| KR10.18 | CLA and INS values of the UICC's commands | INS_IN, INS_OUT, CLA8 | SKR10.1 table 10.5 | "GET RESPONSE '0X' or '4X' or '6X' 'C0'" | sourced |
+| KR10.19 | A card must do error detection and repetition always, the ATR included | TASK errors; test_errors | SKR10.1 6.8 | "procedure is mandatory for all communications using T = 0" | sourced |
+| KR10.20 | I/O idles high through a pull-up at the terminal; nobody drives it when idle | TASK pins; Terminal.high | SKR10.1 table 5.4 note 1 | "a pull-up resistor is used in the interface device" | sourced |
+| KR10.21 | After a warm reset the card sends the same ATR again | warm | SKR10.1 6.5.2 | "respond with an identical ATR after every warm reset" | sourced |
+| KR10.22 | Worked ATR 3B 97 11 80 1F 46 80 31 A0 73 BE 21 00, TCK A2 (and the same with TS 3F) | ATR_A2; vectors | SKR10.2 6.1.1.4.2 b, e | "TCK 'A2' Check byte" | sourced |
+| KR10.23 | Worked ATR 3F 97 11 80 B1 FE 00 1F 46 80 31 A0 73 BE 21 00, TCK ED | ATR_ED; vectors | SKR10.2 6.1.1.4.2 h | "TCK 'ED' Check byte" | sourced |
+| KR10.24 | Seven worked exchanges, commands of case 1 to 4 with '61', '6C' and a warning | vectors | SKR10.1 annex C.1.1 to C.1.7 | "61 Luicc GET RESPONSE [0X C0 00 00 Luicc]" | sourced |
+| KR10.25 | Test data 55 AA 0F 00 F0 FF 00 F0 FF 00 F0 FF | vectors | SKR10.3 6.5.2.2.2 | "'55 AA 0F 00 F0 FF 00 F0 FF 00 F0 FF'" | sourced |
+| KR10.26 | PPS is for parameters other than the defaults; without it the protocol starts after the ATR | TASK left out | SKR10.1 6.4; 7.0 | "in order to use transmission parameters other than the default values" | sourced |
+| KR10.27 | TC1 = 0 or 255 asks for no more than 12 etu in T = 0 | random_atr | SKR10.4 table 5 row 5 and its note | "N=255 indicates that the minimum delay is 12 etu" | sourced |
+| KR10.28 | INS is never '6X' or '9X' | TASK header; INS_IN, INS_OUT (all from KR10.18) | SKR10.7 command header | "the most significant half byte is neither 6 nor 9" | unverified (secondary source) |
+
+SKR10.2 has a slip: its ATRs k and n print TD3 = '0F' with TCK = '7D', but
+those bytes give '6D'; '7D' belongs to TD3 = '1F', which the TA4 after it also
+needs. The judge does not use them.

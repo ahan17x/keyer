@@ -364,10 +364,10 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 <!-- counts -->
 | Count | |
 |---|---|
-| Protocols worked | 9 of 40 |
-| Passed on the first try, as it landed | 7 |
-| First hand-in passes once a faulty judge is corrected | 8 |
-| Passed after fixes | 8 |
+| Protocols worked | 10 of 40 |
+| Passed on the first try, as it landed | 8 |
+| First hand-in passes once a faulty judge is corrected | 9 |
+| Passed after fixes | 9 |
 | Not passed, by reason | rate 1 |
 <!-- /counts -->
 
@@ -387,7 +387,7 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 | 7 | 78 | `nmea0183` | pass | pass | 1 |  | 256 / 256 | pass |  |  |
 | 8 | 61 | `iso7816_t1` | pass | pass | 1 |  | 256 / 256 | pass |  |  |
 | 9 | 11 | `avsbus` | pass | pass | 1 |  | 238 / 238 | pass |  |  |
-| 10 | 60 | `iso7816_t0` |  |  |  |  |  |  |  |  |
+| 10 | 60 | `iso7816_t0` | pass | pass | 1 |  | 135 / 135 | pass |  |  |
 | 11 | 103 | `tmc_uart` |  |  |  |  |  |  |  |  |
 | 12 | 95 | `sitor_b` |  |  |  |  |  |  |  |  |
 | 13 | 40 | `gpib` |  |  |  |  |  |  |  |  |

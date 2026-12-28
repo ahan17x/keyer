@@ -124,5 +124,19 @@
   "runs": 26,
   "judge_sha256": "d3771d6284784b03",
   "fw_sha256": "e3d7c114c8f40723"
+ },
+ {
+  "order": 10,
+  "id": "iso7816_t0",
+  "pyid": "iso7816_t0",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "135 / 135",
+  "rtl": "pass",
+  "runs": 33,
+  "judge_sha256": "cef1219c71ffafa9",
+  "fw_sha256": "27a7669b5fca503c"
  }
 ]
