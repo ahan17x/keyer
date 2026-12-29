@@ -13,7 +13,7 @@
   "judge_sha256": "c3f5649569b8fb47",
   "fw_sha256": "9088d7d16db263ba",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -43,7 +43,7 @@
   "judge_sha256": "8f90fdaca5b08390",
   "fw_sha256": "e85060b947d987bf",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -63,7 +63,7 @@
   "first_corrected": "pass",
   "note": "landed fail: the judge RTL case lacked a host that empties the outbox (FB-072)",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -81,7 +81,7 @@
   "judge_sha256": "8445b47abd322cb2",
   "fw_sha256": "243fd45a923f9983",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -99,7 +99,7 @@
   "judge_sha256": "0113650f84abefb1",
   "fw_sha256": "4975d3f3b843614e",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -117,7 +117,7 @@
   "judge_sha256": "2a3eaded05bc8ac9",
   "fw_sha256": "724a45dbea0c872b",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -135,7 +135,7 @@
   "judge_sha256": "c75f5317b22e3557",
   "fw_sha256": "7b40046e89b3e085",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -153,7 +153,7 @@
   "judge_sha256": "d3771d6284784b03",
   "fw_sha256": "e3d7c114c8f40723",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -171,7 +171,7 @@
   "judge_sha256": "cef1219c71ffafa9",
   "fw_sha256": "27a7669b5fca503c",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52277966390
  },
@@ -190,7 +190,7 @@
   "fw_sha256": "2e22632de4b4c607",
   "note": "audit: one git status on the main checkout, empty output",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52306614890
  },
@@ -208,7 +208,7 @@
   "judge_sha256": "be34f251ffae2a07",
   "fw_sha256": "f4f389d5b7572db7",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52306614890
  },
@@ -228,7 +228,7 @@
   "note": "landed fail: a broken copy of the judge was not broken for a T1 of 2.47 us (FB-075); the same hand-in passes the corrected judge",
   "first_corrected": "pass",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52306614890
  },
@@ -246,7 +246,7 @@
   "judge_sha256": "84d1afa2f0f6f7cd",
   "fw_sha256": "ab84b2944a31448a",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52306614890
  },
@@ -264,7 +264,7 @@
   "judge_sha256": "ad3d418861985ca8",
   "fw_sha256": "ce38410914d2e914",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52306614890
  },
@@ -282,7 +282,7 @@
   "judge_sha256": "0ee818c79a3e0a8d",
   "fw_sha256": "b0f16cad82462fe9",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52306614890
  },
@@ -301,7 +301,7 @@
   "fw_sha256": "378e51bb60bce3af",
   "note": "host with its own clock, 1 to 15 MHz; 33 MHz and the 11 ns clock-to-output of PCI are not met",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52306614890
  },
@@ -319,7 +319,7 @@
   "judge_sha256": "6e3fba05929dc080",
   "fw_sha256": "e292ad5f2fd78a2f",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52306614890
  },
@@ -337,7 +337,7 @@
   "judge_sha256": "294c1486f3540d7e",
   "fw_sha256": "469e83e8befbf7a4",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52306614890
  },
@@ -355,7 +355,7 @@
   "judge_sha256": "94af72ead55be43f",
   "fw_sha256": "f07a151513726054",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52306614890
  },
@@ -374,7 +374,7 @@
   "fw_sha256": "dbd9df17ce979c1b",
   "note": "tile 0 only; CRC-4 not part of the task",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52416838703
  },
@@ -393,7 +393,7 @@
   "fw_sha256": "ac1bd93add16b5af",
   "note": "the card (PICC) side",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52416838703
  },
@@ -412,7 +412,7 @@
   "fw_sha256": "c5a8dccb8dab754c",
   "note": "tile 0 only",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52416838703
  },
@@ -431,7 +431,7 @@
   "fw_sha256": "e07a52846ed6bb7f",
   "note": "output delay of 180 ns read off a figure, no printed number",
   "gl": "pass",
-  "gl_run": 52416842093,
+  "gl_run": 52445160581,
   "sdf": "pass",
   "sdf_run": 52416838703
  },
@@ -451,7 +451,7 @@
   "sdf": "pass",
   "sdf_run": 52416838703,
   "gl": "pass",
-  "gl_run": 52416842093
+  "gl_run": 52445160581
  },
  {
   "order": 26,
@@ -469,7 +469,7 @@
   "sdf": "pass",
   "sdf_run": 52416838703,
   "gl": "pass",
-  "gl_run": 52416842093
+  "gl_run": 52445160581
  },
  {
   "order": 27,
@@ -487,7 +487,7 @@
   "sdf": "pass",
   "sdf_run": 52416838703,
   "gl": "pass",
-  "gl_run": 52416842093
+  "gl_run": 52445160581
  },
  {
   "order": 28,
@@ -505,7 +505,7 @@
   "sdf": "pass",
   "sdf_run": 52416838703,
   "gl": "pass",
-  "gl_run": 52416842093
+  "gl_run": 52445160581
  },
  {
   "order": 29,
@@ -523,7 +523,7 @@
   "sdf": "pass",
   "sdf_run": 52416838703,
   "gl": "pass",
-  "gl_run": 52416842093
+  "gl_run": 52445160581
  },
  {
   "order": 30,
@@ -541,7 +541,7 @@
   "sdf": "pass",
   "sdf_run": 52416838703,
   "gl": "pass",
-  "gl_run": 52416842093
+  "gl_run": 52445160581
  },
  {
   "order": 31,
@@ -556,7 +556,11 @@
   "runs": 59,
   "judge_sha256": "563d08b30c944dc6",
   "fw_sha256": "ec873f5ca9717348",
-  "note": "tile 0 only"
+  "note": "tile 0 only",
+  "gl": "pass",
+  "gl_run": 52445160581,
+  "sdf": "pass",
+  "sdf_run": 52445157672
  },
  {
   "order": 32,
@@ -570,7 +574,11 @@
   "rtl": "pass",
   "runs": 68,
   "judge_sha256": "2f6418ce76092eb3",
-  "fw_sha256": "18f30009b6b6a17f"
+  "fw_sha256": "18f30009b6b6a17f",
+  "gl": "pass",
+  "gl_run": 52445160581,
+  "sdf": "pass",
+  "sdf_run": 52445157672
  },
  {
   "order": 33,
@@ -584,7 +592,11 @@
   "rtl": "pass",
   "runs": 32,
   "judge_sha256": "fc2ac7678fbbb6f4",
-  "fw_sha256": "5a4c20f90e89b916"
+  "fw_sha256": "5a4c20f90e89b916",
+  "gl": "pass",
+  "gl_run": 52445160581,
+  "sdf": "pass",
+  "sdf_run": 52445157672
  },
  {
   "order": 34,
@@ -598,7 +610,11 @@
   "rtl": "pass",
   "runs": 47,
   "judge_sha256": "39aa41daf8846e8e",
-  "fw_sha256": "f07c68faccb3bad6"
+  "fw_sha256": "f07c68faccb3bad6",
+  "gl": "pass",
+  "gl_run": 52445160581,
+  "sdf": "pass",
+  "sdf_run": 52445157672
  },
  {
   "order": 35,
@@ -612,7 +628,11 @@
   "rtl": "pass",
   "runs": 24,
   "judge_sha256": "a1388a9a5f5d6f79",
-  "fw_sha256": "4e514caa2ca38cce"
+  "fw_sha256": "4e514caa2ca38cce",
+  "gl": "pass",
+  "gl_run": 52445160581,
+  "sdf": "pass",
+  "sdf_run": 52445157672
  },
  {
   "order": 36,
@@ -626,7 +646,11 @@
   "rtl": "pass",
   "runs": 55,
   "judge_sha256": "5238f0785c8f3422",
-  "fw_sha256": "3deb278c72ec9642"
+  "fw_sha256": "3deb278c72ec9642",
+  "gl": "pass",
+  "gl_run": 52445160581,
+  "sdf": "pass",
+  "sdf_run": 52445157672
  },
  {
   "order": 37,
@@ -640,7 +664,11 @@
   "rtl": "pass",
   "runs": 67,
   "judge_sha256": "2c49dd64ffe32f13",
-  "fw_sha256": "29aa3266a618825f"
+  "fw_sha256": "29aa3266a618825f",
+  "gl": "pass",
+  "gl_run": 52445160581,
+  "sdf": "pass",
+  "sdf_run": 52445157672
  },
  {
   "order": 38,
@@ -654,7 +682,11 @@
   "rtl": "pass",
   "runs": 110,
   "judge_sha256": "41e7ad35f90a301c",
-  "fw_sha256": "1f243fecd8276e0f"
+  "fw_sha256": "1f243fecd8276e0f",
+  "gl": "pass",
+  "gl_run": 52445160581,
+  "sdf": "pass",
+  "sdf_run": 52445157672
  },
  {
   "order": 39,
@@ -668,7 +700,11 @@
   "rtl": "pass",
   "runs": 93,
   "judge_sha256": "6291024e1ce91e56",
-  "fw_sha256": "f01acbbff7e7c0e7"
+  "fw_sha256": "f01acbbff7e7c0e7",
+  "gl": "pass",
+  "gl_run": 52445160581,
+  "sdf": "pass",
+  "sdf_run": 52445157672
  },
  {
   "order": 40,
@@ -683,6 +719,10 @@
   "runs": 54,
   "judge_sha256": "737d4bacd6d722d3",
   "fw_sha256": "83c949e5b453775f",
-  "note": "receiver, one channel, 32 kHz only"
+  "note": "receiver, one channel, 32 kHz only",
+  "gl": "pass",
+  "gl_run": 52445160581,
+  "sdf": "pass",
+  "sdf_run": 52445157672
  }
 ]

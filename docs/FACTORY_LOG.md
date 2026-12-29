@@ -2938,6 +2938,10 @@ now says 8 ns on each edge and keeps its own sweep as run.
 - Result: 37 of 40 passed on the first blind hand-in as it landed, 39 with
   two faulty judges corrected (FB-072, FB-075) and the same firmware. One is
   impossible, `sdi_video`, by rate. Predicted: 27 and 34.
+- Gate level (gl_catalogue 52445160581) and SDF at three corners
+  (gl_sdf_ext 52277966390, 52306614890, 52416838703, 52445157672): 39 of 39.
+- Local suites on b76633a6: tools 2596 passed, 137 skipped; `make` in
+  `test/` 107 passed, 4 skipped.
 - No firmware was changed after its first hand-in. `lpc` and `adat` pass in
   a narrow form only; the page says so and gives the count without them.
 - New: `fw/round2/` (39 programs), `tools/judges_r2/` (39 judges and their

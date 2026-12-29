@@ -425,16 +425,16 @@ in the notes under the table.
 | 28 | 24 | `crsf` | pass | pass | 1 |  | 254 / 254 | pass | pass | pass |
 | 29 | 8 | `at21cs` | pass | pass | 1 |  | 167 / 167 | pass | pass | pass |
 | 30 | 106 | `uni_o` | pass | pass | 1 |  | 217 / 217 | pass | pass | pass |
-| 31 | 84 | `psi5` | pass | pass | 1 |  | 264 / 264 | pass |  |  |
-| 32 | 4 | `ais` | pass | pass | 1 |  | 256 / 256 | pass |  |  |
-| 33 | 28 | `directnet` | pass | pass | 1 |  | 212 / 212 | pass |  |  |
-| 34 | 81 | `pocsag` | pass | pass | 1 |  | 256 / 256 | pass |  |  |
-| 35 | 42 | `hcs301` | pass | pass | 1 |  | 226 / 226 | pass |  |  |
-| 36 | 38 | `fm_floppy` | pass | pass | 1 |  | 185 / 185 | pass |  |  |
-| 37 | 71 | `ltc` | pass | pass | 1 |  | 211 / 211 | pass |  |  |
-| 38 | 89 | `sdi12` | pass | pass | 1 |  | 181 / 181 | pass |  |  |
-| 39 | 64 | `knx_tp` | pass | pass | 1 |  | 250 / 250 | pass |  |  |
-| 40 | 2 | `adat` | pass | pass | 1 |  | 199 / 199 | pass |  |  |
+| 31 | 84 | `psi5` | pass | pass | 1 |  | 264 / 264 | pass | pass | pass |
+| 32 | 4 | `ais` | pass | pass | 1 |  | 256 / 256 | pass | pass | pass |
+| 33 | 28 | `directnet` | pass | pass | 1 |  | 212 / 212 | pass | pass | pass |
+| 34 | 81 | `pocsag` | pass | pass | 1 |  | 256 / 256 | pass | pass | pass |
+| 35 | 42 | `hcs301` | pass | pass | 1 |  | 226 / 226 | pass | pass | pass |
+| 36 | 38 | `fm_floppy` | pass | pass | 1 |  | 185 / 185 | pass | pass | pass |
+| 37 | 71 | `ltc` | pass | pass | 1 |  | 211 / 211 | pass | pass | pass |
+| 38 | 89 | `sdi12` | pass | pass | 1 |  | 181 / 181 | pass | pass | pass |
+| 39 | 64 | `knx_tp` | pass | pass | 1 |  | 250 / 250 | pass | pass | pass |
+| 40 | 2 | `adat` | pass | pass | 1 |  | 199 / 199 | pass | pass | pass |
 <!-- /table -->
 
 Notes on the writers' audits: the writers of orders 6, 8 and 10 ran `git
@@ -552,6 +552,10 @@ need tile 0: `psi5` (264), `localtalk` (329) and `e1_hdb3` (436).
 **Two threads talk through pins.** They share no register, so firmware such
 as `crsf` and `psi5` uses spare output pins to pass values. Those pins then
 cannot be used on the board.
+
+**Every pass holds on the netlist.** All 39 programs passed their short case
+on the RTL, on the gate-level netlist with zero delay, and with the layout's
+delays at the fast, typical and slow corners, `adat` among them.
 
 ### What this round does not show
 
