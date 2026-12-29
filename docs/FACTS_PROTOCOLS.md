@@ -7232,3 +7232,53 @@ Fetched, not relied on: Wikipedia, sigidwiki and multimon-ng pages on POCSAG (se
 Not in any source (the judge's own rules, marked "our rule" or given as limits in TASK.md): the key pin and its lead and trail, the 4-cycle slack,
 at most 64 further preamble bits, the start within 20 bits, the host's byte formats, 7 bits for functions 01 and 10, no error
 correction, the use of a damaged codeword's bits as received, the 16 bit times for a report byte, an exact SC.
+
+## Round 2 order 35: `hcs301`
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SKR35.1 | HCS301 KeeLoq Code Hopping Encoder, DS21143B, Microchip Technology, 2001 | https://ww1.microchip.com/downloads/en/DeviceDoc/21143B.pdf | `77b5bab033efe853` | 2026-12-28 (the registered copy) |
+| SKR35.2 | TB003 An Introduction to KeeLoq Code Hopping, DS91002A, Microchip Technology, 1996 | https://ww1.microchip.com/downloads/en/AppNotes/91002a.pdf | `db3707c0915dfaf3` | 2026-12-28 |
+| SKR35.3 | S. Indesteege, N. Keller, O. Dunkelman, E. Biham, B. Preneel, A Practical Attack on KeeLoq, 2008 (authors' copy, KU Leuven) | https://www.esat.kuleuven.be/cosic/publications/article-1045.pdf | `9131989739ca8250` | 2026-12-28 |
+| SKR35.4 | A. Bogdanov, Cryptanalysis of the KeeLoq block cipher, IACR ePrint 2007/055 (Internet Archive's unmodified copy; eprint.iacr.org itself answered with a bot check, which was not attempted) | https://web.archive.org/web/2015id_/https://eprint.iacr.org/2007/055.pdf | `505c62c38eaf6a98` | 2026-12-28 |
+| SKR35.5 | R. R. Enderlein, KeeLoq, EPFL semester project, January 2010 | http://www.e7n.ch/data/e10.pdf | `735f87ac883a68d3` | 2026-12-28 |
+| SKR35.6 | LeeKoq, tests.py (M. Del Sol Vives), 2020 | https://raw.githubusercontent.com/socram8888/leekoq/master/tests.py | `f9ac0d2c2892dfdf` | 2026-12-28 |
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| KR35.1 | A code word has 66 data bits, least significant first | order of bits | SKR35.1 Figure 4-2, p. 9 | "66 Data bits Transmitted LSb first." | sourced |
+| KR35.2 | The encrypted part, from its LSb: sync counter 16, DISC 10, OVR 2, button status 4 | plaintext | SKR35.1 Figure 4-2, p. 9 | "Button Status ... OVR (2 bits) DISC (10 bits) Sync Counter (16 bits)" | sourced |
+| KR35.3 | The counter is updated after the buttons are sampled and before encryption, so the word carries the new value. (Section 3.2, "will increment after every transmission", can be read the other way; the flow chart and SKR35.3 decide it) | SYNC + 1 first | SKR35.1 Figure 2-2, p. 6; section 1.0, p. 3; SKR35.3 section 2.2 | "Sample Inputs / Update Sync Info / Encrypt With Crypt Key" | sourced |
+| KR35.4 | The fixed part is 28 serial number bits, 4 button bits, 2 status bits | bits 32 to 65 | SKR35.1 section 4.2, p. 9 | "2 status bits, 4 button bits and the 28-bit serial number" | sourced |
+| KR35.5 | Button bits go out in the order S3, S0, S1, S2; then VLOW, then RPT | button code | SKR35.1 Figure 8-5, p. 21 (bits 60 to 65); Figure 4-2 has the same order | "S3 S0 S1 S2 VLOW RPT" | sourced |
+| KR35.6 | The preamble is 23 TE at 50 % duty: pulses P1 to P12, one TE high, one TE low | preamble | SKR35.1 Figure 8-4, p. 21 | "23 TE 50% Duty Cycle Preamble" | sourced |
+| KR35.7 | The header is 10 TE, drawn low | header | SKR35.1 Figure 8-4 and Table 8-4, p. 21 | "10 TE Header" | sourced |
+| KR35.8 | A bit is 3 TE; 32 hopping bits take 96 TE, 34 fixed bits 102 TE | data | SKR35.1 Table 8-4, p. 21 | "PWM bit pulse width 3"; "Hopping code duration 96" | sourced |
+| KR35.9 | A 0 is high for 2 TE and low for 1; a 1 is high for 1 TE and low for 2 | line code | SKR35.1 Figures 4-1 and 8-3 (drawn, read on the rendered page), pp. 9, 20 | "LOGIC '0'", "LOGIC '1'", "Bit Period" | sourced |
+| KR35.10 | Guard time 39 TE, whole code word 270 TE | slot | SKR35.1 Table 8-4, p. 21 | "Guard Time 39"; "Total Transmit Time 270" | sourced |
+| KR35.11 | TE min, typical, max: 260, 400, 660; 130, 200, 330; 65, 100, 165 us | rate limits | SKR35.1 Table 8-4, p. 21 | "Basic pulse element 1 260 400 660 130 200 330 65 100 165" | sourced |
+| KR35.12 | BSL1 BSL0: 00 = 400 us, all; 01 = 200 us, 1 of 2; 10 = 100 us, 1 of 2; 11 = 100 us, 1 of 4 | rate and blanking | SKR35.1 Table 3-3, p. 8 | "1 0 100 us 1 out of 2" | sourced |
+| KR35.13 | From button detect to the first code word 10 to 26 ms; debounce delay 6 to 15 ms | start, sampling | SKR35.1 Table 8-3 and Figure 8-2, p. 20 | "Transmit delay from button detect 10 26 ms"; "Debounce Delay 6 15" | sourced |
+| KR35.14 | A new button during a transmission aborts the code word and starts a new transmission | abort | SKR35.1 section 2.0, p. 5, and section 5.1, p. 11 | "a RESET will immediately occur and the current code word will not be completed" | sourced |
+| KR35.15 | OVR0 is cleared when the counter wraps the first time, OVR1 the second time | OVR | SKR35.1 section 3.6.2, p. 8 | "clear OVR0 the first time that the synchronization value wraps" | sourced; that the cleared bit is in the wrapping transmission itself, and that OVR1 goes when OVR0 is already 0, is our reading |
+| KR35.16 | RPT is 0 in the first word and 1 in the later ones | RPT | SKR35.1 section 5.3, p. 11 | "This bit will be low for the first transmitted word." | sourced |
+| KR35.17 | VLOW is 0 when the supply is above the trip point | VLOW | SKR35.1 section 5.4, p. 11 | "transmitted as a zero if the operating voltage is above" | sourced |
+| KR35.18 | Released buttons change nothing until none is pressed; then the word is completed and sending stops | release | SKR35.1 section 2.0, p. 5 | "in which case the code word will be completed" | sourced |
+| KR35.19 | SEED takes the place of the encrypted part when all four inputs are active | seed | SKR35.1 Figure 4-2 note, p. 9; Table 5-1 (function 15), p. 11 | "SEED replaces Encrypted Portion when all button inputs are activated" | sourced (sections 3.5 and 5.6 say "all three"; the table and the figure say four) |
+| KR35.20 | KEELOQ: 528 rounds, feedback NLF(y31, y26, y20, y9, y1) xor y16 xor y0 xor k(i mod 64), shifted in at the top | cipher | SKR35.3 section 2.1, eq. 1, p. 4; SKR35.4 section 2 agrees | "528 identical rounds each using one bit of the key" | sourced; not in Microchip's data sheet |
+| KR35.21 | NLF is bit i of 3A5C742E, bit 0 least significant | cipher | SKR35.3 section 2.1, p. 5; SKR35.4 p. 4 | "NLF(i) is the i-th bit of this hexadecimal constant" | sourced |
+| KR35.22 | Decryption is the inverse round, key bits from (i - 1) mod 64, i from 528 down to 1 | judge's receiver | SKR35.3 section 2.1, eq. 3, p. 5 | "Decryption uses the inverse round function" | sourced |
+| KR35.23 | Test value: k = 5cec6701b79fd949, E(f741e2db) = e44f4cdf; and with k' = 5cef6603971dd949, bbb828bc | cipher test | SKR35.5 section 5.2.2, p. 40 | "k = 0x5cec6701b79fd949"; "C[i] = 0xe44f4cdf" | sourced (a student report, printed there) |
+| KR35.24 | Test value from an EG301 chip: key BEEFDEADBEEFDEAD, plain 2000C022, cipher 054C90C2 | cipher test, worked example | SKR35.6, lines 10 to 13 | "Test vectors from a EG301 chip" | sourced, a third party's reading of another maker's chip |
+| KR35.25 | Only the low 28 bits of SER are sent; bit 31 turns the auto-shutoff on (about 25 s, 20 to 120 s) | SER | SKR35.1 sections 3.4 and 3.4.1, p. 7; Table 8-3 | "only the lower order 28 bits are transmitted" | sourced |
+| KR35.26 | With blanking, the first slot of each group is sent and the rest are empty | slots | SKR35.1 Figure 5-1 (drawn) and section 5.7, p. 12 | "transmitting only every second code word" | sourced |
+| KR35.27 | The inputs are sampled after the debounce delay | sampling | SKR35.2, Transmitter Activation, p. 5; SKR35.1 Figure 2-2 | "the inputs are sampled after a debounce delay" | sourced |
+| KR35.28 | CONFIG: 0 to 9 DISC, 10 OVR0, 11 OVR1, 12 VLOW SEL, 13 BSL0, 14 BSL1, 15 zero | CONFIG | SKR35.1 Table 3-2, p. 7 | "10 Overflow Bit 0 (OVR0)"; "13 Baud rate Select Bit 0" | sourced |
+| KR35.29 | All transmit times derive from one oscillator, and no tolerance between edges is given | the sheet's own 0.1 TE | SKR35.1 Table 8-4 note, p. 21 | "not tested but derived from the oscillator clock" | sourced |
+| KR35.30 | The counter counts every activation | SYNC with SEED | SKR35.2, p. 3 | "incremented on every activation of the encoder" | sourced |
+| KR35.31 | Data rates 833, 1667 and 3333 bit/s typical, 505 lowest | rate | SKR35.1 Table 8-4, p. 21 | "PWM data rate 1282 833 505" | sourced |
+| KR35.32 | Buttons are active high with pull-downs in the chip; PWM has one too | pins | SKR35.1 Table 8-2, p. 18; p. 1 | "Button inputs have internal pull-down resistors" | sourced |

@@ -599,5 +599,19 @@
   "runs": 47,
   "judge_sha256": "39aa41daf8846e8e",
   "fw_sha256": "f07c68faccb3bad6"
+ },
+ {
+  "order": 35,
+  "id": "hcs301",
+  "pyid": "hcs301",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "226 / 226",
+  "rtl": "pass",
+  "runs": 24,
+  "judge_sha256": "a1388a9a5f5d6f79",
+  "fw_sha256": "4e514caa2ca38cce"
  }
 ]
