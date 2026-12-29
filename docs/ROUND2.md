@@ -400,10 +400,10 @@ in the notes under the table.
 | 18 | 86 | `rds` | pass | pass | 1 |  | 222 / 222 | pass | pass | pass |
 | 19 | 7 | `asi` | pass | pass | 1 |  | 212 / 212 | pass | pass | pass |
 | 20 | 49 | `hpil` | pass | pass | 1 |  | 237 / 237 | pass | pass | pass |
-| 21 | 33 | `e1_hdb3` | pass | pass | 1 |  | 436 / 436 | pass |  |  |
-| 22 | 58 | `iso14443a` | pass | pass | 1 |  | 256 / 256 | pass |  |  |
-| 23 | 67 | `localtalk` | pass | pass | 1 |  | 329 / 329 | pass |  |  |
-| 24 | 66 | `l3bus` | pass | pass | 1 |  | 52 / 52 | pass |  |  |
+| 21 | 33 | `e1_hdb3` | pass | pass | 1 |  | 436 / 436 | pass | pass |  |
+| 22 | 58 | `iso14443a` | pass | pass | 1 |  | 256 / 256 | pass | pass |  |
+| 23 | 67 | `localtalk` | pass | pass | 1 |  | 329 / 329 | pass | pass |  |
+| 24 | 66 | `l3bus` | pass | pass | 1 |  | 52 / 52 | pass | pass |  |
 | 25 | 53 | `iec1107` | pass | pass | 1 |  | 241 / 241 | pass |  |  |
 | 26 | 110 | `xpressnet` | pass | pass | 1 |  | 103 / 103 | pass |  |  |
 | 27 | 93 | `sgpio` | pass | pass | 1 |  | 138 / 138 | pass |  |  |
