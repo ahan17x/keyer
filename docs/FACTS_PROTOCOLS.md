@@ -7282,3 +7282,55 @@ correction, the use of a damaged codeword's bits as received, the 16 bit times f
 | KR35.30 | The counter counts every activation | SYNC with SEED | SKR35.2, p. 3 | "incremented on every activation of the encoder" | sourced |
 | KR35.31 | Data rates 833, 1667 and 3333 bit/s typical, 505 lowest | rate | SKR35.1 Table 8-4, p. 21 | "PWM data rate 1282 833 505" | sourced |
 | KR35.32 | Buttons are active high with pull-downs in the chip; PWM has one too | pins | SKR35.1 Table 8-2, p. 18; p. 1 | "Button inputs have internal pull-down resistors" | sourced |
+
+## Round 2 order 36: `fm_floppy`
+
+The PDFs of SKR36.1 and SKR36.2 are scans; the quotes were read from page images (OCR, the pages with numbers and figures also by eye). ftps = flux transitions per second.
+
+### Sources
+
+| id | document | URL | sha256 prefix | fetched |
+|---|---|---|---|---|
+| SKR36.1 | ECMA-54, Data Interchange on 200 mm Flexible Disk Cartridges Using Two-Frequency Recording at 13262 ftprad on One Side, 2nd ed., January 1982 | https://ecma-international.org/wp-content/uploads/ECMA-54_2nd_edition_january_1982.pdf | cf6e9f9915724dac | 2026-12-28 (registered copy) |
+| SKR36.2 | Shugart Associates, SA800/801 Diskette Storage Drive OEM Manual, 50574-4, May 1980 (bitsavers scan, Internet Archive copy) | https://archive.org/download/bitsavers_shugartSA880_2086224/50574-4_SA800_OEM_May80.pdf | 935046d9146fd26c | 2026-12-28 |
+| SKR36.3 | Western Digital, FD1771-01 Floppy Disk Formatter/Controller, June 1980 (Internet Archive copy) | https://archive.org/download/rearc_fd1771-01-floppy-disk-formatter-controller-manual-1980-06/ (the .pdf) | a6d059ff4cd6ebee | 2026-12-28 |
+| SKR36.4 | Catalogue of parametrised CRC algorithms, 16 bits (G. Cook), entry CRC-16/IBM-3740; a secondary source, used for test values only | https://reveng.sourceforge.io/crc-catalogue/16.htm | 90016e02a1b605b3 | 2026-12-28 |
+
+### Facts
+
+| id | fact | used at | source, section, page | quote | status |
+|---|---|---|---|---|---|
+| KR36.1 | Every bit cell starts with a clock flux transition; a ONE has a data transition between two clocks, a ZERO none | coder, decoder | SKR36.1 6.1.1, p. 16 | "start of every bit cell is a clock flux transition" | verified |
+| KR36.2 | Nominal cell 151 microradians (13262 transitions per radian) | rate | SKR36.1 6.1.4.1, p. 16 | "the nominal bit cell length, is 151 microradians" | verified |
+| KR36.3 | At 360 rpm the all-ones pattern is 500 000 transitions/s, so a cell is 4 us: 250 kbit/s | rate | SKR36.1 5.2.1.1, p. 13; SKR36.2 1.2.1, p. 2 | "2f = 500 000 ftps ± 500 ftps"; "250 kilobits/sec" | verified |
+| KR36.4 | For interchange the average cell of a sector is within 3 % of nominal | drive model speed | SKR36.1 6.1.4.2.2, p. 16 | "for each sector shall be within ± 3% of the nominal" | verified |
+| KR36.5 | The average of eight cells is within 8 % of the long-term average | drive model (kept) | SKR36.1 6.1.4.3, p. 16 | "within ± 8% of the long-term average bit cell length" | verified |
+| KR36.6 | Spacing: clock to clock round a data transition 90 to 140 %; with none between 60 to 110 % (also data to data over a missing clock); clock to data or data to clock 45 to 70 % of the nominal cell | drive model (kept) | SKR36.1 6.1.5.1 to 6.1.5.3, p. 17 | "between 60% and 110% of the nominal bit cell length" | verified |
+| KR36.7 | A byte is B8 to B1, B8 most significant, recorded first | bit order | SKR36.1 6.1.7, p. 17 | "with B8 most significant and recorded first" | verified |
+| KR36.8 | (FC)*: 11111100 with the clocks of B6 and B4 missing (clock byte D7) | Index Gap | SKR36.1 6.1.10, p. 18 | "the clock transitions of B6 and B4 are missing" | verified |
+| KR36.9 | (FE)*, (FB)*, (F8)*: 11111110, 11111011, 11111000 with the clocks of B6, B5 and B4 missing (clock byte C7) | marks | SKR36.1 6.1.10, p. 18; SKR36.3 p. 12 | "the clock transitions of B6, B5 and B4 are missing" | verified |
+| KR36.10 | EDC: 16-bit register, x^16 + x^12 + x^5 + 1 | EDC | SKR36.1 6.1.11, p. 18 | "a 16-bit shift register described by the generator polynomial" | verified |
+| KR36.11 | The register starts at all ones; run over data and EDC it ends at zero | EDC, check on reading | SKR36.1 App. D, p. 36 | "register contents will be all ZERO if the record does not contain errors" | verified |
+| KR36.12 | Index Gap, 73 bytes: 40 (FF), 6 (00), 1 (FC)*, 26 (FF) | track | SKR36.1 6.2.1, p. 18 | "40 (FF) 6(00) 1 (FC)* 26 (FF)" | verified |
+| KR36.13 | Sector Identifier: 6 (00), (FE)*, T, (00), S, (00), 2 EDC bytes; T 0 to 76, S 1 to 26; EDC from (FE)* to the fourth address byte | ID | SKR36.1 6.2.2, p. 19 | "starting with the (FE)*-byte (6.2.2.1) of the Identifier Mark" | verified |
+| KR36.14 | Data Block: 6 (00), (FB)*, 128 data bytes, 2 EDC bytes; EDC from the mark to the last data byte | block | SKR36.1 6.2.4, p. 20 | "This field shall comprise 128 bytes" | verified |
+| KR36.15 | A Data Field with fewer data bytes is filled with (00) | WRITE with n < 128 | SKR36.1 6.3.4.2.4.2, p. 24 | "the remaining positions shall be filled with (00)-bytes" | verified |
+| KR36.16 | Identifier Gap 11 (FF), Data Block Gap 27 (FF), then the Track Gap of (FF) up to the index | track | SKR36.1 6.2.3, 6.2.5, 6.2.6, p. 19, 20 | "shall comprise 11 initially recorded (FF)-bytes" | verified |
+| KR36.17 | A Data Block is written only after its Sector Identifier was read well | WRITE, errors | SKR36.1 F.4, p. 39 | "initiated by successfully reading the appropriate Sector Identifier" | verified |
+| KR36.18 | Write current goes on in the Identifier Gap and off in the Data Block Gap; this leaves splices in the gaps | WRITE GATE, splices | SKR36.1 F.7, p. 39 | "This causes discontinuities in the gaps which are called Write Splices" | verified |
+| KR36.19 | The data rate may change by up to 6 % between a Sector Identifier and its Data Mark | block scale in the model | SKR36.1 F.2, p. 38 | "This speed change is limited to ± 6%" | verified |
+| KR36.20 | READ DATA: a pulse of 200 +- 50 ns a transition; clock pulses up to 400 ns, data pulses up to 200 ns off their nominal place | drive model | SKR36.2 Figure 5, p. 9 | "LEADING EDGE OF BIT MAY BE ± 400 ns FROM ITS NOMINAL POSITION" | verified |
+| KR36.21 | WRITE DATA: pulse 150 to 1100 ns; clock to clock 4.00 us +- 20 ns, clock to data 2.00 us +- 10 ns | timing | SKR36.2 Figure 7, p. 10 | "4.00 µs ± 20ns"; "2.00 µs ± 10ns"; "150 ns MIN 1100ns MAX" | verified |
+| KR36.22 | First WRITE DATA pulse at most 4.00 us after WRITE GATE | timing | SKR36.2 Figure 6, p. 10 | "4.00µs MAX" | verified |
+| KR36.23 | WRITE GATE active enables writing; inactive enables the read data logic | drive model | SKR36.2 4.1.1.5, p. 15 | "enables Write Data to be written on the diskette" | verified |
+| KR36.24 | The leading edge of a WRITE DATA pulse reverses the head current: one pulse is one flux transition | pins | SKR36.2 4.1.1.6, p. 16 | "will cause the current through the R/W head to be reversed" | verified |
+| KR36.25 | Codewords recorded for this CRC in this format: FE 00 00 00 01 F1 D3; FB, 256 times E5, A4 0C; check value of "123456789" 29B1 | self-check, worked example | SKR36.4, CRC-16/IBM-3740 | "FE00000001F1D3"; "check=0x29b1" | secondary source |
+| KR36.26 | READ DATA carries clock and data together; all lines are active low on the cable, by open collector drivers | pins | SKR36.2 4.1.2, 4.1.2.5, p. 16, 17 | "provides the "raw data" (clock and data together)" | verified |
+| KR36.27 | INDEX: one pulse a revolution (166.67 ms), 1.7 +- 0.5 ms wide | drive model | SKR36.2 4.1.2.2, Figure 11, p. 16 | "once each revolution of the diskette (166.67 ms)" | verified |
+| KR36.28 | A controller skips an ID that does not match or whose CRC is wrong, and gives up after two revolutions (three index holes in the flow chart) with Record Not Found | not found | SKR36.3 p. 9, 11 | "within two revolutions of the disk; otherwise, the Record Not Found status bit" | verified |
+| KR36.29 | A controller counts 11 bytes from the ID's CRC, turns WRITE GATE on and writes six bytes of zeros and the mark | block position | SKR36.3 p. 11 | "The FD1771 counts off 11 bytes from the CRC field" | verified |
+| KR36.30 | After the CRC it writes one byte of ones and turns WRITE GATE off | block end | SKR36.3 p. 12 | "followed by one byte gap of logic ones" | verified |
+| KR36.31 | A CRC error at the end of the data field is reported in the status after the data was delivered | READ status | SKR36.3 p. 11 | "the CRC error status bit is set" | verified |
+| KR36.32 | No Data Mark soon after the ID: the record is not found | missing block | SKR36.3 p. 10 | "must be found within 28 bytes" | verified |
+| KR36.33 | (F8)* marks a data field that is read by the labelling standard; with first character D its EDC is correct | marks | SKR36.1 6.3.4.2.4.1, 6.3.4.2.4.3, p. 24 | "If the 1st character is CAPITAL LETTER D, then the EDC shall be correct" | verified |
+| KR36.34 | The 26 sector numbers may follow each other in 13 orders | sector order | SKR36.1 6.3.4.2.2.3, p. 22 | "can be numbered in one of the following 13 different sequences" | verified |

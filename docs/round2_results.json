@@ -613,5 +613,19 @@
   "runs": 24,
   "judge_sha256": "a1388a9a5f5d6f79",
   "fw_sha256": "4e514caa2ca38cce"
+ },
+ {
+  "order": 36,
+  "id": "fm_floppy",
+  "pyid": "fm_floppy",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "185 / 185",
+  "rtl": "pass",
+  "runs": 55,
+  "judge_sha256": "5238f0785c8f3422",
+  "fw_sha256": "3deb278c72ec9642"
  }
 ]
