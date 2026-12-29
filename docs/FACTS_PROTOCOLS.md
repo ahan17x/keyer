@@ -7182,3 +7182,53 @@ Tried and not used: TI's PC16550D data sheet (the address answers with a "404" p
 | KR33.31 | The lines are RS232C or RS422 | transceiver | SKR33.1 p. 3-8 (PDF 36) | "DirectNET supports both RS232C or RS422 communication." | sourced |
 | KR33.32 | A receiver of 8 data bits and parity stands a rate error of about 1.5% | the master's 1%, the 6% edge limit | SKR33.2 table 19-2, p. 157 | row "9 95.81 104.14 +4.14/–4.19 ±1.5" | sourced for that UART; SKR33.1 gives no tolerance, so the sheet's numbers are `unverified` |
 | KR33.33 | Limits with no source: answers within 3 ms, idle of at most one character time inside a slave's message, an enquiry with a parity error is not answered | TASK.md "Times", "Enquiry" | none found | - | unverified (this sheet's choice; the source allows more time, KR33.20) |
+
+## Round 2 order 34: `pocsag`
+
+All fetched and read 2026-12-28. Quotes are at most 15 words.
+
+### Sources
+
+| Id | Document | URL | sha256 | Fetched |
+|---|---|---|---|---|
+| SKR34.1 | Recommendation ITU-R M.584-2, Codes and formats for radio paging, 1997 (the registered source; Annex 1 is POCSAG) | https://www.itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.584-2-199711-I!!PDF-E.pdf | `3f9fb2fd0324ec9e` | registered copy, read 2026-12-28 |
+| SKR34.2 | Recommendation ITU-R M.539-3, Technical and operational characteristics of international radio-paging systems, 1994 | https://www.itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.539-3-199409-W!!PDF-E.pdf | `678d795275b0978b` | 2026-12-28 |
+| SKR34.3 | Report ITU-R M.900-2, Radio-paging systems, 1990 (a scan; read by OCR and by eye) | https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-M.900-2-1990-PDF-E.pdf | `3a6e70d2b3e4f2c5` | 2026-12-28 |
+| SKR34.4 | Recommendation ITU-T T.50, International Reference Alphabet (formerly International Alphabet No. 5), 09/92 | https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-T.50-199209-I!!PDF-E&type=items | `849a684864061884` | 2026-12-28 |
+
+### Facts
+
+| Id | Fact | Used at | Source, place | Quote | Status |
+|---|---|---|---|---|---|
+| KR34.1 | A transmission is a preamble and then batches, each beginning with the synchronization codeword; it may end after any batch | TASK the code; judge `frame_bits`, `read_transmission` | SKR34.1 Annex 1 §1, p. 1 | "preamble followed by batches of complete codewords" | verified |
+| KR34.2 | Preamble: reversals 1010..., at least 576 bits | TASK; judge `PREAMBLE` | SKR34.1 §1.1, p. 1 | "101010... repeated for a period of at least 576 bits" | verified |
+| KR34.3 | A batch is the SC and 8 frames of 2 codewords (17 codewords) | TASK; judge `plan`, `read_transmission` | SKR34.1 §1.2, p. 2; Fig. 1 note | "1 batch = synchronization codeword + 8 frames = 17 codewords" | verified |
+| KR34.4 | The 3 least significant bits of the identity choose the frame; an address is sent only there, and a pager looks only there | TASK encoder, pager; judge `plan`, `pager` | SKR34.1 §1.2, p. 2 | "address codewords must be transmitted only in the allocated frame" | verified |
+| KR34.5 | Message codewords follow their address directly, over frames and batches; the SC keeps its place | TASK rule 2; judge `plan` | SKR34.1 §1.2, p. 2 | "synchronization codeword must not be displaced by message codewords" | verified |
+| KR34.6 | Empty places carry the idle codeword; the last codeword of a transmission is idle | TASK rules 1, 4; judge `plan` | SKR34.1 §1.2, p. 2 | "The last codeword in any transmission should be an idle codeword" | verified |
+| KR34.7 | Between a message's end and the address of the next message there is an address or idle codeword | TASK rule 3; judge `plan`, `read_transmission` | SKR34.1 §1.2, p. 2 | "at least one address or idle codeword between the end of one message" | verified |
+| KR34.8 | Codewords have 32 bits, most significant first | TASK; judge `word_bits` | SKR34.1 §1.3, p. 2 | "32 bits which are transmitted with the most significant bit first" | verified |
+| KR34.9 | SC = 0111 1100 1101 0010 0001 0101 1101 1000 = 7CD215D8 | TASK; judge `SC` | SKR34.1 §1.3.1, Table 1, p. 3 | "0 1 1 1 1 1 0 0 1 1 0 1 0 0 1 0" (bits 1-16) | verified |
+| KR34.10 | Address codeword: bit 1 = 0, bits 2-19 the 18 most significant identity bits, 20-21 function, 22-31 check, 32 even parity | TASK; judge `address_word` | SKR34.1 §1.3.2 and Fig. 2, p. 3 | "Bits 2-19 are address bits corresponding to the 18 most significant bits" | verified |
+| KR34.11 | Message codeword: bit 1 = 1, bits 2-21 message bits | TASK; judge `message_words` | SKR34.1 §1.3.3, p. 3-4 | "Message codewords have 20 message bits, viz bit 2 to bit 21" | verified |
+| KR34.12 | A message runs until the next address or idle codeword | TASK pager; judge `pager` | SKR34.1 §1.2, p. 2 | "Message termination is indicated by the next address codeword or idle codeword" | verified |
+| KR34.13 | Idle codeword = 0111 1010 1000 1001 1100 0001 1001 0111 = 7A89C197, a valid address codeword no pager may have | TASK; judge `IDLE` | SKR34.1 §1.3.4, Table 2, p. 4 | "a valid address codeword, which must not be allocated to pagers" | verified |
+| KR34.14 | Check bits: bits 1-21 are x^30..x^10; remainder modulo 2 by x^10+x^9+x^8+x^6+x^5+x^3+1, x^9 first | TASK; judge `bch`, `GEN` | SKR34.1 §1.4, p. 4 | "check bits correspond to the coefficients of the terms from x9 to x0" | verified |
+| KR34.15 | Bit 32 makes the whole codeword's parity even | TASK; judge `codeword` | SKR34.1 §1.4, p. 4 | "one additional bit to provide an even bit parity check" | verified |
+| KR34.16 | Numeric format: function 00, 4 bits a character, bit No. 1 first, 5 to a codeword; bit 1 is the units bit of the BCD code | TASK; judge `message_words` | SKR34.1 §2.1, p. 4; Table 3, p. 5 | "transmitted in numerical order starting with bit No. 1" | verified |
+| KR34.17 | The rest of a numeric message's last codeword is filled with spaces; space is 4321 = 1100 | TASK; judge `SPACE` | SKR34.1 §2.1, p. 4; Table 3, p. 5 | "Any unwanted part of the last codeword of the message is filled" | verified |
+| KR34.18 | Alphanumeric format: function 11, 7 bits a character of Alphabet No. 5, split over codewords, filled with non-printing characters such as Null | TASK; judge `message_words` | SKR34.1 §2.2, p. 5 | "a character may be split between one message codeword and the next" | verified |
+| KR34.19 | In Alphabet No. 5 b1 is the least significant bit | TASK; judge `message_words` | SKR34.4 §5.1 (page 6 of the file) | "b1 is the lowest order, or least-significant, bit" | verified |
+| KR34.20 | NRZ, direct FSK; the higher frequency is binary 0, the lower binary 1 | TASK pins | SKR34.2 §4.3, p. 3 | "a positive frequency shift representing binary 0" | verified |
+| KR34.21 | Rate 512 or 1200 bit/s, accurate to 1 in 10^5 | TASK symbols, timing; judge `RATES`, `PPM` | SKR34.2 §4.3, p. 3 | "512 bit/s or 1 200 bit/s (with an accuracy of ± 1 × 10–5)" | verified |
+| KR34.22 | The code's Hamming distance is 6 | judge `_selfcheck_vectors` (recomputed there) | SKR34.3 Table I, p. 75, column RPC1 | "Hamming distance ... 6" | verified |
+| KR34.23 | A codeword check detects any 5 wrong bits and any burst of 11 | TASK damage; judge `error_cases` | SKR34.3 Table I, p. 75, column RPC1 | "Burst: 11 errors Random: 5 errors" | verified |
+| KR34.24 | A receiver that lost synchronization, or came in after the preamble, should synchronize from valid batches. The source gives no number; "the first SC heard" is the judge's rule | TASK sync; judge `pager`, `late_start`, `lost_sc` | SKR34.1 §2.3, p. 5 | "desirable that it can achieve synchronization on receipt of a number of valid batches" | verified |
+| KR34.25 | A pager stops decoding at an idle or address codeword, or after two successive indecipherable ones, also straight after the address | TASK pager; judge `pager` | SKR34.1 §2.5.1, p. 5 | "or when two successive information codewords are indecipherable" | verified |
+| KR34.26 | Report M.900-2 calls 512 bit/s the normal rate of the code | the default of `BPS` | SKR34.3 §2.3, p. 72 | "normal (512 bit/s) data transmission rate" | verified |
+
+Fetched, not relied on: Wikipedia, sigidwiki and multimon-ng pages on POCSAG (secondary), ECMA-6 (same text as T.50 on bit order).
+
+Not in any source (the judge's own rules, marked "our rule" or given as limits in TASK.md): the key pin and its lead and trail, the 4-cycle slack,
+at most 64 further preamble bits, the start within 20 bits, the host's byte formats, 7 bits for functions 01 and 10, no error
+correction, the use of a damaged codeword's bits as received, the 16 bit times for a report byte, an exact SC.

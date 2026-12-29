@@ -585,5 +585,19 @@
   "runs": 32,
   "judge_sha256": "fc2ac7678fbbb6f4",
   "fw_sha256": "5a4c20f90e89b916"
+ },
+ {
+  "order": 34,
+  "id": "pocsag",
+  "pyid": "pocsag",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "256 / 256",
+  "rtl": "pass",
+  "runs": 47,
+  "judge_sha256": "39aa41daf8846e8e",
+  "fw_sha256": "f07c68faccb3bad6"
  }
 ]
