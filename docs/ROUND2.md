@@ -400,16 +400,16 @@ in the notes under the table.
 | 18 | 86 | `rds` | pass | pass | 1 |  | 222 / 222 | pass | pass | pass |
 | 19 | 7 | `asi` | pass | pass | 1 |  | 212 / 212 | pass | pass | pass |
 | 20 | 49 | `hpil` | pass | pass | 1 |  | 237 / 237 | pass | pass | pass |
-| 21 | 33 | `e1_hdb3` | pass | pass | 1 |  | 436 / 436 | pass | pass |  |
-| 22 | 58 | `iso14443a` | pass | pass | 1 |  | 256 / 256 | pass | pass |  |
-| 23 | 67 | `localtalk` | pass | pass | 1 |  | 329 / 329 | pass | pass |  |
-| 24 | 66 | `l3bus` | pass | pass | 1 |  | 52 / 52 | pass | pass |  |
-| 25 | 53 | `iec1107` | pass | pass | 1 |  | 241 / 241 | pass |  |  |
-| 26 | 110 | `xpressnet` | pass | pass | 1 |  | 103 / 103 | pass |  |  |
-| 27 | 93 | `sgpio` | pass | pass | 1 |  | 138 / 138 | pass |  |  |
-| 28 | 24 | `crsf` | pass | pass | 1 |  | 254 / 254 | pass |  |  |
-| 29 | 8 | `at21cs` | pass | pass | 1 |  | 167 / 167 | pass |  |  |
-| 30 | 106 | `uni_o` | pass | pass | 1 |  | 217 / 217 | pass |  |  |
+| 21 | 33 | `e1_hdb3` | pass | pass | 1 |  | 436 / 436 | pass | pass | pass |
+| 22 | 58 | `iso14443a` | pass | pass | 1 |  | 256 / 256 | pass | pass | pass |
+| 23 | 67 | `localtalk` | pass | pass | 1 |  | 329 / 329 | pass | pass | pass |
+| 24 | 66 | `l3bus` | pass | pass | 1 |  | 52 / 52 | pass | pass | pass |
+| 25 | 53 | `iec1107` | pass | pass | 1 |  | 241 / 241 | pass | pass | pass |
+| 26 | 110 | `xpressnet` | pass | pass | 1 |  | 103 / 103 | pass | pass | pass |
+| 27 | 93 | `sgpio` | pass | pass | 1 |  | 138 / 138 | pass | pass | pass |
+| 28 | 24 | `crsf` | pass | pass | 1 |  | 254 / 254 | pass | pass | pass |
+| 29 | 8 | `at21cs` | pass | pass | 1 |  | 167 / 167 | pass | pass | pass |
+| 30 | 106 | `uni_o` | pass | pass | 1 |  | 217 / 217 | pass | pass | pass |
 | 31 | 84 | `psi5` | pass | pass | 1 |  | 264 / 264 | pass |  |  |
 | 32 | 4 | `ais` | pass | pass | 1 |  | 256 / 256 | pass |  |  |
 | 33 | 28 | `directnet` | pass | pass | 1 |  | 212 / 212 | pass |  |  |
