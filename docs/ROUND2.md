@@ -429,6 +429,11 @@ test; it printed nothing, so it saw no file name and no content. The writer
 of order 18 ran `git --version` once and said so. No writer opened a
 project file, a judge or another protocol's file outside its folder.
 
+A note on a judge writer: the one of order 32, `ais`, printed the first part
+of order 30's fact list to copy its table layout, and said so. It saw
+sources and data sheet facts, no judge, no task sheet and no firmware. Its
+brief forbids it all the same.
+
 Notes on the gate-level and SDF columns: `scripts/round2/runs.py` fills
 them from the runs' own result files. `gl_catalogue` 52275063692 was the
 first run; `mavlink` and `nmea0183` failed in it, by a fault of the pads
