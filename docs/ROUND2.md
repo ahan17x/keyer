@@ -371,6 +371,21 @@ on a 403 that one relay gives Python's urllib; the tool now uses curl.
 | Not passed, by reason | rate 1 |
 <!-- /counts -->
 
+**Against the prediction** (4.4: 27 on the first try as landed, 34 after
+fixes): 37 and 39. Both were too low.
+
+- Of the four drawn protocols that 4.4 called impossible, one was
+  (`sdi_video`). `gpib` passed, and `lpc` and `adat` passed at the slow end
+  of what their sources allow.
+- 4.4 expected more first tries to fail because every judge was new. Two did
+  fail that way (`mavlink`, FB-072; `gpib`, FB-075), and each passed with the
+  same firmware once its judge was right. No firmware had to be changed, so
+  the rounds of fixes were never used.
+- **A stricter count: 35 on the first try, 37 in the end.** It takes `lpc`
+  (no 33 MHz clock, no 11 ns output) and `adat` (32 kHz and one channel
+  only) as `cannot`, for rate. Both notes under the table were written
+  before the firmware was.
+
 ## 7. The table
 
 "First try" is the landed result. "Hand-ins" counts all of them. Every
@@ -493,9 +508,67 @@ firmware writer. Whatever the result, it covers less than the name says:
 
 ## 8. What the failures say about the chip
 
-Written as the results come in.
+One protocol of the 40 did not pass, so most of this comes from the ones that
+passed with little to spare or with a part left out.
 
 - **Order 2, `sdi_video`: cannot, rate.** The serial form of BT.656 sends 27
   million 10-bit words a second, one bit at a time: 270 Mbit/s. A pin changes
   at most once a clock, so 60 million times a second at 60 MHz. No firmware
   closes a factor of 4.5 (FACTS_PROTOCOLS KR2.1, KR2.2).
+
+**Rate is the first limit.** A thread runs one instruction every two clocks.
+
+- `adat` shows where receiving in software ends: 6.10 clocks a bit at 50 MHz,
+  about three instructions, with 0.2 of a clock to spare in the worst case by
+  its writer's count. A sender with more than about a clock of jitter could
+  break it. At 48 kHz there are 4.88 clocks a bit at 60 MHz, and the judge
+  writer's sampling model failed in 7 of 12 runs.
+- `lpc` shows the other side: the chip can be the host of a bus whose clock it
+  makes itself, up to 15 MHz, but not at that bus's usual 33 MHz.
+
+**The pins move on the clock's grid.** An output changes 16.7 ns (60 MHz) or
+20 ns (50 MHz) apart at best, and an answer to an outside edge takes several
+clocks. So PCI's 11 ns in `lpc` is out of reach, and `l3bus` takes 133 to 160
+ns where a later chip of the same family gives 50. `fm_floppy`'s 10 ns write
+tolerance is met only because its bit time is a whole number of clocks.
+
+**There is no data memory, and this shapes the host's work.** It made no
+protocol of the 40 fail, but a tile does not do these alone:
+
+- A long message cannot be held back until its check is known. `localtalk`,
+  `ais`, `xpressnet`, `directnet` and others pass the bytes on and then say
+  whether they were good; the host must throw the bad ones away.
+- The host holds the contents: the memory behind `at21cs` and `uni_o`, the
+  key and counter of `hcs301`, the answers of `sdi12` and `iec1107`, the
+  blocks of `directnet`, the repeats of `knx_tp`.
+- A host that lets the outbox fill up stops the receiver. Several writers
+  measured this (`xpressnet`, `ais`, `crsf`). The task sheets say how fast
+  the judge's host reads; a slower one can lose data.
+
+**Program size is close but was enough.** The programs have 52 to 436 words,
+226 at the median. Fourteen of the 39 lie between 240 and 256 words. Three
+need tile 0: `psi5` (264), `localtalk` (329) and `e1_hdb3` (436).
+
+**Two threads talk through pins.** They share no register, so firmware such
+as `crsf` and `psi5` uses spare output pins to pass values. Those pins then
+cannot be used on the board.
+
+### What this round does not show
+
+- **Each judge is one reading of a source, by the same kind of agent that
+  wrote the firmware.** They worked apart, but they could share a
+  misunderstanding. sigrok decodes few of these protocols itself. Nothing
+  here has met a real device or an FPGA.
+- **The judge's writer chose the role, the clock and what to leave out, and
+  knew the chip.** Its brief forbids an easier role than the protocol needs,
+  but "passes" means the role in the task sheet, not the whole standard. The
+  facts of each protocol say what was left out.
+- **Limits the source does not print are the sheet's own** and are marked so.
+- **Slow protocols ran mostly at a lower chip clock** with real wire timing,
+  with short runs at 60 and 50 MHz. The RTL, netlist and SDF columns are one
+  short case for each protocol, not the whole judge.
+- **The judges had faults too:** two failed a right firmware and two task
+  sheets held a number that does not hold (FB-076, FB-077). They were found
+  because a right firmware failed or a writer or a check spoke up. A judge
+  that is too lenient would not show itself that way; the broken copies are
+  the only guard against it.

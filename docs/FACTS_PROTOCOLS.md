@@ -5710,51 +5710,6 @@ No other source was needed.
 | KR5.14 | A pulse is the high level | polarity | SKR5.1 figures 4-2 (p. 4-6) and 5-2 (p. 5-6), drawn | "ON-TIME 1 PPS" (figure 4-2, over B000's rising edge) | verified (drawing) |
 | KR5.15 | The source gives no checksum, no answer to a frame, no receiver tolerance and no tolerance for the pulse widths | TASK.md marks these as its own rules | SKR5.1, whole text | (none: an absence) | verified by reading all chapters |
 
-## Round 2 order 7: `nmea0183`
-
-"PDF p." is the page of the file; the printed page number follows where there is one. SiRF's manual is the
-registered source; it covers SiRF's subset of NMEA 0183 and refers to the NMEA standard, which is sold and was not
-fetched. Prose quotes are from SKR7.1, but for one in KR7.3; from the other sources the rows give table entries and
-numbers as printed, and restate the rest with the place to check.
-
-### Sources
-
-| Id | Document | URL | sha256 prefix | Fetched |
-|---|---|---|---|---|
-| SKR7.1 | NMEA Reference Manual, Rev 2.1, December 2007, part 1050-0042, SiRF Technology (copy hosted by SparkFun) | <https://www.sparkfun.com/datasheets/GPS/NMEA%20Reference%20Manual-Rev2.1-Dec07.pdf> | `e3faf9a38c9ee4ce` | 2026-12-28 (the round's registered copy) |
-| SKR7.2 | GPS 18x Technical Specifications, Garmin | <https://static.garmin.com/pumac/GPS_18x_Tech_Specs.pdf> | `697e5f529f95d7b8` | 2026-12-28 |
-| SKR7.3 | u-blox 8 / u-blox M8 Receiver description, UBX-13003221 R28, u-blox | <https://content.u-blox.com/sites/default/files/products/documents/u-blox8-M8_ReceiverDescrProtSpec_UBX-13003221.pdf> | `241b6bce16f27fa7` | 2026-12-28 |
-| SKR7.4 | TL16C550C data sheet, SLLS177I, Texas Instruments | <https://www.ti.com/lit/ds/symlink/tl16c550c.pdf> | `3ef2d68733a8599c` | 2026-12-28 |
-| SKR7.5 | NMEA 0183 page of the National Marine Electronics Association | <https://www.nmea.org/nmea-0183.html> | `8513c7a1f911e250` | 2026-12-28 |
-
-Not fetched: the NMEA 0183 standard itself (sold by NMEA); an Analog Devices note on UART clock accuracy (the
-server closed the connection).
-
-### Facts
-
-| Id | Fact | Used at | Source and place | Quote or table entry | Status |
-|---|---|---|---|---|---|
-| KR7.1 | The port runs at 1200, 2400, 4800, 9600, 19200, 38400, 57600 or 115200 baud; the examples use 9600 | the rate | SKR7.1 PDF p. 20 (2-3), Table 2-4 | "1200, 2400, 4800, 9600, 19200, 38400, 57600, and 115200" | confirmed |
-| KR7.1a | The NMEA standard itself is a 4800 baud bus (38400 for 0183-HS); 9600 is what SKR7.1's examples and u-blox's port table list | the choice of 9600 | SKR7.5; SKR7.2 PDF p. 16, Table 3; SKR7.3 PDF p. 51 | SKR7.5: "4800-baud", "38.4K-baud"; SKR7.2 Table 3: "9600 960"; SKR7.3 table: "9600 8 none 1" | confirmed |
-| KR7.2 | 8 data bits, no parity, 1 stop bit | the character | SKR7.1 PDF p. 20, example of message 100; SKR7.3 PDF p. 51, UART table | "Switch to SiRF binary protocol at 9600,8,N,1" | confirmed |
-| KR7.3 | On an asynchronous line the least significant bit goes first and the line rests at mark, logic high at a UART's pin; a character is start bit, 8 data bits, stop bit | the character | SKR7.4 PDF p. 23, register table, note 1; p. 5, SOUT; p. 1, description | SKR7.4 p. 23, of bit 0: "It is the first bit serially transmitted or received"; idle level and character form restated from p. 5 and p. 1 | confirmed for a UART; SKR7.1 leaves it to the reader |
-| KR7.4 | At 9600 baud 960 characters go in a second, so a character takes 10 bits | the character | SKR7.2 PDF p. 16, Table 3 | Table 3, Baud and Characters per Second: "9600 960" | confirmed |
-| KR7.5 | An input message is `$PSRF` + three-digit message id, the data, `*` + checksum, CR LF; ids begin at 100 | framing | SKR7.1 PDF p. 18 (2-1), Table 2-1 and note 1 | "Input messages begin at MID 100" | confirmed |
-| KR7.6 | CR LF ends every message, and it is what makes the receiver process the message | when a message counts | SKR7.1 PDF p. 18, note 4 | "must be sent to terminate the message and cause the receiver to process" | confirmed |
-| KR7.7 | The checksum is the exclusive OR of the lower 7 bits of each character after `$` and before `*`, as two hexadecimal characters | checksum, both ways | SKR7.1 PDF p. 18, note 3 | "binary exclusive OR the lower 7 bits of each character" | confirmed |
-| KR7.7a | The hexadecimal letters are capitals | checksum | SKR7.2 PDF p. 13, 4.1; every example of SKR7.1 | SKR7.1 PDF p. 20: "$PSRF100,0,9600,8,1,0*0C"; the rule itself restated from SKR7.2 | confirmed |
-| KR7.8 | An input message must carry a checksum | a message without one is refused | SKR7.1 PDF p. 18, note 3 | "Use of checksums is required on all input messages" | confirmed |
-| KR7.9 | A sentence is at most 82 characters, `$` and CR LF counted | lengths | SKR7.2 PDF p. 16, under Table 3 | Table 2, Maximum Characters: "GPGGA 82"; that 82 is the limit for any sentence, and what it counts, restated from under Table 3 | confirmed |
-| KR7.10 | A command is refused for a wrong checksum or a parameter out of range | the error response | SKR7.1 PDF p. 23 (2-6), message 105 | "invalid checksum or parameter out of specified range" | confirmed |
-| KR7.10a | A refused command gets no reply on the wire | the error response | SKR7.1 PDF p. 23: the only output it names is debug information that message 105 turns on, in no stated format | "Invalid commands generate debug information" | a reading |
-| KR7.11 | Message 103 polls a standard sentence once (Mode 1) or sets its rate (Mode 0); fields Msg, Mode, Rate (0 to 255 s), CksumEnable (0 or 1) | the query | SKR7.1 PDF p. 22 (2-5), Table 2-9 | "Query the GGA message with checksum enabled" | confirmed |
-| KR7.12 | Msg: 0 GGA, 1 GLL, 2 GSA, 3 GSV, 4 RMC, 5 VTG, 6 MSS (only with an internal beacon receiver), 8 ZDA (only with 1PPS); 7 and 9 not defined | the query | SKR7.1 PDF p. 22, Table 2-10 | "MSS (If internal beacon is supported)" | confirmed |
-| KR7.13 | With the checksum disabled the sentence ends in CR LF with neither `*` nor digits | the reply | SKR7.1 PDF p. 22, Table 2-9: the field can be disabled; tables 1-3 to 1-13 list the field with its `*` | "0=Disable Checksum, 1=Enable Checksum" | a reading: the manual shows no such sentence |
-| KR7.14 | Printed input messages whose checksum follows KR7.7: 100, 102, 103, 105 (two), 106, 112 | test vectors | SKR7.1 PDF p. 20 to 24, 26 | "$PSRF103,00,01,00,01*25" | confirmed, recomputed |
-| KR7.15 | Printed output sentences whose checksum follows KR7.7: GGA, GLL, GSA, GSV (two), RMC, VTG, ZDA. GSA and RMC hold without the blanks that the PDF's text shows in empty fields; VTG holds with its one blank | test vectors | SKR7.1 PDF p. 10 to 14 | "$GPZDA,181813,14,10,2003,00,00*4F" | confirmed, recomputed |
-| KR7.16 | Printed with a checksum that KR7.7 does not give: 101 (`1C`, rule `2F`), 104 (`07`, `06`), 150 (`3F` and `3E`, exchanged), GPMSS (`57`, `7B`) and GPMSK (`45`, `69`), the last two right without their final comma | not used as vectors | SKR7.1 PDF p. 20, 23, 15, 12, 26 | "$PSRF150,1*3F" | misprints, recomputed; page images looked at for 101, 104, 150 |
-| KR7.17 | A baud-rate tolerance, a turn-around time and a longest pause inside a sentence | the limits | not in SKR7.1 to SKR7.5 as a limit | none | unverified: TASK.md's numbers are the judge's own |
-
 ## Round 2 order 6: `iebus`
 
 ### Sources
@@ -5801,6 +5756,108 @@ From the files fetched here the quotes are table entries and labelled numbers.
 | KR6.24 | Start bit low for 169 to 174 us, then high about 16 to 21 us to the first bit | start bit | SKR6.4 start and bit 0 captures (cursors) | "ΔX = -174.0us", "X1 = 169.0us"; "X1 = 190.0us" | **unverified** |
 | KR6.25 | A unit that finds a period of the wrong length ends the communication and waits for a start bit | broken frames | SKR6.2 table 19-10 p. 586, Timing Error; also 19.1.8 p. 557 | "To start bit waiting status" | verified |
 | KR6.26 | Limits per edge (18 to 22, 31 to 35, 30 to 36, 166 to 176, 17 to 21 us; 100 us between frames; 100 us to report) | TASK.md, judge | none: the judge's choice around KR6.23 and KR6.24. The +-1.5% of the period is KR6.4 | - | **unverified** |
+
+## Round 2 order 7: `nmea0183`
+
+"PDF p." is the page of the file; the printed page number follows where there is one. SiRF's manual is the
+registered source; it covers SiRF's subset of NMEA 0183 and refers to the NMEA standard, which is sold and was not
+fetched. Prose quotes are from SKR7.1, but for one in KR7.3; from the other sources the rows give table entries and
+numbers as printed, and restate the rest with the place to check.
+
+### Sources
+
+| Id | Document | URL | sha256 prefix | Fetched |
+|---|---|---|---|---|
+| SKR7.1 | NMEA Reference Manual, Rev 2.1, December 2007, part 1050-0042, SiRF Technology (copy hosted by SparkFun) | <https://www.sparkfun.com/datasheets/GPS/NMEA%20Reference%20Manual-Rev2.1-Dec07.pdf> | `e3faf9a38c9ee4ce` | 2026-12-28 (the round's registered copy) |
+| SKR7.2 | GPS 18x Technical Specifications, Garmin | <https://static.garmin.com/pumac/GPS_18x_Tech_Specs.pdf> | `697e5f529f95d7b8` | 2026-12-28 |
+| SKR7.3 | u-blox 8 / u-blox M8 Receiver description, UBX-13003221 R28, u-blox | <https://content.u-blox.com/sites/default/files/products/documents/u-blox8-M8_ReceiverDescrProtSpec_UBX-13003221.pdf> | `241b6bce16f27fa7` | 2026-12-28 |
+| SKR7.4 | TL16C550C data sheet, SLLS177I, Texas Instruments | <https://www.ti.com/lit/ds/symlink/tl16c550c.pdf> | `3ef2d68733a8599c` | 2026-12-28 |
+| SKR7.5 | NMEA 0183 page of the National Marine Electronics Association | <https://www.nmea.org/nmea-0183.html> | `8513c7a1f911e250` | 2026-12-28 |
+
+Not fetched: the NMEA 0183 standard itself (sold by NMEA); an Analog Devices note on UART clock accuracy (the
+server closed the connection).
+
+### Facts
+
+| Id | Fact | Used at | Source and place | Quote or table entry | Status |
+|---|---|---|---|---|---|
+| KR7.1 | The port runs at 1200, 2400, 4800, 9600, 19200, 38400, 57600 or 115200 baud; the examples use 9600 | the rate | SKR7.1 PDF p. 20 (2-3), Table 2-4 | "1200, 2400, 4800, 9600, 19200, 38400, 57600, and 115200" | confirmed |
+| KR7.1a | The NMEA standard itself is a 4800 baud bus (38400 for 0183-HS); 9600 is what SKR7.1's examples and u-blox's port table list | the choice of 9600 | SKR7.5; SKR7.2 PDF p. 16, Table 3; SKR7.3 PDF p. 51 | SKR7.5: "4800-baud", "38.4K-baud"; SKR7.2 Table 3: "9600 960"; SKR7.3 table: "9600 8 none 1" | confirmed |
+| KR7.2 | 8 data bits, no parity, 1 stop bit | the character | SKR7.1 PDF p. 20, example of message 100; SKR7.3 PDF p. 51, UART table | "Switch to SiRF binary protocol at 9600,8,N,1" | confirmed |
+| KR7.3 | On an asynchronous line the least significant bit goes first and the line rests at mark, logic high at a UART's pin; a character is start bit, 8 data bits, stop bit | the character | SKR7.4 PDF p. 23, register table, note 1; p. 5, SOUT; p. 1, description | SKR7.4 p. 23, of bit 0: "It is the first bit serially transmitted or received"; idle level and character form restated from p. 5 and p. 1 | confirmed for a UART; SKR7.1 leaves it to the reader |
+| KR7.4 | At 9600 baud 960 characters go in a second, so a character takes 10 bits | the character | SKR7.2 PDF p. 16, Table 3 | Table 3, Baud and Characters per Second: "9600 960" | confirmed |
+| KR7.5 | An input message is `$PSRF` + three-digit message id, the data, `*` + checksum, CR LF; ids begin at 100 | framing | SKR7.1 PDF p. 18 (2-1), Table 2-1 and note 1 | "Input messages begin at MID 100" | confirmed |
+| KR7.6 | CR LF ends every message, and it is what makes the receiver process the message | when a message counts | SKR7.1 PDF p. 18, note 4 | "must be sent to terminate the message and cause the receiver to process" | confirmed |
+| KR7.7 | The checksum is the exclusive OR of the lower 7 bits of each character after `$` and before `*`, as two hexadecimal characters | checksum, both ways | SKR7.1 PDF p. 18, note 3 | "binary exclusive OR the lower 7 bits of each character" | confirmed |
+| KR7.7a | The hexadecimal letters are capitals | checksum | SKR7.2 PDF p. 13, 4.1; every example of SKR7.1 | SKR7.1 PDF p. 20: "$PSRF100,0,9600,8,1,0*0C"; the rule itself restated from SKR7.2 | confirmed |
+| KR7.8 | An input message must carry a checksum | a message without one is refused | SKR7.1 PDF p. 18, note 3 | "Use of checksums is required on all input messages" | confirmed |
+| KR7.9 | A sentence is at most 82 characters, `$` and CR LF counted | lengths | SKR7.2 PDF p. 16, under Table 3 | Table 2, Maximum Characters: "GPGGA 82"; that 82 is the limit for any sentence, and what it counts, restated from under Table 3 | confirmed |
+| KR7.10 | A command is refused for a wrong checksum or a parameter out of range | the error response | SKR7.1 PDF p. 23 (2-6), message 105 | "invalid checksum or parameter out of specified range" | confirmed |
+| KR7.10a | A refused command gets no reply on the wire | the error response | SKR7.1 PDF p. 23: the only output it names is debug information that message 105 turns on, in no stated format | "Invalid commands generate debug information" | a reading |
+| KR7.11 | Message 103 polls a standard sentence once (Mode 1) or sets its rate (Mode 0); fields Msg, Mode, Rate (0 to 255 s), CksumEnable (0 or 1) | the query | SKR7.1 PDF p. 22 (2-5), Table 2-9 | "Query the GGA message with checksum enabled" | confirmed |
+| KR7.12 | Msg: 0 GGA, 1 GLL, 2 GSA, 3 GSV, 4 RMC, 5 VTG, 6 MSS (only with an internal beacon receiver), 8 ZDA (only with 1PPS); 7 and 9 not defined | the query | SKR7.1 PDF p. 22, Table 2-10 | "MSS (If internal beacon is supported)" | confirmed |
+| KR7.13 | With the checksum disabled the sentence ends in CR LF with neither `*` nor digits | the reply | SKR7.1 PDF p. 22, Table 2-9: the field can be disabled; tables 1-3 to 1-13 list the field with its `*` | "0=Disable Checksum, 1=Enable Checksum" | a reading: the manual shows no such sentence |
+| KR7.14 | Printed input messages whose checksum follows KR7.7: 100, 102, 103, 105 (two), 106, 112 | test vectors | SKR7.1 PDF p. 20 to 24, 26 | "$PSRF103,00,01,00,01*25" | confirmed, recomputed |
+| KR7.15 | Printed output sentences whose checksum follows KR7.7: GGA, GLL, GSA, GSV (two), RMC, VTG, ZDA. GSA and RMC hold without the blanks that the PDF's text shows in empty fields; VTG holds with its one blank | test vectors | SKR7.1 PDF p. 10 to 14 | "$GPZDA,181813,14,10,2003,00,00*4F" | confirmed, recomputed |
+| KR7.16 | Printed with a checksum that KR7.7 does not give: 101 (`1C`, rule `2F`), 104 (`07`, `06`), 150 (`3F` and `3E`, exchanged), GPMSS (`57`, `7B`) and GPMSK (`45`, `69`), the last two right without their final comma | not used as vectors | SKR7.1 PDF p. 20, 23, 15, 12, 26 | "$PSRF150,1*3F" | misprints, recomputed; page images looked at for 101, 104, 150 |
+| KR7.17 | A baud-rate tolerance, a turn-around time and a longest pause inside a sentence | the limits | not in SKR7.1 to SKR7.5 as a limit | none | unverified: TASK.md's numbers are the judge's own |
+
+## Round 2 order 8: `iso7816_t1`
+
+"Used at": T = TASK.md, J = the judge. Status `verified` = read in the file named, in this session.
+
+### Sources
+
+| Id | Document | URL | sha256 (first 16) | Fetched |
+|---|---|---|---|---|
+| SKR8.1 | ETSI TS 102 221 V15.0.0 (2018-07), UICC-Terminal interface; Physical and logical characteristics | https://www.etsi.org/deliver/etsi_ts/102200_102299/102221/15.00.00_60/ts_102221v150000p.pdf | bb69a3a259aae3f4 | 2026-12-28 (registered copy, hash checked) |
+| SKR8.2 | ETSI TS 102 230-2 V15.0.0 (2023-04), UICC-Terminal interface; test specification, part 2: UICC features | https://www.etsi.org/deliver/etsi_ts/102200_102299/10223002/15.00.00_60/ts_10223002v150000p.pdf | 15e3c38b50a31d23 | 2026-12-28 |
+| SKR8.3 | ETSI TS 102 230-1 V15.0.0 (2023-08), the same, part 1: terminal features | https://www.etsi.org/deliver/etsi_ts/102200_102299/10223001/15.00.00_60/ts_10223001v150000p.pdf | c9d0c605843cc8d4 | 2026-12-28 |
+| SKR8.4 | USB-IF, Smart Card CCID specification, Rev 1.1 | https://www.usb.org/sites/default/files/DWG_Smart-Card_CCID_Rev110.pdf | bdea660bd0fa36c0 | 2026-12-28 |
+| SKR8.5 | STMicroelectronics RM0091 Rev 10, STM32F0x1/F0x2/F0x8 reference manual (USART, Smartcard mode) | https://www.st.com/resource/en/reference_manual/rm0091-stm32f0x1stm32f0x2stm32f0x8-advanced-armbased-32bit-mcus-stmicroelectronics.pdf | 62e6ccbdcbc1be14 | 2026-12-28 |
+| SKR8.6 | NXP AN10207 Rev 1.1, Smart Card reader application with TDA8029 | https://www.nxp.com/docs/en/application-note/AN10207.pdf | e2f68c48628c8f54 | 2026-12-28 |
+| SKR8.7 | NXP TDA8029 data sheet, Low power single card reader | https://www.nxp.com/docs/en/data-sheet/TDA8029.pdf | 2e64d4d9a26f21f7 | 2026-12-28 |
+
+ISO/IEC 7816-3 itself is sold, not free; it was not fetched. EMV Book 1 is behind a licence and was not fetched either.
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| KR8.1 | A character is 10 bits: a start bit L, 8 data bits, an even parity bit | T, J decode | SKR8.1 7.2.1.0, p. 39 | "8 bits, which comprise the data byte;" "1 even parity checking bit" | verified |
+| KR8.2 | Every edge of a character lies at (n ± 0.2) etu after the leading edge of its start bit | T, J timing | SKR8.1 7.2.1.0, p. 39 | "to the trailing edge of the nth bit is (n ± 0,2) etu" | verified |
+| KR8.3 | Direct convention: least significant bit first, 1 = state H | T, J decode | SKR8.5 27.5.13, p. 733; SKR8.1 7.2.1.0, p. 39 | "LSB first, logical bit value of 1 corresponds to a H state" | verified |
+| KR8.4 | The default transmission factors are 372 and 1: 1 etu = 372 CLK cycles | T, J | SKR8.1 6.3.2, p. 34; SKR8.6 9.2.8, p. 35 | "in addition to (372,1), the default values"; "an etu of 372 clock cycles" | verified |
+| KR8.5 | Card and terminal also support 512/8 and 512/16: 64 and 32 CLK cycles | T, J | SKR8.1 6.3.2, p. 34; SKR8.6 table 11, p. 35 | "shall at least support (F,D) = (512,8) and (512,16)"; "0x94 64", "0x95* 32" | verified |
+| KR8.6 | The terminal supplies CLK at 1 to 5 MHz; the card uses no clock of its own | T, J | SKR8.1 5.1.4, p. 28 | "shall support 1 MHz to 5 MHz"; "no "internal clock" shall be used in the UICC" | verified |
+| KR8.7 | I/O is one line with a pull-up at the terminal; both sides leave it H when not sending a 0 | T, J | SKR8.1 5.3.4 note 1, p. 31; 7.2.1.0, p. 39 | "a pull-up resistor is used on the interface device"; "in reception mode (I/O line in state H)" | verified |
+| KR8.8 | Characters 11 etu apart are allowed in a T=1 block (10 etu and a guard time of 1) | T, J timing | SKR8.3 7.3.1.4, p. 77; SKR8.7 table 64, p. 38 | "using CWT=11 etu"; "In protocol T = 1: TDA8029HL/C2 operates at 10.8 ETU" | verified as allowed; that 11 is also the least is `unverified` (ISO text) |
+| KR8.9 | Character waiting time: at most (11 + 2^CWI) etu between leading edges in a block, and a card stays under it | T, J timing | SKR8.1 7.2.3.1.3, p. 42; SKR8.2 6.5.2.3.1.4, p. 76 | "maximum delay between the leading edges of two consecutive characters"; "characters shall be < CWT" | verified |
+| KR8.10 | Block guard time 22 etu, between leading edges of characters in opposite directions | T, J timing | SKR8.1 7.2.3.1.5, p. 43 | "The value of BGT shall be 22 etu"; "BGT < delay < BWT" | verified |
+| KR8.11 | BWT = 11 etu + 2^BWI x 960 x 372 / f, last character received to first character sent | T, J timing | SKR8.4 definitions, p. 7 | "BWT = 11 ETU + (2BWI * 960 * 372/Clock Frequency)" | verified |
+| KR8.12 | A UICC with BWI = 0 and CWI = 0 is one of the source's examples (TB3 = '00') | T, J | SKR8.1 annex D example 3, p. 162 | "Block Waiting Integer=0", "Character Waiting Integer=0" | verified |
+| KR8.13 | IFSC and IFSD are 32 by default; at most 254 bytes in INF; LEN 'FF' is RFU | T, J | SKR8.1 7.2.3.1.1, p. 42; 7.2.3.2.1.3, p. 45 | "default value of the IFSC is 32 bytes"; "the value 'FF' is RFU" | verified |
+| KR8.14 | A block is NAD, PCB, LEN, INF (0 to 254 bytes), EDC (1 byte) | T, J | SKR8.1 table 7.3, p. 43 | "NAD PCB LEN INF EDC", "0 byte to 254 bytes" | verified |
+| KR8.15 | NAD is 00 | T, J | SKR8.1 7.2.3.2.1.1, p. 44 | "Only the default value SAD = DAD = 0 shall be supported" | verified |
+| KR8.16 | The EDC is an LRC: the exclusive-or of all bytes before it | T, J | SKR8.1 7.2.3.1.7, p. 43; checked on SKR8.4 9.5.1, p. 121 | "LRC shall be used (b1 = 0)"; "12 C1 01 FE 2C", "21 E1 01 FE 3F" | verified (the rule from the two printed blocks) |
+| KR8.17 | PCB of an I-block: b8 = 0, b7 = N(S), b6 = M | T, J | SKR8.1 table 7.5, p. 44 | cells "Sequence", "number,", "N(S)" (b7); "Chaining,", "more-data", "bit, M" (b6) | verified |
+| KR8.18 | PCB of an R-block: 100, b5 = N(R), then 0 error free, 1 EDC or parity error, 2 other errors | T, J | SKR8.1 tables 7.6 and 7.7, p. 44 | "'1' EDC and/or parity error", "'2' Other errors" | verified |
+| KR8.19 | PCB of an S-block: 11, b6 = 1 for a response, 0 RESYNCH, 1 IFS, 2 ABORT, 3 WTX | T, J | SKR8.1 tables 7.8 and 7.9, p. 44, 45 | "'0' Resynchronization", "'3' Extension of BWT"; "a request (b6 = 0) or a response (b6 = 1)" | verified |
+| KR8.20 | The terminal sends the first block; then the right to send alternates | T, J | SKR8.1 7.2.3.0, p. 42 | "starts with a block sent by the terminal to the UICC"; "keeps alternating" | verified |
+| KR8.21 | I(N, 1) is acknowledged with R(N(R)), N(R) not N; I(N, 0) with an I-block | T, J | SKR8.1 7.2.3.3, p. 46 | "it should be acknowledged by the receiver R with R(Nr(R))" | verified |
+| KR8.22 | R(N(R)) with N(R) = N(S) of the card's last I-block: the card sends that block again, each time | T, J | SKR8.2 6.5.2.3.4.2.1, p. 81 | "N(R) = N(S) of the last I-block sent by the UICC" | verified |
+| KR8.23 | Asked for an I-block it has not sent, the card sends its last R-block again | T, J | follows from SKR8.1 7.2.3.4.2, p. 47 (the terminal's R-block names the I-block it expects) and KR8.21 | "requests with its N(R) for the expected I-block" | `unverified` as a rule (it is a scenario of ISO/IEC 7816-3) |
+| KR8.24 | An invalid block is answered with R(N(R)), N(R) = the next expected N(S); code 1 for a wrong EDC or parity | T, J errors | SKR8.2 6.5.2.3.2.5, p. 79 | "R(N), where N is the sequence number of the next expected I-block" | verified |
+| KR8.25 | A chaining terminal fills every I-block to IFSC but the last; the card's pieces are at most IFSD | J | SKR8.1 7.2.3.5.1, p. 48 | "shall have LEN = IFSC bytes except for the last" | verified |
+| KR8.26 | LEN above IFSC: R-block with code 2 | T, J errors | SKR8.1 7.2.3.5.1, p. 48 | "bits b1 to b4 in the PCB having a value of 2" | verified |
+| KR8.27 | What an invalid block is: parity, EDC, PCB, LEN, lost synchronisation; the test specification adds NAD and a wrong sequence number | T, J errors | SKR8.1 7.2.3.4.0, p. 46; SKR8.2 6.5.2.3.2.1, p. 77; SKR8.3 7.3.7.4.2 | "parity errors, EDC error, invalid PCB, invalid length"; "PCB with wrong sequence number" | verified (the last is printed for the terminal as receiver) |
+| KR8.28 | S(IFS request) is answered with S(IFS response) and the same INF, also when it comes twice | T, J | SKR8.1 7.2.3.3, p. 46; SKR8.2 p. 81 step 10 | "with an S(IFS response) with the same INF" | verified |
+| KR8.29 | S(ABORT) and S(RESYNCH) requests are answered with responses without INF | T, J | SKR8.2 6.5.2.3.2.4, p. 78 | "a RESYNCH response S-block, which shall not contain an INF field" | verified |
+| KR8.30 | A card that needs more time sends S(WTX request); anything but the S(WTX response) makes it send the request again | T, J | SKR8.1 7.2.3.3, p. 46; 7.2.3.4.2, p. 47 | "is not an S(… response), the S(… request) shall be resent" | verified |
+| KR8.31 | After S(RESYNCH) both sides start again with N(S) = 0 | T, J | SKR8.1 7.2.3.3, p. 46 gives the start value only | "either an I-block with N(S) = 0 or an S-block" | `unverified` for RESYNCH (ISO text) |
+| KR8.32 | T=1 starts after the answer to reset or a PPS exchange | T | SKR8.1 7, p. 37 | "starts after either the answer to reset or a successful PPS exchange" | verified |
+| KR8.33 | A block's chain on the wire: PCB 20, then R 90, then 40 | J self-check | SKR8.6 9.2.4, p. 33 | "NAD 20 LEN A1 A2", "NAD 90 00 EDC", "NAD 40 LEN" | verified |
+| KR8.34 | TS '3B' in direct convention is the line pattern LHHLHHHLLH | J self-check | SKR8.5 27.5.13, p. 733 | "(H) LHHL HHH LLH sets up the direct convention" | verified |
 
 ## Round 2 order 9: `avsbus`
 
@@ -5867,63 +5924,6 @@ Page numbers are those printed on the page. Quotes from tables give the entry wi
 | KR9.48 | The alert is optional for a target | role | SKR9.1, 9, p.32 | "Implementation of this mechanism is not mandatory" | verified |
 | KR9.49 | The three reserved status bits read 000b | registers | SKR9.1, 8.8, p.31 | "Until defined this field should be returned as 000b." | verified |
 | KR9.50 | The lines are plain logic at 0.9 to 3.63 V | levels | SKR9.1, 5.9.2, Table 4, p.19 | "AVS Controller bus voltage 0.9 3.63 V" | verified |
-
-## Round 2 order 8: `iso7816_t1`
-
-"Used at": T = TASK.md, J = the judge. Status `verified` = read in the file named, in this session.
-
-### Sources
-
-| Id | Document | URL | sha256 (first 16) | Fetched |
-|---|---|---|---|---|
-| SKR8.1 | ETSI TS 102 221 V15.0.0 (2018-07), UICC-Terminal interface; Physical and logical characteristics | https://www.etsi.org/deliver/etsi_ts/102200_102299/102221/15.00.00_60/ts_102221v150000p.pdf | bb69a3a259aae3f4 | 2026-12-28 (registered copy, hash checked) |
-| SKR8.2 | ETSI TS 102 230-2 V15.0.0 (2023-04), UICC-Terminal interface; test specification, part 2: UICC features | https://www.etsi.org/deliver/etsi_ts/102200_102299/10223002/15.00.00_60/ts_10223002v150000p.pdf | 15e3c38b50a31d23 | 2026-12-28 |
-| SKR8.3 | ETSI TS 102 230-1 V15.0.0 (2023-08), the same, part 1: terminal features | https://www.etsi.org/deliver/etsi_ts/102200_102299/10223001/15.00.00_60/ts_10223001v150000p.pdf | c9d0c605843cc8d4 | 2026-12-28 |
-| SKR8.4 | USB-IF, Smart Card CCID specification, Rev 1.1 | https://www.usb.org/sites/default/files/DWG_Smart-Card_CCID_Rev110.pdf | bdea660bd0fa36c0 | 2026-12-28 |
-| SKR8.5 | STMicroelectronics RM0091 Rev 10, STM32F0x1/F0x2/F0x8 reference manual (USART, Smartcard mode) | https://www.st.com/resource/en/reference_manual/rm0091-stm32f0x1stm32f0x2stm32f0x8-advanced-armbased-32bit-mcus-stmicroelectronics.pdf | 62e6ccbdcbc1be14 | 2026-12-28 |
-| SKR8.6 | NXP AN10207 Rev 1.1, Smart Card reader application with TDA8029 | https://www.nxp.com/docs/en/application-note/AN10207.pdf | e2f68c48628c8f54 | 2026-12-28 |
-| SKR8.7 | NXP TDA8029 data sheet, Low power single card reader | https://www.nxp.com/docs/en/data-sheet/TDA8029.pdf | 2e64d4d9a26f21f7 | 2026-12-28 |
-
-ISO/IEC 7816-3 itself is sold, not free; it was not fetched. EMV Book 1 is behind a licence and was not fetched either.
-
-### Facts
-
-| Id | Fact | Used at | Source | Quote | Status |
-|---|---|---|---|---|---|
-| KR8.1 | A character is 10 bits: a start bit L, 8 data bits, an even parity bit | T, J decode | SKR8.1 7.2.1.0, p. 39 | "8 bits, which comprise the data byte;" "1 even parity checking bit" | verified |
-| KR8.2 | Every edge of a character lies at (n ± 0.2) etu after the leading edge of its start bit | T, J timing | SKR8.1 7.2.1.0, p. 39 | "to the trailing edge of the nth bit is (n ± 0,2) etu" | verified |
-| KR8.3 | Direct convention: least significant bit first, 1 = state H | T, J decode | SKR8.5 27.5.13, p. 733; SKR8.1 7.2.1.0, p. 39 | "LSB first, logical bit value of 1 corresponds to a H state" | verified |
-| KR8.4 | The default transmission factors are 372 and 1: 1 etu = 372 CLK cycles | T, J | SKR8.1 6.3.2, p. 34; SKR8.6 9.2.8, p. 35 | "in addition to (372,1), the default values"; "an etu of 372 clock cycles" | verified |
-| KR8.5 | Card and terminal also support 512/8 and 512/16: 64 and 32 CLK cycles | T, J | SKR8.1 6.3.2, p. 34; SKR8.6 table 11, p. 35 | "shall at least support (F,D) = (512,8) and (512,16)"; "0x94 64", "0x95* 32" | verified |
-| KR8.6 | The terminal supplies CLK at 1 to 5 MHz; the card uses no clock of its own | T, J | SKR8.1 5.1.4, p. 28 | "shall support 1 MHz to 5 MHz"; "no "internal clock" shall be used in the UICC" | verified |
-| KR8.7 | I/O is one line with a pull-up at the terminal; both sides leave it H when not sending a 0 | T, J | SKR8.1 5.3.4 note 1, p. 31; 7.2.1.0, p. 39 | "a pull-up resistor is used on the interface device"; "in reception mode (I/O line in state H)" | verified |
-| KR8.8 | Characters 11 etu apart are allowed in a T=1 block (10 etu and a guard time of 1) | T, J timing | SKR8.3 7.3.1.4, p. 77; SKR8.7 table 64, p. 38 | "using CWT=11 etu"; "In protocol T = 1: TDA8029HL/C2 operates at 10.8 ETU" | verified as allowed; that 11 is also the least is `unverified` (ISO text) |
-| KR8.9 | Character waiting time: at most (11 + 2^CWI) etu between leading edges in a block, and a card stays under it | T, J timing | SKR8.1 7.2.3.1.3, p. 42; SKR8.2 6.5.2.3.1.4, p. 76 | "maximum delay between the leading edges of two consecutive characters"; "characters shall be < CWT" | verified |
-| KR8.10 | Block guard time 22 etu, between leading edges of characters in opposite directions | T, J timing | SKR8.1 7.2.3.1.5, p. 43 | "The value of BGT shall be 22 etu"; "BGT < delay < BWT" | verified |
-| KR8.11 | BWT = 11 etu + 2^BWI x 960 x 372 / f, last character received to first character sent | T, J timing | SKR8.4 definitions, p. 7 | "BWT = 11 ETU + (2BWI * 960 * 372/Clock Frequency)" | verified |
-| KR8.12 | A UICC with BWI = 0 and CWI = 0 is one of the source's examples (TB3 = '00') | T, J | SKR8.1 annex D example 3, p. 162 | "Block Waiting Integer=0", "Character Waiting Integer=0" | verified |
-| KR8.13 | IFSC and IFSD are 32 by default; at most 254 bytes in INF; LEN 'FF' is RFU | T, J | SKR8.1 7.2.3.1.1, p. 42; 7.2.3.2.1.3, p. 45 | "default value of the IFSC is 32 bytes"; "the value 'FF' is RFU" | verified |
-| KR8.14 | A block is NAD, PCB, LEN, INF (0 to 254 bytes), EDC (1 byte) | T, J | SKR8.1 table 7.3, p. 43 | "NAD PCB LEN INF EDC", "0 byte to 254 bytes" | verified |
-| KR8.15 | NAD is 00 | T, J | SKR8.1 7.2.3.2.1.1, p. 44 | "Only the default value SAD = DAD = 0 shall be supported" | verified |
-| KR8.16 | The EDC is an LRC: the exclusive-or of all bytes before it | T, J | SKR8.1 7.2.3.1.7, p. 43; checked on SKR8.4 9.5.1, p. 121 | "LRC shall be used (b1 = 0)"; "12 C1 01 FE 2C", "21 E1 01 FE 3F" | verified (the rule from the two printed blocks) |
-| KR8.17 | PCB of an I-block: b8 = 0, b7 = N(S), b6 = M | T, J | SKR8.1 table 7.5, p. 44 | cells "Sequence", "number,", "N(S)" (b7); "Chaining,", "more-data", "bit, M" (b6) | verified |
-| KR8.18 | PCB of an R-block: 100, b5 = N(R), then 0 error free, 1 EDC or parity error, 2 other errors | T, J | SKR8.1 tables 7.6 and 7.7, p. 44 | "'1' EDC and/or parity error", "'2' Other errors" | verified |
-| KR8.19 | PCB of an S-block: 11, b6 = 1 for a response, 0 RESYNCH, 1 IFS, 2 ABORT, 3 WTX | T, J | SKR8.1 tables 7.8 and 7.9, p. 44, 45 | "'0' Resynchronization", "'3' Extension of BWT"; "a request (b6 = 0) or a response (b6 = 1)" | verified |
-| KR8.20 | The terminal sends the first block; then the right to send alternates | T, J | SKR8.1 7.2.3.0, p. 42 | "starts with a block sent by the terminal to the UICC"; "keeps alternating" | verified |
-| KR8.21 | I(N, 1) is acknowledged with R(N(R)), N(R) not N; I(N, 0) with an I-block | T, J | SKR8.1 7.2.3.3, p. 46 | "it should be acknowledged by the receiver R with R(Nr(R))" | verified |
-| KR8.22 | R(N(R)) with N(R) = N(S) of the card's last I-block: the card sends that block again, each time | T, J | SKR8.2 6.5.2.3.4.2.1, p. 81 | "N(R) = N(S) of the last I-block sent by the UICC" | verified |
-| KR8.23 | Asked for an I-block it has not sent, the card sends its last R-block again | T, J | follows from SKR8.1 7.2.3.4.2, p. 47 (the terminal's R-block names the I-block it expects) and KR8.21 | "requests with its N(R) for the expected I-block" | `unverified` as a rule (it is a scenario of ISO/IEC 7816-3) |
-| KR8.24 | An invalid block is answered with R(N(R)), N(R) = the next expected N(S); code 1 for a wrong EDC or parity | T, J errors | SKR8.2 6.5.2.3.2.5, p. 79 | "R(N), where N is the sequence number of the next expected I-block" | verified |
-| KR8.25 | A chaining terminal fills every I-block to IFSC but the last; the card's pieces are at most IFSD | J | SKR8.1 7.2.3.5.1, p. 48 | "shall have LEN = IFSC bytes except for the last" | verified |
-| KR8.26 | LEN above IFSC: R-block with code 2 | T, J errors | SKR8.1 7.2.3.5.1, p. 48 | "bits b1 to b4 in the PCB having a value of 2" | verified |
-| KR8.27 | What an invalid block is: parity, EDC, PCB, LEN, lost synchronisation; the test specification adds NAD and a wrong sequence number | T, J errors | SKR8.1 7.2.3.4.0, p. 46; SKR8.2 6.5.2.3.2.1, p. 77; SKR8.3 7.3.7.4.2 | "parity errors, EDC error, invalid PCB, invalid length"; "PCB with wrong sequence number" | verified (the last is printed for the terminal as receiver) |
-| KR8.28 | S(IFS request) is answered with S(IFS response) and the same INF, also when it comes twice | T, J | SKR8.1 7.2.3.3, p. 46; SKR8.2 p. 81 step 10 | "with an S(IFS response) with the same INF" | verified |
-| KR8.29 | S(ABORT) and S(RESYNCH) requests are answered with responses without INF | T, J | SKR8.2 6.5.2.3.2.4, p. 78 | "a RESYNCH response S-block, which shall not contain an INF field" | verified |
-| KR8.30 | A card that needs more time sends S(WTX request); anything but the S(WTX response) makes it send the request again | T, J | SKR8.1 7.2.3.3, p. 46; 7.2.3.4.2, p. 47 | "is not an S(… response), the S(… request) shall be resent" | verified |
-| KR8.31 | After S(RESYNCH) both sides start again with N(S) = 0 | T, J | SKR8.1 7.2.3.3, p. 46 gives the start value only | "either an I-block with N(S) = 0 or an S-block" | `unverified` for RESYNCH (ISO text) |
-| KR8.32 | T=1 starts after the answer to reset or a PPS exchange | T | SKR8.1 7, p. 37 | "starts after either the answer to reset or a successful PPS exchange" | verified |
-| KR8.33 | A block's chain on the wire: PCB 20, then R 90, then 40 | J self-check | SKR8.6 9.2.4, p. 33 | "NAD 20 LEN A1 A2", "NAD 90 00 EDC", "NAD 40 LEN" | verified |
-| KR8.34 | TS '3B' in direct convention is the line pattern LHHLHHHLLH | J self-check | SKR8.5 27.5.13, p. 733 | "(H) LHHL HHH LLH sets up the direct convention" | verified |
 
 ## Round 2 order 10: `iso7816_t0`
 

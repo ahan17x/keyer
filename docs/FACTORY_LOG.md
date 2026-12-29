@@ -2929,3 +2929,24 @@ now says 8 ns on each edge and keeps its own sweep as run.
   through two 100 ohm resistors, not a compliant 10BASE-T signal in level
   or shape; receive on a real port is not shown. The sentence above
   ("No frame has gone into a real Ethernet port") was true until then.
+
+### 2026-12-28, round 2 (branch `round2`): forty new protocols on the frozen chip
+
+- `docs/ROUND2.md` is the record. The pool of 110, the draw's rule, the pass
+  rule and the prediction were pushed before drand round 35213812; nothing
+  was written for any protocol before the draw.
+- Result: 37 of 40 passed on the first blind hand-in as it landed, 39 with
+  two faulty judges corrected (FB-072, FB-075) and the same firmware. One is
+  impossible, `sdi_video`, by rate. Predicted: 27 and 34.
+- No firmware was changed after its first hand-in. `lpc` and `adat` pass in
+  a narrow form only; the page says so and gives the count without them.
+- New: `fw/round2/` (39 programs), `tools/judges_r2/` (39 judges and their
+  task sheets), `tools/round2.py` with its test, `scripts/round2/` (briefs,
+  audit, record), `.github/workflows/round2.yaml`, and 40 sections in
+  `docs/FACTS_PROTOCOLS.md`. `test/test_catalogue_pads.py` changed (FB-074).
+- Nothing under `src/`, `macro/` or `info.yaml`, and neither the instruction
+  set nor `docs/SEMANTICS.md`, was changed.
+- A session ended in the middle with two writers at work. Both were resumed
+  from their transcripts; neither had handed in.
+- Not done here: `docs/HANDOFF.md`, `README.md` and the other pages of master
+  say nothing of round 2. That is for the merge.
