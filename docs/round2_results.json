@@ -460,5 +460,19 @@
   "runs": 25,
   "judge_sha256": "9c68d4884d911040",
   "fw_sha256": "cadf1b8500e9bd44"
+ },
+ {
+  "order": 28,
+  "id": "crsf",
+  "pyid": "crsf",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "254 / 254",
+  "rtl": "pass",
+  "runs": 25,
+  "judge_sha256": "b69790561838d3b9",
+  "fw_sha256": "a96e3faf05522601"
  }
 ]

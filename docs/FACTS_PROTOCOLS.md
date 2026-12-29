@@ -6861,3 +6861,50 @@ fix (the sheet's own choices, marked so in TASK.md): the host's byte format,
 the pins, the indicator delay of 10 us, the report delay of 50 us, the 4 ms
 allowed past 64 ms, the 20 us a line must be low to stop that count, what a
 target does after a reset (it starts as at power on), indicators off at power on.
+
+## Round 2 order 28: `crsf`
+
+### Sources
+
+| Id | Document | URL | sha256 | Fetched |
+|---|---|---|---|---|
+| SKR28.1 | TBS CRSF specification (crsf.md, main branch), Team BlackSheep | https://raw.githubusercontent.com/tbs-fpv/tbs-crsf-spec/main/crsf.md | `58293cefb5584257` | 2026-12-28 |
+| SKR28.2 | TL16C550C Asynchronous Communications Element, SLLS177I, March 2021, Texas Instruments | https://www.ti.com/lit/ds/symlink/tl16c550c.pdf | `3ef2d68733a8599c` | 2026-12-28 |
+| SKR28.3 | KeyStone Architecture UART User Guide, SPRUGP1, November 2010, Texas Instruments | https://www.ti.com/lit/ug/sprugp1/sprugp1.pdf | `263c16b488911a35` | 2026-12-28 |
+
+### Facts
+
+| Id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| KR28.1 | The dual-wire link runs at 416666 baud, 8N1, by default (other rates only by negotiation) | rate | SKR28.1, Dual-Wire Full-Duplex UART | "The UART runs by default at **416666 baud 8N1 at 3.0 to 3.3V level**" | verified |
+| KR28.2 | That link is not inverted | polarity | SKR28.1, same | "Only non-inverted (regular) UART is supported in this configuration." | verified |
+| KR28.3 | It joins two devices on the aircraft, each with its own transmit line | role | SKR28.1, same | "Two devices are connected by regular UART connection." | verified |
+| KR28.4 | A frame is sync, length, type, payload, CRC, at most 64 bytes | framing | SKR28.1, Structure | "not longer than **64 bytes** (including the Sync and CRC bytes)" | verified |
+| KR28.5 | The sync byte is 0xC8, 0x00 or a device address; a receiver takes any of them | receiver | SKR28.1, Frame Details | "might be one of (so, receiving device should expect any of)" | verified |
+| KR28.6 | The length counts type to CRC, 2 to 62; any other value: frame discarded | receiver, errors | SKR28.1, Frame Details | "If this uint8 value is out of valid range the frame must be discarded." | verified |
+| KR28.7 | Fields of several bytes go most significant byte first | 0x29 | SKR28.1, Frame Details | "**Endianness:** Big endian (MSB)" | verified |
+| KR28.8 | A frame longer than its type needs is valid; extra fields are ignored | requests | SKR28.1, Frame Details | "Frame receiver should just ignore extra fields." | verified |
+| KR28.9 | CRC-8 with polynomial 0xD5, start 0, most significant bit first, over type and payload | CRC | SKR28.1, CRC (table `crc8tab`, first row 00 D5 7F AA ...; code) | "doesn't include sync byte and frame length" | verified; the 256 entries recomputed from the polynomial |
+| KR28.10 | Device addresses: 00 0E 10 12 13 14 80 90-97 C0 C2 C4 C8 CC CE EA-EE; 20-7F dynamic; 8A B0 B2 CA F0 F2 reserved | sync bytes, own address | SKR28.1, Device Addresses | "**0xC8** Flight controller" | verified |
+| KR28.11 | Types 0x28 and up carry destination and origin after the type | requests | SKR28.1, Extended Frame Types | "have extended header (with destination and origin)" | verified |
+| KR28.12 | A device answers 0x28, sent to it or to 0x00, with 0x29; 0x28 has no payload | ping | SKR28.1, 0x28 Parameter Ping Devices | "they will answer with the [Parameter device information frame]" | verified |
+| KR28.13 | A command frame (0x32) has a second CRC-8, polynomial 0xBA | self-check only | SKR28.1, 0x32 Direct Commands (table, first row 00 BA CE 74 ...) | "8 bit CRC POLYNOM = 0xBA" | verified; the 256 entries recomputed |
+| KR28.14 | Two whole example frames | self-check, TASK.md | SKR28.1, 0x32.0x13 RC Over WiFi | "0xC8 0x07 0x32 0xEE 0x13 0x13 0x01 0x66 0x06" | verified; both CRCs of both frames recomputed |
+| KR28.15 | 0x29 payload: name with a null, serial number, hardware id, firmware id (4 bytes each), number of parameters, version | ping | SKR28.1, 0x29 Parameter Device Information | "char[] Device_name; // Null-terminated string" | verified |
+| KR28.16 | Parameter 0 is the root folder, type 0x0B, name "ROOT" | read | SKR28.1, 0x2B Parameter Settings (Entry) | "payload `Name` is \"ROOT\" (0x52 0x4F 0x4F 0x54 0x00)" | verified |
+| KR28.17 | 0x2B: destination, origin, parameter number, chunks remaining, data; its sync byte is 0xC8 | read | SKR28.1, 0x2B Parameter Settings (Entry) | "uint8_t Sync_byte; // 0xc8" | verified |
+| KR28.18 | A text selection (0x09): parent, type, name, options, value, min, max, default, unit | read | SKR28.1, TEXT_SELECTION | "semicolon-delimited list of values" | verified |
+| KR28.19 | A folder: parent, type, name, list of children, 0xFF | read | SKR28.1, FOLDER | "with 0xFF entry to mark the list end" | verified |
+| KR28.20 | A read of a parameter number out of range is answered with type 127 | read | SKR28.1, OUT_OF_RANGE | "sent if a parameter number out of the device parameter range will be requested" | verified |
+| KR28.21 | 0x2C holds the parameter number and the chunk number; an entry that fits is answered with chunks remaining 0 | read | SKR28.1, 0x2C; Chunks | "Chunk number to request, starts with 0" | verified |
+| KR28.22 | A write 0x2D must be answered; for a text selection with 0x2D, the same number and the new value (1 byte) | write | SKR28.1, 0x2D Parameter value (write) | "The destination node **must** answer to confirm the write" | verified |
+| KR28.23 | The number of parameters counts from 1 to the last | 0x29 | SKR28.1, 0x2B (note on parameter 0) | "start to request parameters from number 1 up to the last one" | verified |
+| KR28.24 | 0x16 carries 16 channels in 22 bytes | RTL case | SKR28.1, 0x16 RC Channels Packed Payload | "16 channels packed into 22 bytes." | verified |
+| KR28.25 | A UART sends the least significant bit first | line | SKR28.2, page 23, note 1 | "It is the first bit serially transmitted or received." | verified |
+| KR28.26 | The idle line is high | line | SKR28.2, page 5, SOUT | "SOUT is set to the marking (high) level" | verified |
+| KR28.27 | The stop bit is a 1 (so the start bit is the fall from it) | line | SKR28.2, page 28, line status register bit 3 | "valid (set) stop bit" | verified |
+| KR28.28 | A character is start, 8 data bits, stop: 10 bits | line | SKR28.2, page 1 | "start bit, 8 data bits, stop bit" | verified |
+| KR28.29 | A UART receiver samples near the middle of the bit | the judge's decoder | SKR28.3, page 14 | "the bit is sampled in the 8th BCLK cycle for 16× over sampling" | verified |
+| KR28.30 | Destination and origin of an answer are the request's, swapped | replies | SKR28.1, 0x7A/0x7B, for MSP only | "must be the same as in request but swapped" | unverified for 0x29, 0x2B, 0x2D: inferred |
+| KR28.31 | The fields after type 127 in an out-of-range entry: none | read | none: the source gives no layout | | unverified: the sheet's choice |
+| KR28.32 | Limits for edges, idle time inside a frame, start of a reply, recovery after a damaged frame | timing | none: the source gives no number | | unverified: the sheet's choice |
