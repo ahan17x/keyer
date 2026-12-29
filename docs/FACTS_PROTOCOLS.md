@@ -7334,3 +7334,41 @@ The PDFs of SKR36.1 and SKR36.2 are scans; the quotes were read from page images
 | KR36.32 | No Data Mark soon after the ID: the record is not found | missing block | SKR36.3 p. 10 | "must be found within 28 bytes" | verified |
 | KR36.33 | (F8)* marks a data field that is read by the labelling standard; with first character D its EDC is correct | marks | SKR36.1 6.3.4.2.4.1, 6.3.4.2.4.3, p. 24 | "If the 1st character is CAPITAL LETTER D, then the EDC shall be correct" | verified |
 | KR36.34 | The 26 sector numbers may follow each other in 13 orders | sector order | SKR36.1 6.3.4.2.2.3, p. 22 | "can be numbered in one of the following 13 different sequences" | verified |
+
+## Round 2 order 37: `ltc`
+
+### Sources
+
+| id | document | URL | sha256 prefix | fetched |
+|---|---|---|---|---|
+| SKR37.1 | EBU Tech 3097-E, EBU Time-and-control code for television tape-recordings, 3rd edition, April 1982 (part A: LTC) | https://tech.ebu.ch/docs/tech/tech3097.pdf | `b8623f9a97086004` | 2026-12-28 |
+| SKR37.2 | Rec. ITU-R BR.780-2 (2005), Time and control code standards, for production applications | https://www.itu.int/dms_pubrec/itu-r/rec/br/R-REC-BR.780-2-200504-W!!PDF-E.pdf | `2d9da448b280e38c` | 2026-12-28 |
+| SKR37.3 | EBU Technical Standard N12-1999, Time-and-control codes for television recording | https://tech.ebu.ch/docs/n/n012.pdf | `bc49adc1cbc6c68f` | 2026-12-28 |
+
+SKR37.1 is the registered source; the other two confirm it (SKR37.1's text layer garbles a few symbols)
+and SKR37.2 adds a whole drawn code word. N12 names IEC 461 as the official standard; it is sold, not fetched.
+
+### Facts
+
+| id | fact | used at | source | quote | status |
+|---|---|---|---|---|---|
+| KR37.1 | Bi-phase mark: a transition at the start of every bit cell; a 1 has a second one in the middle, a 0 has none | encoder, decoder | SKR37.1 A 2.1, p. 5 | "a transition occurs at the beginning of every clock period" | verified |
+| KR37.2 | Figure 1 draws 1 0 1 1 0 1 1 0: half-cell levels HL HH LH LH LL HL HL HH | self-check vector | SKR37.1 fig. 1, p. 5 (read off the drawing) | "Fig. 1.- Modulation system" | verified |
+| KR37.3 | 80 bits a picture, 2000 bit/s at nominal speed | rate | SKR37.1 A 2.2, p. 5 | "80 bits per picture, i.e. 2000 bit/s" | verified |
+| KR37.4 | A word is 80 bits, numbered 0 to 79, sent from bit 0; the bits are evenly spaced and a word lasts one picture (40 ms) | framing, word length | SKR37.1 A 3.2, 5.3, pp. 6, 11; SKR37.2 fig. 3b | "code word duration shall coincide with the period of one television picture" | verified |
+| KR37.5 | Time address, BCD, lower-numbered bit = lower weight: pictures 0-3, 8-9; seconds 16-19, 24-26; minutes 32-35, 40-42; hours 48-51, 56-57 | time bits | SKR37.1 A 3.3, 4.2, fig. 2, pp. 6-8 | "four-bit BCD arranged 1, 2, 4, 8" (printed for bits 16-19) | verified |
+| KR37.6 | Bit 11 is the colour-lock flag; bits 27 and 43 the binary group flags: 0 0 = no character set, 1 0 = 8-bit characters; bit 43 = 1 is not to be used | flags | SKR37.1 A 4.3, 4.4, pp. 8-10 | "The unassigned states of the truth-table cannot be used" | verified |
+| KR37.7 | Binary groups 1 to 8 (user data) are bits 4-7, 12-15, 20-23, 28-31, 36-39, 44-47, 52-55, 60-63 and may hold anything | user data | SKR37.1 A 3.3, 4.3, pp. 6, 8 | "may be assigned in any way without restrictions" | verified |
+| KR37.8 | Sync word: bits 64-65 = 0, 66-77 = 1, 78 = 0, 79 = 1; no valid data can make the same pattern | framing | SKR37.1 A 3.3, p. 6; SKR37.2 6.6 and table 5 | "66 - 77 : fixed one" | verified |
+| KR37.9 | Bit 59 is 1 when bits 0-63 without bit 59 hold an odd number of zeros, else 0; every word then has an even number of zeros and starts in the same direction | bit 59, status byte | SKR37.1 A 4.5, p. 10; SKR37.2 6.7 | "every 80-bit word will contain an even number of logic zeros" | verified |
+| KR37.10 | Bits 10 and 58 are zero | flags | SKR37.1 A 4.6, p. 10 | "shall be zeros until specified by the EBU" | verified |
+| KR37.11 | Pictures count 0 to 24, on a 24-hour clock from 00:00:00 to 23:59:59 | counting | SKR37.2 2.1, p. 4; SKR37.1 A 4.2 | "The frames shall be numbered successively 0 through 24." | verified |
+| KR37.12 | Clock period 500 us nominal; the middle transition 250 us after its start | timing | SKR37.1 A 6 and fig. 5, p. 13; SKR37.2 fig. 2 | "25 fps 250.0 µs 500.0 µs" (SKR37.2) | verified |
+| KR37.13 | Largest timing error of any clock period 2.5 us either way | timing | SKR37.1 A 6, p. 13 (unit garbled in the text; fig. 5 draws 5 us bands) | "Maximum timing error of any clock period" | verified |
+| KR37.14 | Largest timing error of the "one" transition 2.5 us either way | timing | SKR37.1 A 6, p. 13; SKR37.2 6.14.3 (0.5% of a period) | "Maximum timing error of \"one\" transition" | verified |
+| KR37.15 | The code can be read in either polarity | reader | SKR37.2 6.8, p. 10 | "is amplitude and polarity insensitive" | verified |
+| KR37.16 | An 8-bit character fills a pair of binary groups: the odd group holds b1-b4, the even one b5-b8, the lowest-numbered bit of a group being its lowest | user byte layout | SKR37.1 fig. 3, p. 9; SKR37.2 6.5 | "lowest numbered bit of each group corresponds to the least significant bit" | verified |
+| KR37.17 | The analogue signal: rise and fall 40 to 65 us, sine-squared edges; 0.5 to 4.5 V peak to peak | electrical note | SKR37.1 A 6; SKR37.3 app. 2, 4 | "internally adjustable between 0.5 and 4.5 Vp-p" | verified |
+| KR37.18 | A whole 25-frame word is drawn: 23:59:59, picture 29, bit 27 = 1, groups 9 E 1 C 2 E 7 8, bit 59 = 0, 36 zeros. The bits were read off the drawn edges (page 13 at 520 dpi); "29" is the 30-frame figure's number, outside KR37.11 | self-check vector, reader test | SKR37.2 fig. 3b, p. 13 | "25-frame linear time code example" | verified (measured on the drawing) |
+| KR37.19 | A word starts at the first line of its picture, -32 to +160 us | left out (report.md) | SKR37.2 6.12.1; SKR37.1 A 5.3 | "The tolerance is –32/+160 µs (see Fig. 3b)." | verified |
+| KR37.20 | A tape may be read at other speeds and backwards | left out (report.md) | SKR37.2 6.6, p. 8; SKR37.3 app. 2, 2.1 | "allowing detection in either direction" | verified |

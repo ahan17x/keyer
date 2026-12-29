@@ -627,5 +627,19 @@
   "runs": 55,
   "judge_sha256": "5238f0785c8f3422",
   "fw_sha256": "3deb278c72ec9642"
+ },
+ {
+  "order": 37,
+  "id": "ltc",
+  "pyid": "ltc",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "211 / 211",
+  "rtl": "pass",
+  "runs": 67,
+  "judge_sha256": "2c49dd64ffe32f13",
+  "fw_sha256": "29aa3266a618825f"
  }
 ]
