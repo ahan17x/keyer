@@ -7465,3 +7465,47 @@ certified transceivers' data sheets.
 | KR39.23 | Delay between devices at most 10 us | offsets of the other devices, margin of the acknowledgement | SKR39.2 p. 26 | "transmission delay must not exceed 10" | sourced; its use as the margin of the acknowledgement is the judge's |
 | KR39.24 | Margins of 3 us on pulse width, bit places and starts | TASK.md limits | none | none: the standard's own tolerances were not available | unverified, the judge's choice |
 | KR39.25 | Upper limits for the start of a telegram: 1 bit after the idle time, 2 bits after the request or from reset | TASK.md limits | none | none: follows from KR39.13, whose 3-bit step has a meaning only if starts are closer than that | unverified, the judge's choice |
+
+## Round 2 order 40: `adat`
+
+### Sources
+
+| Id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SKR40.1 | US 5,297,181, Method and apparatus for providing a digital audio interface protocol, Alesis, filed 1992-01-17, issued 1994-03-22 (text at Google Patents) | https://patents.google.com/patent/US5297181A/en | `bde20eebf59a4eb4` | 2026-12-28 (registered copy `sources/B/adat.html`) |
+| SKR40.2 | XMOS lib_adat, receiver generator `__generator_rx/adat.c`, branch develop (head 9765356bfa03) | https://raw.githubusercontent.com/xmos/lib_adat/develop/__generator_rx/adat.c | `cdcb947d421fb626` | 2026-12-28 |
+| SKR40.3 | XMOS lib_adat, transmitter tables `lib_adat/src/adat_lookups.xc`, same branch | https://raw.githubusercontent.com/xmos/lib_adat/develop/lib_adat/src/adat_lookups.xc | `44234b22ba8c307e` | 2026-12-28 |
+| SKR40.4 | XMOS lib_adat, receiver interface `lib_adat/api/adat_rx.h`, same branch | https://raw.githubusercontent.com/xmos/lib_adat/develop/lib_adat/api/adat_rx.h | `746933874d39ee3b` | 2026-12-28 |
+
+Tried and not used: the Alesis / Wavefront AL1402 data sheet (its maker's
+site no longer resolves, the mirrors answered 403 or a web page in place of
+the PDF, the Internet Archive was offline); EP 0 621 994 B1 (`35fc1f8c7d7a8c4f`,
+the same description) and Wavefront AN3101-09 and -10 (S/Mux) say nothing
+of the bit order.
+
+### Facts
+
+| Id | Fact | Used at | Source, section | Quote | Status |
+|---|---|---|---|---|---|
+| KR40.1 | NRZI: a channel bit 1 is a change of level, a 0 is none; the level itself carries nothing | TASK line, judge `frame_bits`, `read_wire` | SKR40.1, Detailed description | "A logical level transition is interpreted as a bit value of one" | verified |
+| KR40.2 | A frame is 256 channel bits, one frame a sample period | TASK frame, `FRAME` | SKR40.1, FIG. 1 text | "The frame 101 is comprised of 256 bits of digital information." | verified |
+| KR40.3 | Bits 0, 5, 10, ... 245 are 1 (clocking bits) | TASK frame, `frame_bits` | SKR40.1, FIG. 1 text | "The first bit (bit 0) and every fifth bit thereafter is a logical one." | verified |
+| KR40.4 | Bits 1 to 4 are the four user bits | TASK frame | SKR40.1, FIG. 1 text | "Between bit 0 and bit 5 are four user bits 103" | verified |
+| KR40.5 | The four bits after each clocking bit from bit 5 on are data: 8 channels, 0 to 7, of 24 bits (channel c from bit 5 + 30 c, computed) | TASK frame | SKR40.1, FIG. 1 text | "represent 8 channels of information (channels 0 through 7), with 24 bit quantization" | verified |
+| KR40.6 | Bits 246 to 255 are ten 0s, the sync pattern; bit 0 of the next frame ends it | TASK sync, `frame_bits` | SKR40.1, FIG. 1 text | "Bits 246 to 255, the last 10 bits of data frame 101" | verified |
+| KR40.7 | Frames follow each other with no gap | TASK, `build` | SKR40.1, Detailed description | "audio data is sent continuously, without pauses or gaps" | verified |
+| KR40.8 | The optical parts have logic-level inputs and outputs: high = light | TASK pins (the transceiver is outside) | SKR40.1, Background art | "provides a logical high output when sufficient light is received" | verified |
+| KR40.9 | Any sampling frequency may be used; the three standard ones are 32, 44.1 and 48 kHz | report, rate choice | SKR40.1, Detailed description | "can be used with any sampling frequency, including the three sampling frequencies recommended" | verified |
+| KR40.10 | The preferred receiver covers 32 to 64 kHz: 32 kHz is its lowest rate and the lowest standard rate | `FS`, TASK rate | SKR40.1, Detailed description | "at sample rates ranging from 32 kHz to 64 kHz" | verified |
+| KR40.11 | The channel clock is 256 times that: 8.192 MHz at 32 kHz | `BIT_HZ`, TASK rate | SKR40.1, Detailed description | "channel clock frequencies of 8.192 MHz to 16.384 MHz" | verified |
+| KR40.12 | At 48 kHz the channel clock is 12.288 MHz; all ones is then a 6.144 MHz square wave (half the clock) | self-check vectors, report | SKR40.1, Detailed description | "48K samples per second produces a transmit clock of 12.288 MHz" | verified |
+| KR40.13 | A receiver takes the clock for right while a sync comes 255 to 257 clocks after the last one, and only then goes on | TASK "good frame", `read_wire` | SKR40.1, Summary | "If between 255 and 257 clocks per sync word are counted" | verified |
+| KR40.14 | A frame begins at the first transition after at least 8 zeros | TASK "sync end", `read_wire` | SKR40.1, stage 2 | "when the first transition is received after a run of at least 8 zeros" | verified |
+| KR40.15 | A frame has at least 50 and at most 246 ones | self-check vectors, `wire_faults` | SKR40.1, stage 1 | "maximum number of ones in any one frame is 246 and the minimum" | verified |
+| KR40.16 | The receiver marks data as reliable only within those limits, which is why frames after a wrong distance are not delivered | TASK "good frame" | SKR40.1, stage 3 | "the system is very likely phase locked, and the data is reliable" | verified |
+| KR40.17 | Within every group of four the first bit on the line is the highest, user bits too; a sample's first group is its highest | TASK bit order, `frame_bits`, `LOOKUP_NRTZ` | SKR40.2, `lookupNRTZ`, `data = (data \| nibble) << 4` | "unsigned int lookupNRTZ[32] = {0, 8, 12, 4, 6, 14, 10, 2" | verified in SKR40.2 and .3; the patent does not give the bit order |
+| KR40.18 | The transmitter's table: a byte's line levels, high nibble first, bit 3 first, a 1 after each nibble | `LOOKUP20` self-check | SKR40.3, comment above `lookup20` | "for (bit = 3; bit >= 0; bit--)" | verified |
+| KR40.19 | Data has at most 4 zeros in a row, so edges are at most 5 bit times apart outside the sync | TASK sync | SKR40.1, Detailed description | "In the preferred embodiment of the present invention, the run length is 4." | verified |
+| KR40.20 | The user bits and the 24-bit samples of a frame are what a receiver hands on | TASK output | SKR40.4, `adatReceiver48000` | "a 24-bit sample value" | verified |
+| KR40.21 | A sampling clock's error of 100 ppm | TASK tolerance, `PPM` | none | - | unverified: the source gives no tolerance; the judge's choice |
+| KR40.22 | Data and clock may move by less than half a clock period | report (margins) | SKR40.1, Detailed description | "The maximum allowable jitter can be no greater than 1/2 a clock period" | verified |

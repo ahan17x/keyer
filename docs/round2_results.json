@@ -669,5 +669,20 @@
   "runs": 93,
   "judge_sha256": "6291024e1ce91e56",
   "fw_sha256": "f01acbbff7e7c0e7"
+ },
+ {
+  "order": 40,
+  "id": "adat",
+  "pyid": "adat",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "199 / 199",
+  "rtl": "pass",
+  "runs": 54,
+  "judge_sha256": "737d4bacd6d722d3",
+  "fw_sha256": "83c949e5b453775f",
+  "note": "receiver, one channel, 32 kHz only"
  }
 ]
