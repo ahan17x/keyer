@@ -7128,3 +7128,57 @@ is this file's wording. "p." is the page of the PDF file.
 The sheet's own figures, from no source: 5 us edge error of the incoming
 signal, 0.5 us (3 cycles) edge tolerance of TXD, 2 ms for a record, the guard
 times of 0.5, 1 and 1.5 ms, and the record format of the outbox.
+
+## Round 2 order 33: `directnet`
+
+"p. 6-12 (PDF 94)" is the page printed in the manual and the page of the PDF file.
+Status: `sourced` (the quote says it), `derived` (follows from quoted rows, how is
+said), `unverified` (no primary source found; TASK.md says "this sheet's").
+
+### Sources
+
+| Id | Document | URL | sha256 prefix | Fetched |
+|---|---|---|---|---|
+| SKR33.1 | AutomationDirect, *DirectNET Manual* DA-DNET-M, 1st Edition Rev. A, June 1998 (208 PDF pages) | https://cdn.automationdirect.com/static/manuals/dadnet/dadnet.pdf | `e760a98bedecfbe9` | 2026-12-28 (registered copy, `sources/A/directnet.pdf`) |
+| SKR33.2 | Atmel, *ATmega328P Automotive data sheet* 7810D-AVR-01/15 (the asynchronous character and its parity bit, which SKR33.1 leaves to the reader) | https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf | `fb84858d0b12c695` | 2026-12-28 |
+| SKR33.3 | Raspberry Pi, *RP2040 Datasheet* (the same, a second maker) | https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf | `32288d6569556cc8` | 2026-12-28 |
+
+Tried and not used: TI's PC16550D data sheet (the address answers with a "404" page).
+
+### Facts
+
+| Id | Fact | Used at | Source, section, page | Quote | Status |
+|---|---|---|---|---|---|
+| KR33.1 | Eight rates, 300 bit/s to 38.4 kbit/s; the PLCs' built-in ports go to 19200 | rate 19200 | SKR33.1 p. 4-2 (PDF 60) "Baud Rate"; table p. 4-4 (PDF 62) | "the built-in PLC ports are limited to 19.2K baud"; table row "19200 ON ON ON" | sourced |
+| KR33.2 | A character with odd parity has 11 bits: start, 8 data, parity, stop. The other choice is no parity, 10 bits | character format | SKR33.1 p. 4-2 (PDF 60) "Parity" | "Odd parity uses eleven bits total (1 start bit, 8 data bits, 1 stop bit" | sourced |
+| KR33.3 | The line idles high, the start bit is low, data goes least significant bit first, then parity, then a high stop bit | bit order, levels | SKR33.2 section 19.4, p. 147; SKR33.3 section 4.2.2.6, PDF 408 | "A frame starts with the start bit followed by the least significant data bit."; "An IDLE line must be high." | sourced (for a UART; SKR33.1 does not say it) |
+| KR33.4 | Odd parity: data and parity bit together hold an odd number of ones | parity bit | SKR33.2 section 19.4.1, p. 148; SKR33.3 PDF 419 | "If odd parity is used, the result of the exclusive or is inverted."; "odd number of 1s in the data and parity bits" | sourced |
+| KR33.5 | Read: ENQ; ACK; header; ACK and data; ACK; ... ; slave's EOT; master's EOT. Write: ENQ; ACK; header; ACK; data; ACK; ... ; master's EOT | order of messages | SKR33.1 p. 6-7 and 6-9 (PDF 89, 91), diagrams | "Acknowledge and Respond with Data"; "Finished – All Data Sent" | sourced |
+| KR33.6 | Codes: ENQ 05, ACK 06, NAK 15, SOH 01, ETB 17, STX 02, ETX 03, EOT 04 | all messages | SKR33.1 p. 6-8 (PDF 90), table | "NAK 15 Negative Acknowledge"; "ETB 17 End of Transmission Block" | sourced |
+| KR33.7 | The enquiry is three characters: 4E, station address + 20, 05 | enquiry | SKR33.1 p. 6-10 (PDF 92) | "which is the station address plus HEX 20"; example "4E 22 05" | sourced |
+| KR33.8 | The answer to the enquiry has the same first two characters, then 06 or 15. The later ACKs, NAKs and EOTs are one character | answers | SKR33.1 p. 6-11 (PDF 93); p. 6-9 diagram; p. 6-18 (PDF 100): "06" under each later ACK | "The first two characters are the same as the Enquiry sequence." | sourced (6-11 speaks of three characters for every acknowledge; the diagrams 6-9 and 6-18 and the BASIC program p. C-11, `MID$(HEADERRESP$,1,1)=ACK$`, show one after the enquiry) |
+| KR33.9 | The slave answers an enquiry only after a silence of two character times; another character in that time cancels it | enquiry, delay | SKR33.1 p. 6-11 (PDF 93) "Delayed Response to an Enquiry" | "The slave ignores the enquiry if another character is received before the timeout period" | sourced |
+| KR33.10 | Two characters are 22 bit times, 1.146 ms at 19200 | enquiry, delay | KR33.2 and SKR33.1 p. 6-11 | "preset to the amount of time to transmit 2 characters" | derived: 2 x 11 / 19200 |
+| KR33.11 | Header, HEX mode, 17 bytes: 01; target address (2); 30 or 38; data type; address MSB (2), LSB (2); complete blocks (2); bytes in last block (2); master (2); 17; LRC. The target is the plain address in HEX ASCII, without the 20 offset | header | SKR33.1 p. 6-12, 6-13 (PDF 94, 95) | "The header is a 17-byte (18-byte for ASCII transmissions) message"; "This is not the offset slave station address" | sourced |
+| KR33.12 | Byte 4: 30 is read, 38 is write | header | SKR33.1 p. 6-13 (PDF 95) | "ASCII 30 is read, HEX ASCII 38 is write." | sourced |
+| KR33.13 | Complete blocks and bytes in the last block are each 00 to FF in HEX ASCII; a complete block is 256 bytes; the digits above 9 are 41 to 46 | header, sizes | SKR33.1 p. 6-13 (PDF 95); digit table p. 6-12 | "DirectNET can transfer 256 bytes in a single data block."; "The valid range is 00 – FF HEX" | sourced |
+| KR33.14 | Master station: 30 30 or 30 31 | header | SKR33.1 p. 6-13 (PDF 95) | "this field is always HEX ASCII 3030 or 3031" | sourced |
+| KR33.15 | Header LRC: exclusive OR of bytes 2 to 15 | LRC | SKR33.1 p. 6-13 (PDF 95), 6-16 (PDF 98) | "end of transmission (ETB) bytes (bytes 2 – 15)" | sourced |
+| KR33.16 | Worked header: 01 30 34 30 31 34 31 30 31 30 31 39 30 30 31 17, LRC 08 | example | SKR33.1 p. 6-12, 6-16 (PDF 94, 98) | "From the table the checksum value is decimal 8."; "In HEX mode, this would be HEX 08" | sourced |
+| KR33.17 | Data block: 02, up to 256 bytes, 17 or 03, LRC. Every block but the last ends with 17, the last with 03. The LRC is the exclusive OR of the data bytes only | data blocks | SKR33.1 p. 6-15 (PDF 97) | "The last block always ends with End of Text (ETX)."; "up to 256 Data Bytes" | sourced |
+| KR33.18 | With 00 bytes in the last block, the last complete block is the last block and ends with 03 | block sizes | KR33.13, KR33.17 | "all but the last block will terminate with the End of Block (ETB) code" | derived: the rule names the last block, not the partial one; the manual prints no such case |
+| KR33.19 | Worked data LRC: 21 32 03 51 gives 41; in ASCII mode 32 31 33 32 30 33 35 31 gives 05 | example | SKR33.1 p. 6-17 (PDF 99) | "0100 0001 = 41 LCR"; "0000 0101 = 05 = 3035 HEX ASCII" | sourced |
+| KR33.20 | Time-outs: a slave that does not get the complete communication sends EOT; the master sends EOT back; then a new enquiry. ACK to header: 800 ms at most. Header to answer 2000 ms, enquiry to answer 800 ms, data 20000 ms | time-out | SKR33.1 p. 6-19, 6-20 (PDF 101, 102), tables "DL405", "DL205", "DL305" | "slave station will send an EOT to signal"; "Master receives ACK → sends Header 800" | sourced (the maximum; the least wait of 600 ms is `unverified`, this sheet's) |
+| KR33.21 | The master leaves the slave 1 ms before each of its messages | master's pauses | SKR33.1 p. 6-20 (PDF 102) "Delays" | "ACK of data packets, headers 1"; "All other ACKs, headers, EOTs 1" (ms) | sourced |
+| KR33.22 | NAK when something is wrong in a header or data block: LRC, an invalid address, byte count | NAK | SKR33.1 p. 6-11 (PDF 93) | "This could be incorrect byte boundaries, an invalid address, etc." | sourced |
+| KR33.23 | Parity, framing and end character errors in a data block are errors of the transfer | NAK | SKR33.1 p. D-6 (PDF 165) code 14; p. 6-20 | "invalid STX, ETC, LRC, or ETB is received; a parity, framing, or overrun error"; "(which causes a NAK response)" | sourced |
+| KR33.24 | A wrong unit number, function or format in the header is an error | NAK | SKR33.1 p. D-6 (PDF 165) codes 0F, 1E | "The header unit number is incorrect. An invalid function was requested." | sourced (that the answer is NAK: KR33.22) |
+| KR33.25 | After a NAK the sender sends the header or block again, at most three times, or ends with EOT. A slave whose data is refused sends the data again | repeats | SKR33.1 p. 6-20 (PDF 102) | "send a NAK which will signal the slave to re-transmit the data"; "either re-transmit a maximum of three times" | sourced |
+| KR33.26 | A repeated data block comes without a new ACK before it | repeats | SKR33.1 p. C-11 (PDF 155), lines 560 to 630: after `PRINT #1,NAK$` the program goes back to `INPUT #1,DAT$` | "600 PRINT #1,NAK$;" "630 GOTO 570" | sourced (program) |
+| KR33.27 | Slave addresses are 1 to 90 | addresses | SKR33.1 p. 4-2 (PDF 60) | "the slave stations can use addresses1 – 90 and not address 0" | sourced |
+| KR33.28 | A request may move up to 65,791 bytes | sizes | SKR33.1 p. 6-4 (PDF 86) | "DirectNET can transfer a maximum of 65,791 bytes" | sourced |
+| KR33.29 | HEX mode sends each byte as it is; ASCII mode as two characters. A network uses one of them | HEX mode | SKR33.1 p. 4-2 (PDF 60), 6-4 (PDF 86) | "If you want the fastest communication possible, use HEX mode." | sourced |
+| KR33.30 | A slave with all DirectLOGIC equipment answers with no extra delay | answer times | SKR33.1 p. 4-2 (PDF 60) "Response Delay" | "a response delay is not required and you should set the time to 0" | sourced |
+| KR33.31 | The lines are RS232C or RS422 | transceiver | SKR33.1 p. 3-8 (PDF 36) | "DirectNET supports both RS232C or RS422 communication." | sourced |
+| KR33.32 | A receiver of 8 data bits and parity stands a rate error of about 1.5% | the master's 1%, the 6% edge limit | SKR33.2 table 19-2, p. 157 | row "9 95.81 104.14 +4.14/–4.19 ±1.5" | sourced for that UART; SKR33.1 gives no tolerance, so the sheet's numbers are `unverified` |
+| KR33.33 | Limits with no source: answers within 3 ms, idle of at most one character time inside a slave's message, an enquiry with a parity error is not answered | TASK.md "Times", "Enquiry" | none found | - | unverified (this sheet's choice; the source allows more time, KR33.20) |

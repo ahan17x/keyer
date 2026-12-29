@@ -539,5 +539,19 @@
   "runs": 68,
   "judge_sha256": "2f6418ce76092eb3",
   "fw_sha256": "18f30009b6b6a17f"
+ },
+ {
+  "order": 33,
+  "id": "directnet",
+  "pyid": "directnet",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "212 / 212",
+  "rtl": "pass",
+  "runs": 32,
+  "judge_sha256": "fc2ac7678fbbb6f4",
+  "fw_sha256": "5a4c20f90e89b916"
  }
 ]
