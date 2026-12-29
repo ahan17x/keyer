@@ -2429,6 +2429,21 @@ changes when its kept recording is judged again (the worklog of
   it. A judge used again with other data needs a limit counted from the rule.
 - **Now covered by:** this entry.
 
+### FB-077 2026-12-28 round 2, `directnet`'s task sheet: a byte limit that does not fit its own fields
+
+- **Symptom:** the sheet says a request can ask for up to 65,791 bytes "(FF
+  blocks and FF bytes)". 255 blocks of 256 and 255 more are 65,535. The
+  commit that sealed the sheet (9dd5df5e) says the byte limit was recomputed
+  and right. It was recomputed, and it did not agree; that message is wrong.
+- **Root cause:** the source. The manual prints "a maximum of 65,791 bytes"
+  (KR33.28) and the judge's writer quoted it beside the fields. The message
+  was written before the result of the check was read.
+- **Found by:** the session's own check of the sheet, just after the push.
+- **Fix:** none in the sheet, which stays sealed: the judge moves at most two
+  blocks, and its one FF/FF request is ended after a block, so no test
+  depends on the number. From here on a sheet is sealed in a separate command,
+  after its check has been read.
+
 ## Worklog
 
 ### 2026-12-16, firmware session (branch `fw`, from `keyer-s0`): the catalogue draw and the factory
