@@ -496,5 +496,19 @@
   "runs": 30,
   "judge_sha256": "2f60f86b9e4ddd97",
   "fw_sha256": "3135872ec8834da9"
+ },
+ {
+  "order": 30,
+  "id": "uni_o",
+  "pyid": "uni_o",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "217 / 217",
+  "rtl": "pass",
+  "runs": 59,
+  "judge_sha256": "8e83d96a9e37c5c3",
+  "fw_sha256": "0fccf8891d53197c"
  }
 ]

@@ -6964,3 +6964,58 @@ HS is High Speed Mode, SS Standard Speed Mode. Pages are the PDF's. All rows are
 | KR29.37 | The serial number's last byte is a CRC of the other 56 bits, polynomial X8 + X5 + X4 + 1. The start value and the bit order are not given, nor an example | content only | 7.4.1 p. 21 | "X8 + X5 + X4 + 1" | verified; start value and bit order not given |
 | KR29.38 | Rates: SS up to 15.4 kbit/s, HS up to 125 kbit/s; the power-on speed is High Speed | rate | features p. 1, 6.6 p. 18 | "125kbps maximum bit rate in High Speed Mode" | verified |
 | KR29.39 | SI/O levels: pull-up voltage 1.7 to 3.6 V (SS from 2.7 V), pull-up of 4 kohm at most; the device takes its supply from the line | electrical | 1 p. 4, table 9-2 p. 27 | "VPUP Pull-up Voltage ... 1.7 3.6" | verified |
+
+## Round 2 order 30: `uni_o`
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKR30.1 | Microchip, 11AA010/11LC010 to 11AA161/11LC161, 1K-16K UNI/O Serial EEPROM Family Data Sheet, DS22067J, 2011 | https://ww1.microchip.com/downloads/en/DeviceDoc/22067J.pdf | 705b144baefc8615 | 2026-12-28 (the registered copy, `sources/B/uni_o.pdf`; hash checked again when this was written) |
+
+No other source was needed or fetched.
+
+### Facts
+
+"drawing" in the quote column: the fact is in a figure; the quote is the figure's label.
+
+| id | fact | used at | source, place | quote | status |
+|---|---|---|---|---|---|
+| KR30.1 | Bit rate 10 to 100 kbit/s (bit period 10 to 100 us) | rates of every session | SKR30.1 Table 1-2 no. 1, 2 | "Serial bus frequency 10 100 kHz"; "Bit period 10 100 µs" | verified |
+| KR30.2 | The master sets the bit period; the slave takes it from the start header of each command | firmware measures the header | SKR30.1 3.8 | "the 11XX utilizes the start header to determine the master's bus clock period" | verified |
+| KR30.3 | Most significant bit first | all bytes | SKR30.1 2.1 | "addresses, and data are transferred MSb first, LSb last" | verified |
+| KR30.4 | Every bit has an edge in its middle | line code | SKR30.1 7.1 | "represented by a signal transition at the middle of the bit period" | verified |
+| KR30.5 | 0 is high then low, 1 is low then high | line code | SKR30.1 Figures 1-1, 1-2, 3-2 (pages 5, 7) | drawing: "Data '0'", "Data '1'" | verified (read from the rendered pages) |
+| KR30.6 | Start header: SCIO low for THDR, then 01010101 | header | SKR30.1 3.2 | "followed by transmitting an 8-bit '01010101' code" | verified |
+| KR30.7 | THDR at least 5 us, TSS (high before it) at least 10 us | header, gaps | SKR30.1 Table 1-2 no. 10, 11 | "Start header setup time 10"; "Start header low pulse 5" | verified |
+| KR30.8 | Standby pulse: SCIO high for at least 600 us; resets the device to Standby | standby | SKR30.1 Table 1-2 no. 9; 3.1 | "Standby pulse time 600"; "the 11XX will reset and return to Standby mode" | verified |
+| KR30.9 | After power-up a low-to-high transition, then a standby pulse, come before the first header | start of every run | SKR30.1 6.0 | "requiring a low-to-high transition on SCIO to enter Idle mode" | verified |
+| KR30.10 | After each byte, header included: one bit from the master, one from the slave | acknowledge | SKR30.1 3.3 | "The first bit is transmitted by the master, and the second" | verified |
+| KR30.11 | MAK is a 1, NoMAK is a 0 and ends the operation | acknowledge | SKR30.1 3.3; Figure 3-4 | "NoMAK, is signified by transmitting a '0'" | verified |
+| KR30.12 | SAK is a 1; NoSAK is a bit without a middle edge | acknowledge | SKR30.1 3.3 | "the NoSAK is signified by the lack of a middle edge" | verified |
+| KR30.13 | No slave answers the start header | header | SKR30.1 3.3 | "a NoSAK will occur after the start header" | verified |
+| KR30.14 | The list of events that give a NoSAK (wrong address, invalid command, array command in a write cycle, out of sync, NoMAK too early except after the device address) | errors | SKR30.1 3.3 | "If a command is terminated prematurely by using a NoMAK, with the exception" | verified |
+| KR30.15 | Device address 0xA0 (11XXXX0), 0xA1 (11XXXX1) | address | SKR30.1 Device selection table; 3.4 | "hardwired to '0000' on the 11XXXX0 devices" | verified |
+| KR30.16 | Command codes READ 03, CRRD 06, WRITE 6C, WREN 96, WRDI 91, RDSR 05, WRSR 6E, ERAL 6D, SETAL 67 | commands | SKR30.1 Table 4-1 | "READ 0000 0011 0x03"; "WRITE 0110 1100 0x6C" (and the seven other rows) | verified |
+| KR30.17 | Idle mode ignores everything until a standby pulse | errors | SKR30.1 3.7 | "all serial data is ignored until a standby pulse occurs" | verified |
+| KR30.18 | Idle mode is entered on a wrong address, an invalid command, a missed edge, a MAK after WREN WRDI SETAL ERAL or after WRSR's data byte | errors | SKR30.1 3.7 | "Missed edge transition"; "Reception of a MAK following a WREN, WRDI" | verified |
+| KR30.19 | A command that ends with NoMAK and SAK needs no standby pulse before the next to the same device, only TSS | gaps | SKR30.1 3.1 | "a period of TSS must be observed after the end of the command" | verified |
+| KR30.20 | READ: two address bytes, then data from the slave until NoMAK | READ | SKR30.1 4.1 | "This continues until the master sends a NoMAK, which ends the operation" | verified |
+| KR30.21 | CRRD: as READ, with no word address | CRRD | SKR30.1 4.2 | "no word address is provided upon issuing this command" | verified |
+| KR30.22 | WRITE: two address bytes, data; the write cycle starts at NoMAK | WRITE | SKR30.1 4.3 | "NoMAK indicates that no more data is to follow" | verified |
+| KR30.23 | No write cycle when no data came, or a standby pulse came before the NoMAK | WRITE | SKR30.1 4.3 | "the 11XX will be reset, and the write cycle will not be initiated" | verified |
+| KR30.24 | WREN sets and WRDI resets the write enable latch; both end with NoMAK | WREN, WRDI | SKR30.1 4.4 | "The WREN instruction will set the latch, and the WRDI" | verified |
+| KR30.25 | The latch is reset by power-up and by a completed WRDI, WRSR, WRITE, ERAL or SETAL | status | SKR30.1 4.4 | "conditions under which the write enable latch will be reset" | verified |
+| KR30.26 | STATUS: bit 0 WIP, 1 WEL, 2 BP0, 3 BP1, bits 4 to 7 read 0 | RDSR | SKR30.1 4.5 | "Bits 4-7 are don't cares, and will read as '0'" | verified |
+| KR30.27 | RDSR works in a write cycle; with MAK the register is sent again, up to date | RDSR | SKR30.1 4.5 | "provide a MAK during the Acknowledge sequence to request that the data be transmitted again" | verified |
+| KR30.28 | WRSR sets the BP bits; an RDSR in its write cycle reads the new ones | WRSR | SKR30.1 4.5, 4.6 | "the new Block Protection bit values will be read during the entire command" | verified |
+| KR30.29 | Write cycle at most 5 ms (ERAL, SETAL 10 ms) | write cycle | SKR30.1 Table 1-2 no. 13 | "Write cycle time (byte or page) 5 ms" | verified; the 1.2 to 2.0 ms of TASK.md is this judge's choice inside it |
+| KR30.30 | With the latch 0 nothing is written | writes | SKR30.1 Table 6-1; 4.3 | "the write enable latch must be set by issuing the WREN instruction" | verified |
+| KR30.31 | Input edge jitter the slave tolerates: 0.06 UI, against the last MAK's edge | jitter | SKR30.1 Table 1-2 no. 3; 3.8.2 | "Input edge jitter tolerance ±0.06 UI" | verified |
+| KR30.32 | Frequency drift the slave tolerates: 0.5 % per byte, 5 % per command from the header's | drift | SKR30.1 Table 1-2 no. 4, 5; 3.8.1 | "±0.50 % per byte"; "±5 % per command" | verified |
+| KR30.33 | Largest jitter and drift together are not promised | sessions apart | SKR30.1 3.8.2 | "then there is no room for frequency drift" | verified |
+| KR30.34 | The slave's output edges are within 0.25 UI of the ideal ones | timing | SKR30.1 Table 1-2 no. 6; Figure 1-4 | "Output edge jitter ±0.25 UI" | verified |
+| KR30.35 | The slave re-synchronises on the middle edge of every MAK | drift | SKR30.1 3.8 | "monitor the position of the middle data edge during each MAK bit" | verified |
+| KR30.36 | The slave drives high and low (not open-drain) | drive | SKR30.1 Table 1-1 D4, D5 | "High-level output voltage VCC -0.5"; "Low-level output voltage 0.4" | verified |
+| KR30.37 | A WRITE, WRSR, ERAL or SETAL with the latch 0 is acknowledged as usual and does nothing | status | SKR30.1 3.3 (not in the NoSAK list) and Table 6-1 | "A NoSAK will occur for the following events" | unverified: read from the list's silence |
+| KR30.38 | What WEL reads while a write cycle runs | not judged | SKR30.1 4.4 says only "successfully executed" | "WRITE instruction successfully executed" | unverified |
