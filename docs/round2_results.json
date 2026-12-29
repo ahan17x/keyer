@@ -510,5 +510,20 @@
   "runs": 59,
   "judge_sha256": "8e83d96a9e37c5c3",
   "fw_sha256": "0fccf8891d53197c"
+ },
+ {
+  "order": 31,
+  "id": "psi5",
+  "pyid": "psi5",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "264 / 264",
+  "rtl": "pass",
+  "runs": 59,
+  "judge_sha256": "563d08b30c944dc6",
+  "fw_sha256": "ec873f5ca9717348",
+  "note": "tile 0 only"
  }
 ]
