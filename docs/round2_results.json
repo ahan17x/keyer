@@ -525,5 +525,19 @@
   "judge_sha256": "563d08b30c944dc6",
   "fw_sha256": "ec873f5ca9717348",
   "note": "tile 0 only"
+ },
+ {
+  "order": 32,
+  "id": "ais",
+  "pyid": "ais",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "256 / 256",
+  "rtl": "pass",
+  "runs": 68,
+  "judge_sha256": "2f6418ce76092eb3",
+  "fw_sha256": "18f30009b6b6a17f"
  }
 ]

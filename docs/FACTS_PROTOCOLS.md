@@ -7081,3 +7081,50 @@ Also in `fetch/`, not used for a fact: two copies of ST's L9663 data sheet and t
 | KR31.41 | Sensor addresses 1 to 6; 0 is an unprogrammed (daisy chain) sensor, 7 all sensors | `command` | SKR31.1 5.2.1, p. 31 | "Broadcast address for all sensors" | verified |
 | KR31.42 | An initialisation sequence: 0x200 0x214 0x201 0x211 0x202 0x21B | `INIT` | SKR31.1 Figure 29, p. 29 | "Hex Value 0x200 0x214 0x201 0x211 0x202 0x21B" | verified |
 | KR31.43 | The tooth gap method is limited to frame formats 1 to 3; format 4 may not be mixed with them | scope | SKR31.1 4.2, p. 24 | "A combined usage of the frame types 1-3 and frame 4 within one implementation" | verified |
+
+## Round 2 order 32: `ais`
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKR32.1 | Recommendation ITU-R M.1371-5, February 2014 | https://www.itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.1371-5-201402-S!!PDF-E.pdf | 51227da7b51e94d3 | 2026-12-28 (the registered copy, `sources/A/ais.pdf`; hash checked) |
+| SKR32.2 | ITU-T Recommendation X.25, October 1996 | https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-X.25-199610-I!!PDF-E&type=items | 8bc026950946f585 | 2026-12-28 (`fetch/x25.pdf`) |
+| SKR32.3 | ITU-T Recommendation V.42, March 2002 | https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-V.42-200203-I!!PDF-E&type=items | 0a13ce63301a0585 | 2026-12-28 (`fetch/v42.pdf`) |
+| SKR32.4 | RFC 1662, PPP in HDLC-like Framing, July 1994 | https://www.rfc-editor.org/rfc/rfc1662.txt | 97fc11c5117461af | 2026-12-28 (`fetch/rfc1662.txt`) |
+
+### Facts
+
+The words column holds the source's own label, number or table entry; the fact
+is this file's wording. "p." is the page of the PDF file.
+
+| id | fact | used at | source, place | the source's words | status |
+|---|---|---|---|---|---|
+| KR32.1 | 9600 bit/s within 50 ppm; it is the only rate | rate, grid check | SKR32.1 Annex 2, 2.4 (p. 17); Table 3 (p. 14) | "PH.BR Bit rate bit/s 9 600" ; "50 ppm" | verified |
+| KR32.2 | NRZI; the level changes for a 0 | line code | SKR32.1 Annex 2, 2.6 (p. 17); Table 4 (p. 14) | "PH.DE Data encoding NRZI" | verified |
+| KR32.3 | Order of the packet: training sequence, start flag, data, FCS, end flag, buffer; the HDLC control field is left out | frame | SKR32.1 Annex 2, 3.2.2, Fig. 6 (p. 25, 26) | "Training sequence / Start flag / Data / FCS / End flag / Buffer" | verified |
+| KR32.4 | 24 alternating bits before the start flag, first bit 0 or 1, no stuffing | training sequence | SKR32.1 Annex 2, 2.5 (p. 17), 3.2.2.3 (p. 26) | "Training sequence 24 bits" | verified |
+| KR32.5 | After five ones a 0 is inserted in data and FCS and removed by the receiver; flags and training sequence are exempt; the last five bits of the FCS count | stuffing | SKR32.1 Annex 2, 3.2.2.1 (p. 25), 3.2.2.4 (p. 26); SKR32.2 2.2.2.1 | "Bit stuffing"; "the last 5 bits of the FCS" | verified |
+| KR32.6 | Start and end flag are the HDLC flag, 8 bits | flags | SKR32.1 Annex 2, 3.2.2.4 (p. 26), 3.2.2.7 (p. 27) | "01111110 (7Eh)" | verified |
+| KR32.7 | 16-bit CRC as ISO/IEC 13239 defines it, preset to ones, over the data portion only | FCS | SKR32.1 Annex 2, 3.2.2.6 (p. 27) | "CRC 16 bits In accordance with HDLC" (Table 12, p. 28) | verified |
+| KR32.8 | The HDLC 16-bit FCS: the polynomial, ones complement, highest term first, receiver remainder; four worked frames | FCS, vectors | SKR32.2 2.2.7.4 and 2.2.4 (p. 17), Appendix I (p. 153); the same in SKR32.3 8.1.1.6.1 and SKR32.4 C.2 | "x16 + x12 + x5 + 1"; "0001110100001111" | verified for X.25; **unverified** that ISO/IEC 13239 says the same (not free, not fetched) |
+| KR32.9 | 2250 slots a minute, so 26.667 ms or 256 bits each; one transmission takes at most five | slots, lengths | SKR32.1 Annex 2, 3.1.2 (p. 20), Table 12 (p. 28), 3.2.2.11 (p. 28) | "Total 256 bits"; "2 250 slots" | verified |
+| KR32.10 | From the slot start: RF power on at 0, training sequence at 0.833 ms, start flag at 3.333 ms, data at 4.167 ms | transmit timing | SKR32.1 Annex 2, Fig. 8 table (p. 30); 3.1.5 (p. 24) | "TTS 0.833"; "T2 3.333"; "Ts 4.167" | verified |
+| KR32.11 | RF power off after the last bit and at zero within 1 ms of the end of transmission | PTT fall | SKR32.1 Annex 2, Fig. 8 table (p. 30); 3.1.5 (p. 24) | "T4 T3 + 1.000" | verified |
+| KR32.12 | Transmission timing error against the synchronization source: 104 us for a station, 52 us for a base station | +- 52 us | SKR32.1 Annex 2, 3.2.2.8.3 (p. 27) | "Synchronization jitter"; "52" (us) | verified |
+| KR32.13 | Fields most significant bit first, packed into octets; each octet sent least significant bit first; unused bits of the last octet are 0 | bit order | SKR32.1 Annex 2, 3.3.7 (p. 46), Table 17 example (p. 47) | "Output order to VHF data link"; "IDTTTTTT" | verified |
+| KR32.14 | A message with a CRC error is dropped without an answer | errors | SKR32.1 Annex 2, 3.2.3 (p. 28) | "CRC errors should result in no further action by the AIS." | verified |
+| KR32.15 | Seven or more ones in a row are an abort: the frame is ignored | broken bursts | SKR32.3 8.1.4 | "Frame abort"; "seven or more" | verified for V.42; M.1371 only refers to HDLC for it |
+| KR32.16 | The longest messages have 1008 bits, 126 octets | lengths | SKR32.1 Annex 8, Tables 54, 57, 61 (p. 117, 119, 122) | "Maximum 1 008" | verified |
+| KR32.17 | Messages 6 and 12: ID 6, repeat 2, source 30, sequence 2, destination 30, retransmit flag 1, spare 1, data | addressed messages | SKR32.1 Annex 8, Table 54 (p. 117), Table 61 (p. 122) | "Destination ID 30"; "Retransmit flag 1"; "Sequence number 2" | verified |
+| KR32.18 | Messages 7 and 13: ID 6, repeat 2 (default 0), source 30, spare 2 (zero), then destination 30 and sequence number 2 for each of one to four messages | acknowledgement | SKR32.1 Annex 8, Table 56 (p. 118, 119) | "7 = binary acknowledge"; "13 = safety related acknowledge"; "72-168" | verified |
+| KR32.19 | 7 answers 6 and 13 answers 12, returned with the message's sequence number, ahead of other data; a broadcast gets none | acknowledgement | SKR32.1 Annex 8, 3.5 (p. 118); Annex 2, 5.3.1 (p. 63), 5.3.2 (p. 64) | "Message 7: Binary acknowledge"; "Broadcast messages" | verified |
+| KR32.20 | FATDMA is the access scheme of base stations and one of those listed for Messages 7 and 13 | own slots | SKR32.1 Annex 2, 3.3.4.3 (p. 35); Annex 8, Table 46 | "Fixed access time division multiple access" | verified |
+| KR32.21 | Only mobile stations keep messages addressed to others from the presentation interface | every good frame goes to the host | SKR32.1 Annex 2, 5.3.3 (p. 64) | "own MMSI" | verified |
+| KR32.22 | No modulation after the end of a transmission | TXD still after the end flag | SKR32.1 Annex 2, 3.2.2.10 (p. 28), Fig. 8 table (p. 30) | "T3 24.167 End of transmission" | verified |
+| KR32.23 | The buffer allows 14 bits of distance delay and 6 of synchronization jitter: a burst can arrive that much late | delay of incoming bursts | SKR32.1 Annex 2, 3.2.2.8 (p. 27) | "distance delay: 14 bits" | verified |
+| KR32.24 | GMSK of the NRZI signal on an FM transmitter, made outside the chip | TXD, RXD are logic | SKR32.1 Annex 2, 2.3 (p. 16, 17); Table 4 (p. 14) | "PH.MOD Modulation GMSK/FM" | verified |
+
+The sheet's own figures, from no source: 5 us edge error of the incoming
+signal, 0.5 us (3 cycles) edge tolerance of TXD, 2 ms for a record, the guard
+times of 0.5, 1 and 1.5 ms, and the record format of the outbox.
