@@ -6908,3 +6908,59 @@ target does after a reset (it starts as at power on), indicators off at power on
 | KR28.30 | Destination and origin of an answer are the request's, swapped | replies | SKR28.1, 0x7A/0x7B, for MSP only | "must be the same as in request but swapped" | unverified for 0x29, 0x2B, 0x2D: inferred |
 | KR28.31 | The fields after type 127 in an out-of-range entry: none | read | none: the source gives no layout | | unverified: the sheet's choice |
 | KR28.32 | Limits for edges, idle time inside a frame, start of a reply, recovery after a damaged frame | timing | none: the source gives no number | | unverified: the sheet's choice |
+
+## Round 2 order 29: `at21cs`
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKR29.1 | AT21CS01 Datasheet, Single-Wire I/O Powered Serial EEPROM, Atmel-8903A, August 2015 (the registered source) | https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-8903-SEEPROM-AT21CS01-Datasheet.pdf | 68e66db0fbd951f4 | 2026-12-28 (sources/B/at21cs.pdf) |
+| SKR29.2 | AT21CS01/AT21CS11 Datasheet, DS20005857C, Microchip, November 2019 (replaces Atmel 8903) | https://ww1.microchip.com/downloads/en/DeviceDoc/20005857C.pdf | 73ab2d6e64fe0275 | 2026-12-28 (fetch/f77e97.pdf) |
+| SKR29.3 | the same, DS20005857A, October 2017 | https://ww1.microchip.com/downloads/en/DeviceDoc/20005857A.pdf | 986d587014d02ce8 | 2026-12-28 (fetch/cc7b8f.pdf); not relied on |
+
+### Facts
+
+HS is High Speed Mode, SS Standard Speed Mode. Pages are the PDF's. All rows are SKR29.1 unless they name SKR29.2.
+
+| id | fact | used at | source | the source's words | status |
+|---|---|---|---|---|---|
+| KR29.1 | SI/O is open drain with an external pull-up; the master starts every bit frame, in both directions, by driving it low | pin, all frames | 1 p. 4; 3 p. 6 | "open-drain, bi-directional"; "initiates all Bit Frames" | verified |
+| KR29.2 | Bytes go most significant bit first | byte order | 3 p. 6 | "Most-Significant Bit (MSB) first" | verified |
+| KR29.3 | After eight bits the receiver answers in a ninth: 0 is ACK, 1 is NACK | ninth bit | 3 p. 6; 3.1 p. 6 | "Logic 0 or Acknowledge (ACK)" | verified |
+| KR29.4 | A bit to the device is told by the length of the low; the device samples after the longest tLOW1 and before the shortest tLOW0 | input frames | 3.1.3.1 p. 8 | "after the maximum tLOW1 but prior to the minimum tLOW0" | verified |
+| KR29.5 | A 0 from the device: it starts to pull while the master still drives (tRD) and holds for tHLD0, counted from the falling edge | output frames | 3.1.3.4 and figure 3-6 p. 10 | "concurrently during the tRD window" | verified |
+| KR29.6 | A 1 from the device: it does not drive at all | output frames | figure 3-7, note, p. 10 | "will not drive the SI/O line during a Logic 1" | verified |
+| KR29.7 | Start and Stop are the same thing: the line high for tHTSS | framing | 3.1.3.2 p. 9 | "require identical biasing of the SI/O line" | verified |
+| KR29.8 | Reset: the master holds the line low for tRESET, lets go, waits tRRT and pulls low for tDRR; the device answers by pulling low. It is then in High Speed Mode | reset, discovery | 3.1.1.2 and figure 3-1 p. 7 | "will come out of reset in High Speed Mode" | verified |
+| KR29.9 | Bit frames may differ in length inside tBIT; a frame may not be longer inside a sequence | tBIT | 3.1.3 p. 8; 3.1.3.3 p. 9 | "allowed to vary from bit to bit" | verified |
+| KR29.10 | tRESET, device idle: SS at least 480 us, HS at least 48 us. DS20005857 revision B corrected the HS value to 96 us; a device that takes 48 us as a reset meets both | reset | table 9-3 p. 28; SKR29.2 table 3.5.1 p. 10, section 12 | "tRESET ... 480 ... 48"; SKR29.2: "from 48 μs to 96 μs" | verified |
+| KR29.11 | tRRT, reset recovery: at least 8 us | discovery | table 9-3 p. 28 | "tRRT Reset Recovery time ... 8" | verified |
+| KR29.12 | tDRR, the discovery request: 1 to 2 us less the rise time | discovery | table 9-3 p. 28 | "tDRR ... 1 ... 2 - tPUP" | verified |
+| KR29.13 | tDACK, the discovery response: 8 to 24 us from the falling edge; the master samples at 2 to 6 us | discovery | table 9-3 p. 28, figure 3-1 p. 7 | "tDACK ... 8 24"; "tMSDR ... 2 6" | verified |
+| KR29.14 | tHTSS, high for start or stop: SS at least 600 us, HS at least 150 us; 150 us after a reset | framing | tables 9-3, 9-4 p. 28 | "tHTSS ... 600 — 150 —" | verified |
+| KR29.15 | tBIT: SS 40 to 100 us; HS from tLOW0 + tPUP + tRCV (8 us) to 25 us | bit frames | table 9-4 p. 28 | "tBIT Bit Frame Duration ... 40 100 ... 25" | verified |
+| KR29.16 | tLOW0: SS 24 to 64 us, HS 6 to 16 us | input frames | table 9-4 p. 28 | "tLOW0 ... 24 64 6 16" | verified |
+| KR29.17 | tLOW1: SS 4 to 8 us, HS 1 to 2 us | input frames | table 9-4 p. 28 | "tLOW1 ... 4 8 1 2" | verified |
+| KR29.18 | tRD, the master's low in an output frame: SS 4 to 8 us, HS 1 to 2 us, less the rise time | output frames | table 9-4 p. 28 | "tRD ... 4 8 - tPUP 1 2 - tPUP" | verified |
+| KR29.19 | tMRS, the master's sample: up to 8 us (SS), 2 us (HS) | output frames | table 9-4 p. 28 | "tMRS Master Read Strobe Time ... 8 ... 2" | verified |
+| KR29.20 | tHLD0, the device's 0: SS 8 to 24 us, HS 2 to 6 us | output frames | table 9-4 p. 28 | "tHLD0 ... 8 24 2 6" | verified |
+| KR29.21 | tRCV, high before the next frame: SS at least 8 us, HS at least 2 us | bit frames | table 9-4 p. 28 | "tRCV Slave Recovery Time ... 8 — 2" | verified |
+| KR29.22 | tNOISE: in SS input bit frames the device filters noise of 0.5 us; no figure for HS. What a noise pulse looks like is not said | noise test | table 9-4 p. 28 | "tNOISE Noise filtering capability ... Input Bit Frame 0.5" | verified; the pulses' shape is the judge's reading |
+| KR29.23 | tWR, the write cycle: at most 5 ms | after a write | 9.5 p. 29 | "Write Cycle Time (tWR) — 5 ms" | verified |
+| KR29.24 | tDSCHG, a reset during a write cycle: at least 150 us low | left out | table 9-3 p. 28 | "tDSCHG ... 150 — 150" | verified |
+| KR29.25 | Device address byte: opcode in bits 7:4, slave address A2..A0 in bits 3:1, R/W in bit 0 (1 is a read) | commands | table 4-1 p. 11 | "4-bit Opcode ... A2 A1 A0 R/W" | verified |
+| KR29.26 | Unknown opcode or another address: no response, back to standby | errors | 4 p. 11 | "will not respond on the SI/O line" | verified |
+| KR29.27 | Memory address byte: bit 7 don't care, A6..A0 | writes | table 4-2 p. 11 | "Don't Care A6 A5 A4 A3 A2 A1 A0" | verified |
+| KR29.28 | Opcodes: Ah EEPROM, Bh Security Register, Ch Manufacturer ID, Dh Standard Speed, Eh High Speed; 2h lock, 7h ROM zone registers, 1h freeze | commands | table 5-1 p. 12 | "1010 (Ah)", "1011 (Bh)", "1100 (Ch)", "1101 (Dh)", "1110 (Eh)" | verified |
+| KR29.29 | Dh and Eh are one byte. With R/W 0: ACK, and the new speed holds at once. With R/W 1: ACK if the device is in that speed, NACK if not | speed | 6.6.1, 6.6.2 p. 18 | "This transaction only requires eight bits" | verified |
+| KR29.30 | Write: device address, memory address, 1 to 8 data bytes, each with an ACK, then a Stop. A Stop off the byte boundary aborts the write | writes | 6 p. 14, 6.3 p. 15 | "the current write operation will be aborted" | verified |
+| KR29.31 | Random read: a write's first two bytes, a repeated Start, then a current address read. The master's ACK asks for the next byte, its NACK ends the read | reads | 7.1 to 7.3 p. 19, 20 | "will continue to increment the address counter" | verified |
+| KR29.32 | Manufacturer ID: three bytes, 00D200h, most significant first; after an ACK of the third it starts again; with R/W 0 the device NACKs | ID read | 7.5 p. 22 | "The overall 24-bit value returned by the AT21CS01 is 00D200h" | verified |
+| KR29.33 | ROM zones: four of 32 bytes (00h, 20h, 40h, 60h). A write into one that is ROM: ACK, ACK, then NACK for the data byte, and the device takes a new command at once | errors | table 8-2 p. 23, 8.3 p. 26 | "will result in a NACK response" | verified |
+| KR29.34 | Locked Security Register: the same, NACK for the data byte | errors | 6.5.1 p. 17 | "a device that has already been locked will return a NACK" | verified |
+| KR29.35 | Security Register: 00h to 07h serial number, first byte A0h; 10h to 1Fh for the user; A7 to A5 don't care | content | 4.1 p. 11, 6.4 p. 16, 7.4.1 p. 21 | "Product Identifier (A0h)" | verified |
+| KR29.36 | After a write the master waits tWR before a new transaction | writes | 6.2 p. 14 | "After the maximum tWR time has elapsed" | verified |
+| KR29.37 | The serial number's last byte is a CRC of the other 56 bits, polynomial X8 + X5 + X4 + 1. The start value and the bit order are not given, nor an example | content only | 7.4.1 p. 21 | "X8 + X5 + X4 + 1" | verified; start value and bit order not given |
+| KR29.38 | Rates: SS up to 15.4 kbit/s, HS up to 125 kbit/s; the power-on speed is High Speed | rate | features p. 1, 6.6 p. 18 | "125kbps maximum bit rate in High Speed Mode" | verified |
+| KR29.39 | SI/O levels: pull-up voltage 1.7 to 3.6 V (SS from 2.7 V), pull-up of 4 kohm at most; the device takes its supply from the line | electrical | 1 p. 4, table 9-2 p. 27 | "VPUP Pull-up Voltage ... 1.7 3.6" | verified |

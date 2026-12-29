@@ -482,5 +482,19 @@
   "runs": 25,
   "judge_sha256": "b69790561838d3b9",
   "fw_sha256": "a96e3faf05522601"
+ },
+ {
+  "order": 29,
+  "id": "at21cs",
+  "pyid": "at21cs",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "167 / 167",
+  "rtl": "pass",
+  "runs": 30,
+  "judge_sha256": "2f60f86b9e4ddd97",
+  "fw_sha256": "3135872ec8834da9"
  }
 ]
