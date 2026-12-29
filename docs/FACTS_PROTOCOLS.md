@@ -7372,3 +7372,51 @@ and SKR37.2 adds a whole drawn code word. N12 names IEC 461 as the official stan
 | KR37.18 | A whole 25-frame word is drawn: 23:59:59, picture 29, bit 27 = 1, groups 9 E 1 C 2 E 7 8, bit 59 = 0, 36 zeros. The bits were read off the drawn edges (page 13 at 520 dpi); "29" is the 30-frame figure's number, outside KR37.11 | self-check vector, reader test | SKR37.2 fig. 3b, p. 13 | "25-frame linear time code example" | verified (measured on the drawing) |
 | KR37.19 | A word starts at the first line of its picture, -32 to +160 us | left out (report.md) | SKR37.2 6.12.1; SKR37.1 A 5.3 | "The tolerance is –32/+160 µs (see Fig. 3b)." | verified |
 | KR37.20 | A tape may be read at other speeds and backwards | left out (report.md) | SKR37.2 6.6, p. 8; SKR37.3 app. 2, 2.1 | "allowing detection in either direction" | verified |
+
+## Round 2 order 38: `sdi12`
+
+### Sources
+
+| id | document | URL | sha256 | fetched |
+|---|---|---|---|---|
+| SKR38.1 | SDI-12, A Serial-Digital Interface Standard for Microprocessor-Based Sensors, Version 1.4, January 30, 2021, SDI-12 Support Group | https://sdi-12.org/current_specification/SDI-12_version-1_4-Jan-30-2021.pdf | `5511484c37f4674f` | 2026-12-28 (the pool's copy, `sources/A/sdi12.pdf`) |
+
+No other source was needed. Page numbers are the document's own.
+
+### Facts
+
+| id | fact | used at | source, section, page | quote | status |
+|---|---|---|---|---|---|
+| KR38.1 | The rate is 1200 baud; no other is allowed | TASK 2, 5; `BAUD` | SKR38.1, 4.1, p. 6 | "The baud rate for SDI-12 is 1200." | verified |
+| KR38.2 | A character is 1 start bit, 7 data bits least significant first, even parity, 1 stop bit | TASK 2; `char_bits`, `read_line` | SKR38.1, Table 2, p. 6 | "7 data bits, least significant bit transmitted first" | verified |
+| KR38.3 | Marking is binary 1 and the low voltage, spacing is binary 0 and the high one (negative logic) | TASK 2 | SKR38.1, 3.1, Table 1, p. 3 | "The data line uses negative logic." | verified |
+| KR38.4 | A break is at least 12 ms of spacing, sent by the recorder | TASK 3; `Session.brk` | SKR38.1, 7.0, p. 34 | "setting the data line to spacing for at least 12 milliseconds" | verified |
+| KR38.5 | A sensor never takes less than 6.5 ms of spacing for a break, and always takes more than 12 ms | TASK 3; `Session.noise`, `e_break` | SKR38.1, 7.0, p. 34 | "will not recognize a break condition for a continuous spacing time of less" | verified |
+| KR38.6 | After a break the sensor needs 8.33 ms of marking before it looks for an address | TASK 3; `e_break` | SKR38.1, 7.0, p. 34 | "must detect 8.33 milliseconds of marking on the data line before it looks" | verified |
+| KR38.7 | The recorder lets go of the line within 7.5 ms (+0.40) of the command's last stop bit | TASK 5 | SKR38.1, 7.0, p. 34 | "it must relinquish control of the data line within 7.5 milliseconds following the end" | verified |
+| KR38.8 | The addressed sensor puts marking on the line for 8.33 ms (-0.40), then answers; the first start bit comes within 15 ms (+0.40) of the command's last stop bit | TASK 5; `MARK_MIN`, `START_MAX` | SKR38.1, 7.0, p. 34 | "must start within 15 milliseconds after the stop bit of the last byte" | verified |
+| KR38.9 | The sensor lets go of the line within 7.5 ms (+0.40) of its last character | TASK 5; `RELEASE_MAX` | SKR38.1, 7.0, p. 34 | "After a sensor transmits the last character of a response, it must relinquish control" | verified |
+| KR38.10 | At most 1.66 ms of marking between characters, without tolerance | TASK 3, 5; `GAP_MAX` | SKR38.1, 7.0, p. 34 | "No more than 1.66 milliseconds of marking are allowed" | verified |
+| KR38.11 | A sensor goes to standby after an invalid address and after 100 ms (+0.40) of marking; only a break wakes it | TASK 3; `e_standby` | SKR38.1, 7.0, p. 34 | "after detecting a marking state on the data line for 100 milliseconds" | verified |
+| KR38.12 | Up to 87 ms of marking the recorder may send a command without a break | TASK 3; `e_standby` | SKR38.1, 7.0, p. 34 | "marking state for more than 87 milliseconds, the next command must be preceded" | verified |
+| KR38.13 | All timing has a tolerance of 0.40 ms, but for the gap between characters | TASK 5 | SKR38.1, 7.0, p. 33 | "tolerance for all SDI-12 timing is" | verified |
+| KR38.14 | A whole response lasts at most 380 ms; 780 ms for a D command after a concurrent measurement; 810 ms for that with a CRC | TASK 5; `LENGTH_MAX` | SKR38.1, Figure 3, p. 33 | "for a D command after a concurrent measurement, with CRC" (810 msec) | verified (figure text) |
+| KR38.15 | Addresses are 0 to 9, and A to Z and a to z | TASK 2; `ADDRS` | SKR38.1, 4.3, p. 7 | "are the standard addresses which all sensors and data recorders must support" | verified |
+| KR38.16 | A command begins with the address and ends with `!`; a response begins with the address and ends with CR LF; all else is printable, 32 to 126 | TASK 2, 4 | SKR38.1, 4.2 and 4.4, pp. 6, 9 | "The first character of all commands and responses is always a device address." | verified |
+| KR38.17 | A data value is a sign, 1 to 7 digits and an optional point; at most 35 characters of values, or 75 after a concurrent measurement, a high volume ASCII one, or for an R command | TASK 4; `values` | SKR38.1, Table 11, 4.4.8, pp. 15, 16 | "the maximum number of digits for a data value is 7" | verified |
+| KR38.18 | `a!` is answered `a<CR><LF>`; `?!` is answered the same way whatever the address is | TASK 4 | SKR38.1, 4.4.3, p. 10 | "it will respond with a<CR><LF>, no matter what its address may be" | verified |
+| KR38.19 | `aAb!` changes the address to b and is answered `b<CR><LF>` | TASK 4; `s_random(2)` | SKR38.1, 4.4.4, Table 8, p. 11 | "This command changes the address of a sensor." | verified |
+| KR38.20 | The CRC starts at 0 and takes each character from the address up to, not including, CR, before parity: exclusive OR, then 8 right shifts with 0xA001 | TASK 2; `crc16` | SKR38.1, 4.4.12.1, pp. 20, 21 | "set CRC equal to the exclusive OR of 0xA001 and itself" | verified |
+| KR38.21 | The CRC goes out as three characters: 0x40 OR bits 15-12, 0x40 OR bits 11-6, 0x40 OR bits 5-0, between the data and CR LF | TASK 2; `crc_text` | SKR38.1, 4.4.12.2, p. 21 | "The 16 bit CRC is encoded as three ASCII characters" | verified |
+| KR38.22 | Worked CRCs: `0+3.14` OqZ, `0+3.14+2.718+1.414` Ipz, and more | TASK 6; `test_sdi12_selfcheck_vectors` | SKR38.1, 4.4.12.3, pp. 21-23 | "0D0!0+3.14OqZ<CR><LF>" | verified, reproduced |
+| KR38.23 | An answer without data to a command that asked for a CRC is the address, its CRC and CR LF: `0AP@` | TASK 6; `s_examples` | SKR38.1, 4.4.8.1, p. 16 | "0AP@<CR><LF>." | verified, reproduced |
+| KR38.24 | When a measurement of 1 s or more is done, before the time it gave, the sensor sends the service request `a<CR><LF>` by itself; within 87 ms of it the recorder needs no break | TASK 4; `Session.ready` | SKR38.1, 4.4.6, p. 13; 7.1, p. 35 | "A service request is a response from a sensor. It is not a command." | verified |
+| KR38.25 | A break between an M or V command and its service request aborts the measurement; D commands are then answered with no data | TASK 4; `Session.abort` | SKR38.1, 4.4.5.1, p. 12 | "it must abort its measurement procedure" | verified |
+| KR38.26 | Example: `0M!` gives `00053`, then the service request `0`, then `0D0!` gives `0+3.14+2.718+1.414` | TASK 6; `s_examples` | SKR38.1, 4.4.8.4 b, p. 17 | "0D0!0+3.14+2.718+1.414<CR><LF>" | verified, reproduced |
+| KR38.27 | Without a response the recorder waits at least 16.67 ms after the command's last stop bit and tries again without a break | TASK 3; `e_corrupt` | SKR38.1, 7.2, p. 35 | "at least 16.67 milliseconds after the last stop bit of the command" | verified |
+| KR38.28 | After a command that is not valid the sensor does not answer: it looks for 8.33 ms of marking, then for an address, with no new break; the same marking inside a command ends the command | TASK 3; `e_corrupt` | SKR38.1, Appendix B, sensor flow chart, p. B-2 | "look for !, or 8.33 ms marking while loading the command" | verified (drawing) |
+| KR38.29 | A sensor without the high volume binary command answers it with zero values | `s_random(0)` | SKR38.1, 5.4, p. 28 | "should respond with a000000<CR><LF>" | verified |
+| KR38.30 | A metadata answer is `a,field1,field2;`, at most 75 characters, and carries a CRC when its command has one | `s_random(3)` | SKR38.1, 6.2.3, Table 20, pp. 30, 31 | "the maximum length of the response, through the terminating semicolon, is 75 characters" | verified |
+| KR38.31 | The binary packets of Table 18 use the same CRC, least significant byte first | `test_sdi12_selfcheck_vectors` | SKR38.1, Table 18, p. 27 | "0x31 0x00 0x00 0x00 0x0E 0xFC" | verified, reproduced |
+| KR38.32 | The line is three-state: a device drives it only while its transmitter is on | TASK 2 | SKR38.1, 3.1, p. 3 | "The data line is a bidirectional, three-state, data transfer line." | verified |
+| KR38.33 | How far a device's bit rate may be from 1200 baud: the document gives no figure of its own, only KR38.13 | TASK 3, 5 | none | none | unverified: 1% (the judge's characters) and 0.04 ms (the firmware's edges) are the sheet's own |

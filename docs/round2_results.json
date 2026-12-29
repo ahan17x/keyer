@@ -641,5 +641,19 @@
   "runs": 67,
   "judge_sha256": "2c49dd64ffe32f13",
   "fw_sha256": "29aa3266a618825f"
+ },
+ {
+  "order": 38,
+  "id": "sdi12",
+  "pyid": "sdi12",
+  "first": "pass",
+  "status": "pass",
+  "reason": "",
+  "handins": 1,
+  "words": "181 / 181",
+  "rtl": "pass",
+  "runs": 110,
+  "judge_sha256": "41e7ad35f90a301c",
+  "fw_sha256": "1f243fecd8276e0f"
  }
 ]
