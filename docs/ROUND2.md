@@ -434,6 +434,11 @@ of order 30's fact list to copy its table layout, and said so. It saw
 sources and data sheet facts, no judge, no task sheet and no firmware. Its
 brief forbids it all the same.
 
+The judge writer of order 39, `knx_tp`, stopped a test run of its own with
+`pkill -f`, by a pattern that would have matched any agent's self-check run.
+The transcripts show none running at that moment (02:57:49 UTC on
+2026-12-29; the last other one began at 02:49). The brief now forbids it.
+
 Notes on the gate-level and SDF columns: `scripts/round2/runs.py` fills
 them from the runs' own result files. `gl_catalogue` 52275063692 was the
 first run; `mavlink` and `nmea0183` failed in it, by a fault of the pads

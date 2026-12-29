@@ -20,7 +20,9 @@ The primary source registered for this protocol is already fetched:
 
 Keep every temporary file in `{J}/scratch/` (make it). Other agents work at
 the same time and share the session's scratch folder: write nothing there,
-and delete nothing outside `{J}`.
+and delete nothing outside `{J}`. Stop a process of yours by its
+process number only, never with `pkill` or `killall`: a name can match
+another agent's run.
 
 Read the source. Fetch others with plain curl into `{J}/fetch/` when it leaves
 a needed fact out (accept no terms, no accounts, no bot checks, no changed
