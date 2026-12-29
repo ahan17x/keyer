@@ -7420,3 +7420,48 @@ No other source was needed. Page numbers are the document's own.
 | KR38.31 | The binary packets of Table 18 use the same CRC, least significant byte first | `test_sdi12_selfcheck_vectors` | SKR38.1, Table 18, p. 27 | "0x31 0x00 0x00 0x00 0x0E 0xFC" | verified, reproduced |
 | KR38.32 | The line is three-state: a device drives it only while its transmitter is on | TASK 2 | SKR38.1, 3.1, p. 3 | "The data line is a bidirectional, three-state, data transfer line." | verified |
 | KR38.33 | How far a device's bit rate may be from 1200 baud: the document gives no figure of its own, only KR38.13 | TASK 3, 5 | none | none | unverified: 1% (the judge's characters) and 0.04 ms (the firmware's edges) are the sheet's own |
+
+## Round 2 order 39: `knx_tp`
+
+### Sources
+
+| id | Document | URL | sha256 (prefix) | Fetched |
+|---|---|---|---|---|
+| SKR39.1 | onsemi, NCN5120 Transceiver for KNX Twisted Pair Networks, Rev. 8, September 2024 (the registered source) | https://www.onsemi.com/pdf/datasheet/ncn5120-d.pdf | `58af8f8fe6cbcef0` | 2026-12-28 |
+| SKR39.2 | KNX Association, KNX Tutor Seminar, "Serial Data Transmission and KNX Protocol", E0808f (copy on Chipkin's site) | https://cdn.chipkin.com/assets/uploads/imports/resources/Serial%20Data%20Transmission%20and%20KNX%20Protocol%2005_Serial%20Data%20Transmission_E0808f.pdf | `2396c8a9179fc87a` | 2026-12-28 |
+| SKR39.3 | Siemens, KNX EIB TP-UART 2-IC, technical manual, release June 2024 | https://sid.siemens.com/api/khub/documents/2~uRRw4wGcDfAiXOoB~OVA/content | `6f6875e9be7d1edd` | 2026-12-28 |
+| SKR39.4 | Elmos, E981.03 KNX/EIB Transceiver, data sheet 25DS0046E.03, 15 Jan 2015 (Internet Archive, unmodified copy) | https://web.archive.org/web/2022id_/https://www.mikrocontroller.net/attachment/439085/_Elmos__981_03.pdf | `0c7e852c279680ba` | 2026-12-28 |
+
+The KNX Standard itself (volume 3/2/2, TP1) was not found as a plain download
+and was not read. The facts below come from the owner's training text and three
+certified transceivers' data sheets.
+
+### Facts
+
+| id | Fact | Used at | Source | Quote | Status |
+|---|---|---|---|---|---|
+| KR39.1 | A bit lasts 104 us | bit time, lower value | SKR39.1 p. 16 | "Each bit period is 104 ms" (the text layer prints the micro sign as m; Figure 16 has 35, 69 and 104 us) | sourced |
+| KR39.2 | 1 bit time is 1/9600 s (104.167 us) | bit time, upper value | SKR39.3 3.2.2 p. 21; SKR39.2 p. 25 | "1 Tbit = 1/9600 s"; "9.6 Kbit/s" | sourced |
+| KR39.3 | A 0 is an active pulse of 35 us from the start of the bit, a 1 is no pulse | line code | SKR39.1 p. 16; SKR39.2 p. 25 (figure: 0, 35, 104) | "ideally rectangular. It has a duration of 35"; "Logic 1 is simply the DC level" | sourced |
+| KR39.4 | In analog mode the transceiver only switches the transmitter; the controller codes the bits | role, pins | SKR39.1 p. 24 | "Bit level coding/decoding has to be done by the host controller" | sourced |
+| KR39.5 | Analog-mode polarity: high in = transmitter on; bus pulse = high out | pin polarity | SKR39.3 2.2.17, 2.2.18 p. 16 | "RxD = HIGH ... transmitter switches on"; "LOW pulse at EIB bus ... TxD = HIGH" | sourced |
+| KR39.6 | Character: start, 8 data bits, D0 first, even parity, 1 stop, then 2 bits: 13 bits | framing | SKR39.2 pp. 19, 22, 23; SKR39.3 Fig. 12 | "even parity, 1 stop bit"; "a total of 13 bit pulses"; "D0 is the first bit to be sent" | sourced |
+| KR39.7 | Control field 10R1PP00; anything else is refused; R = 0 marks a repeat | control field | SKR39.2 p. 19; SKR39.3 p. 32 | "will reject the telegram as an invalid KNX telegram"; "repeated telegram (= value 0)" | sourced |
+| KR39.8 | Telegram: control, source (2), destination (2), N_PDU, check; high octet first | telegram | SKR39.2 pp. 18 to 20, 26 | "Control field Source address Receiver address N_PDU Check field" | sourced |
+| KR39.9 | Sixth octet: bit 7 group (1) or individual (0), 3 bits hop count, 4 bits length; 8 to 23 characters | telegram, length | SKR39.2 pp. 23, 26, 27 | "following 4 bits indicate the length"; "8 <= n <= 23" | sourced; "8 + length" is read off the 15 telegrams of KR39.11, which all fit |
+| KR39.10 | Check field: odd parity over each bit column, so NOT of the XOR | checksum | SKR39.2 p. 21, p. 13 | "Odd parity bit added to all characters"; "even vertical and odd horizontal parity" | sourced, confirmed by KR39.11 |
+| KR39.11 | Recorded telegrams with their check octets | worked examples | SKR39.2 p. 36 (a picture) | "B0 11 FA 11 02 60 80 57"; "90 11 FA 11 02 60 80 77" | sourced, 15 recomputed |
+| KR39.12 | 50 bit times of idle bus before the next telegram | idle time | SKR39.2 p. 23; SKR39.1 p. 33 | "A bus idle time t3 of 50 bit pulses is observed"; "50 bit times of KNX bus idle" | sourced |
+| KR39.13 | Priorities PP 00, 10 (and repeats) at once; 01, 11 wait 3 bits more | idle time | SKR39.2 pp. 19, 22 | "lower priorities are delayed by the time t1 (= 3 bit pulses)" | sourced |
+| KR39.14 | IACK CC, INACK 0C, BUSY C0; a 0 overwrites a 1 | acknowledgement | SKR39.2 pp. 19, 21; SKR39.3 p. 33 | "Negative Acknowledgement: coding 0Ch"; "INACK overwrites IACK" | sourced |
+| KR39.15 | The acknowledgement follows 15 bit times after the last stop bit (26 after the last start edge, 2 x 13) | turn-around | SKR39.3 p. 33, Fig. 12 p. 26; SKR39.2 p. 23 | "15 bit times idle time followed by a single character" | sourced |
+| KR39.16 | Addressed (any group telegram, or the own individual address): IACK; with a frame error INACK; error goes before BUSY | response | SKR39.3 pp. 25, 26 (Fig. 13); SKR39.1 pp. 43, 47 | "an error occurs (parity or checksum error) then it generates an INACK" | sourced; stop bit and length as errors: "wrong parity, wrong stop bit", "wrong checksum or length" (SKR39.1) |
+| KR39.17 | 00 is BUSY and INACK together and counts as BUSY; a faulty or missing answer counts as INACK | reading the answer | SKR39.4 pp. 15, 26 | "BUSY and NACK acknowledge will be handled as BUSY" | sourced |
+| KR39.18 | 00R1PP00 starts an extended telegram, 11110000 a poll telegram | left out, refused | SKR39.3 p. 32 | "0 0 r 1 c1 c0 0 0 L_EXT_DATA.req" | sourced |
+| KR39.19 | After BUSY at least 150 bit times of idle bus | repeat | SKR39.1 p. 33; SKR39.4 p. 15 | "150 bit times KNX bus idle" | sourced |
+| KR39.20 | No answer within 30 bit times counts as none | answer window | SKR39.1 p. 33 | "time-out after 30 bit times" | sourced |
+| KR39.21 | Up to 3 repeats, with R = 0 | the judge's host | SKR39.1 p. 33; SKR39.4 p. 15 | "Initial value of both counters is 3"; "In repeated frames the repeat bit is cleared" | sourced |
+| KR39.22 | Who sends 1 and sees 0 has lost; the 0 goes on undisturbed and its telegram is received | arbitration | SKR39.2 pp. 20, 22 | "can transmit its telegram without any interruption (CSMA/CA"; "there is always an incoming telegram" | sourced |
+| KR39.23 | Delay between devices at most 10 us | offsets of the other devices, margin of the acknowledgement | SKR39.2 p. 26 | "transmission delay must not exceed 10" | sourced; its use as the margin of the acknowledgement is the judge's |
+| KR39.24 | Margins of 3 us on pulse width, bit places and starts | TASK.md limits | none | none: the standard's own tolerances were not available | unverified, the judge's choice |
+| KR39.25 | Upper limits for the start of a telegram: 1 bit after the idle time, 2 bits after the request or from reset | TASK.md limits | none | none: follows from KR39.13, whose 3-bit step has a meaning only if starts are closer than that | unverified, the judge's choice |
