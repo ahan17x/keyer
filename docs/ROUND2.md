@@ -476,6 +476,21 @@ its figure 6, which is not to scale, and is marked unverified. The firmware
 takes 8 cycles (133 ns at 60 MHz, 160 ns at 50 MHz, by its writer's
 measurement). A later Philips chip gives 50 ns, which this firmware misses.
 
+Note on `adat`, order 40, written when its judge was sealed and before any
+firmware existed. The first reading of the pool expected a `cannot`; the
+judge's writer found that the receiver may just fit, so 4.3 gives it a
+firmware writer. Whatever the result, it covers less than the name says:
+
+- 32 kHz only, the lowest standard rate of the source: 8.192 Mbit/s, 7.32
+  cycles a bit at 60 MHz and 6.10 at 50 MHz. The rates audio equipment mostly
+  uses leave 5.31 cycles (44.1 kHz) and 4.88 (48 kHz) at 60 MHz, 4.43 and
+  4.07 at 50 MHz. In the judge writer's sampling model 50 MHz failed at both,
+  and 60 MHz read 44.1 kHz in 12 of 12 runs and 48 kHz in 5 of 12.
+- One of the eight channels at a time, with the user bits, and no transmitter.
+- A reader who holds that an ADAT receiver must take 48 kHz or all eight
+  channels should count `adat` as `cannot`, for rate, and take one off the
+  counts if it passes.
+
 ## 8. What the failures say about the chip
 
 Written as the results come in.
